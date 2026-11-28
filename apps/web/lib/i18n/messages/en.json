@@ -616,5 +616,230 @@
         "deleting": "Deleting…"
       }
     }
+  },
+  "habits": {
+    "description": "Track this week at a glance: tap a day to record it.",
+    "loading": "Loading your habits…",
+    "newHabit": "New habit",
+    "types": {
+      "binary": "Yes / no",
+      "numeric": "Count",
+      "duration": "Duration",
+      "frequency": "Times per period",
+      "negative": "Avoid (at most)",
+      "custom": "Custom target"
+    },
+    "units": {
+      "lapses": "lapses"
+    },
+    "status": {
+      "completed": "Completed",
+      "progress": "In progress",
+      "missed": "Missed",
+      "due": "Due",
+      "skipped": "Skipped",
+      "paused": "Paused",
+      "not_scheduled": "Not scheduled",
+      "upcoming": "Upcoming",
+      "untracked": "Not tracked"
+    },
+    "value": {
+      "ofTarget": "{value} of {target} {unit}",
+      "ofAtMost": "{value} (at most {target}) {unit}"
+    },
+    "editor": {
+      "title": "Record {habit} on {date}",
+      "amount": "Amount",
+      "amountIn": "Amount ({unit})",
+      "duration": "Duration (h:mm)",
+      "durationHint": "Type h:mm or minutes.",
+      "targetAtLeast": "Target: at least {target} {unit}",
+      "targetAtMost": "Limit: at most {target} {unit}",
+      "invalidNumber": "Enter a number of 0 or more (whole numbers for lapses).",
+      "invalidDuration": "Enter a duration as h:mm (up to 24:00) or as minutes.",
+      "save": "Save",
+      "skip": "Skip day",
+      "clear": "Clear"
+    },
+    "week": {
+      "navigation": "Week",
+      "previous": "Previous week",
+      "next": "Next week",
+      "thisWeek": "This week"
+    },
+    "filter": {
+      "label": "Category",
+      "all": "All categories",
+      "uncategorised": "Uncategorised"
+    },
+    "summary": {
+      "label": "This week’s progress",
+      "text": "This week: {completed} of {scheduled} scheduled check-ins done"
+    },
+    "matrix": {
+      "habit": "Habit",
+      "stats": "Streak · 30 days",
+      "keyboardHint": "Keyboard: arrow keys move between days, Enter or Space records, S skips, Delete clears, Escape closes.",
+      "truncated": "Only your first 500 habits are shown."
+    },
+    "stats": {
+      "streakLabel": "Current streak:",
+      "streakDays": "{count, plural, one {# day} other {# days}}",
+      "streakPeriods": "{count, plural, one {# period} other {# periods}}",
+      "rate": "{rate} in 30 days",
+      "noRate": "No data yet",
+      "period": "{done}/{target} this {kind, select, week {week} other {month}}"
+    },
+    "row": {
+      "actions": "Actions for {habit}",
+      "edit": "Edit",
+      "archive": "Archive",
+      "delete": "Delete"
+    },
+    "empty": {
+      "title": "No habits yet",
+      "description": "Create a habit and check it off each day. Your streaks and weekly progress appear here.",
+      "action": "Create your first habit",
+      "filteredTitle": "No habits in this category",
+      "filteredDescription": "Choose another category or create a habit in this one."
+    },
+    "archived": {
+      "show": "Show archived habits",
+      "hide": "Hide archived habits",
+      "empty": "No archived habits.",
+      "restore": "Restore",
+      "restoreLabel": "Restore {habit}"
+    },
+    "delete": {
+      "title": "Delete “{habit}”?",
+      "description": "The habit and its history leave your lists. It is kept for 30 days, then erased for good.",
+      "cancel": "Keep habit",
+      "confirm": "Delete habit"
+    },
+    "toast": {
+      "created": "“{habit}” created",
+      "saved": "“{habit}” saved",
+      "archived": "“{habit}” archived",
+      "restored": "“{habit}” restored",
+      "deleted": "“{habit}” deleted",
+      "actionFailed": "That didn’t work",
+      "checkInFailed": "Couldn’t record that day"
+    },
+    "colors": {
+      "slate": "Slate",
+      "red": "Red",
+      "orange": "Orange",
+      "amber": "Amber",
+      "yellow": "Yellow",
+      "lime": "Lime",
+      "green": "Green",
+      "teal": "Teal",
+      "cyan": "Cyan",
+      "sky": "Sky",
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "purple": "Purple",
+      "pink": "Pink",
+      "rose": "Rose"
+    },
+    "icons": {
+      "check": "Check",
+      "book": "Book",
+      "dumbbell": "Dumbbell",
+      "droplet": "Water drop",
+      "moon": "Moon",
+      "heart": "Heart",
+      "leaf": "Leaf",
+      "brain": "Brain",
+      "pen": "Pen",
+      "footprints": "Footprints",
+      "apple": "Apple",
+      "music": "Music",
+      "sun": "Sun",
+      "coffee": "Coffee",
+      "bike": "Bike",
+      "smile": "Smile"
+    },
+    "form": {
+      "createTitle": "New habit",
+      "createDescription": "Name it, choose how it is measured and when it is due.",
+      "editTitle": "Edit habit",
+      "editDescription": "Changes to the schedule or target apply from today; past days keep their rules.",
+      "close": "Close",
+      "name": "Name",
+      "type": "Type",
+      "typeFixed": "The type can’t change after a habit is created.",
+      "typeHints": {
+        "binary": "Done or not done, one tap a day.",
+        "numeric": "Reach at least a number a day (pages, glasses…).",
+        "duration": "Spend at least some time a day.",
+        "frequency": "Do it a number of times per week or month, any days.",
+        "negative": "Stay at or below a number of lapses a day.",
+        "custom": "Your own unit, with an at-least or at-most target."
+      },
+      "target": "Daily target",
+      "targetDuration": "Daily target (h:mm)",
+      "targetDurationHint": "For example 0:30 or 1:15.",
+      "comparison": "Target type",
+      "atLeast": "At least",
+      "atMost": "At most",
+      "unit": "Unit",
+      "unitOptional": "Unit (optional)",
+      "unitHint": "For example pages, glasses, km.",
+      "schedule": "Schedule",
+      "scheduleKinds": {
+        "daily": "Every day",
+        "weekdays": "On chosen weekdays",
+        "interval": "Every few days",
+        "times_per_period": "A number of times per period",
+        "monthly_days": "On days of the month"
+      },
+      "weekdays": "Days",
+      "isoWeekdays": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      },
+      "intervalDays": "Every how many days",
+      "timesPerPeriod": "Times",
+      "period": "Per",
+      "periods": {
+        "week": "Week",
+        "month": "Month"
+      },
+      "startsOn": "Start date",
+      "graceDays": "Grace days",
+      "graceDaysHint": "Days a missed day can still be checked in late (0–7).",
+      "category": "Category",
+      "noCategory": "No category",
+      "newCategory": "+ New category…",
+      "newCategoryName": "New category name",
+      "addCategory": "Add",
+      "color": "Colour",
+      "icon": "Icon",
+      "cancel": "Cancel",
+      "create": "Create habit",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "errors": {
+        "name": "Enter a name of up to 100 characters.",
+        "type": "Choose a type.",
+        "targetValue": "Enter a valid target for this type.",
+        "unit": "Enter a unit of up to 24 characters.",
+        "scheduleKind": "Choose a schedule that fits this type.",
+        "weekdays": "Choose at least one day.",
+        "intervalDays": "Enter a number of days from 2 to 365.",
+        "timesPerPeriod": "Enter 1–7 times a week or 1–31 a month.",
+        "startsOn": "Enter a date between 2000 and 2099.",
+        "categoryId": "Choose a category or create it first.",
+        "graceDays": "Enter 0 to 7 days.",
+        "root": "Some values are not valid. Check the form."
+      }
+    }
   }
 }
