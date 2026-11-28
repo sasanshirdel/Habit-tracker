@@ -389,3 +389,59 @@ export interface HabitMetrics {
   weekly: HabitConsistencyBucket[];
   monthly: HabitConsistencyBucket[];
 }
+
+// ── Weekly matrix (P3-07, ADR-0035) ─────────────────────────────────────────────────────────────
+
+/** Days of a habit's recent completion rate on the weekly matrix (interim, ROADMAP #25). */
+export const HABIT_WEEK_RECENT_DAYS = 30;
+/** Most habits one weekly-matrix read returns (the rest: `truncated`). */
+export const HABIT_WEEK_MAX_HABITS = 500;
+
+/** One habit's row of the weekly matrix: its week, its streaks and its recent completion rate. */
+export interface HabitWeekRow {
+  habit: Habit;
+  /** The version in effect on the user's today (see {@link HabitDetail.currentVersionId}). */
+  currentVersionId: string | null;
+  /** The versions the week's days (or today) use, oldest first: targets for value inputs. */
+  versions: HabitScheduleVersion[];
+  /** The seven days of the week, in order. */
+  days: HabitDayStatus[];
+  /** Record `version` of each day (aligned with `days`), `null` = no record (`expectedVersion`). */
+  recordVersions: (number | null)[];
+  /** Frequency periods the week's days belong to (indexed by `days[i].period`). */
+  periods: HabitPeriodStatus[];
+  currentStreak: HabitStreak;
+  longestStreak: HabitStreak;
+  /** Judged occurrences of the last {@link HABIT_WEEK_RECENT_DAYS} days up to today. */
+  recent: HabitCompletionSummary;
+}
+
+/**
+ * Completed ÷ scheduled for the shown week over all rows: each scheduled day of a day-based habit
+ * (skipped and paused days excluded, future days included), and each weekly period of a frequency
+ * habit that ends inside the week counted with its target. Monthly frequency periods are left out.
+ */
+export interface HabitWeekSummary {
+  scheduled: number;
+  completed: number;
+  /** `completed ÷ scheduled`, `null` when nothing is scheduled. */
+  rate: number | null;
+}
+
+/** The weekly matrix (P3-07): every active habit's week in one read (`GET /habits/week`). */
+export interface HabitWeek {
+  /** The user's local date (profile time zone). */
+  today: string;
+  /** First and last day of the week (the user's week start). */
+  from: string;
+  to: string;
+  weekStart: HabitWeekStart;
+  calendar: HabitCalendar;
+  /** Window of each row's `recent` completion rate. */
+  recentFrom: string;
+  recentTo: string;
+  habits: HabitWeekRow[];
+  summary: HabitWeekSummary;
+  /** More than {@link HABIT_WEEK_MAX_HABITS} active habits matched: only the first ones are here. */
+  truncated: boolean;
+}

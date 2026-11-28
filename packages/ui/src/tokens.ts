@@ -124,6 +124,74 @@ export const landingColors: Record<ThemeName, Record<LandingColorTokenName, stri
   },
 };
 
+/**
+ * Habit palette (P3-07, ADR-0035): the 16 colours a habit or category may carry (the API's
+ * `HABIT_COLOR_TOKENS`, ROADMAP #22). Used for marks only (a row's colour dot and bar), never for
+ * text, so each is ≥ 3:1 (WCAG 1.4.11) on every app surface of its theme (`contrast.test.ts`).
+ */
+export const habitPaletteNames = [
+  'slate',
+  'red',
+  'orange',
+  'amber',
+  'yellow',
+  'lime',
+  'green',
+  'teal',
+  'cyan',
+  'sky',
+  'blue',
+  'indigo',
+  'violet',
+  'purple',
+  'pink',
+  'rose',
+] as const;
+export type HabitPaletteName = (typeof habitPaletteNames)[number];
+export type HabitColorTokenName = `habit-${HabitPaletteName}`;
+export const habitColorTokenNames = habitPaletteNames.map(
+  (name) => `habit-${name}` as const,
+) as readonly HabitColorTokenName[];
+
+export const habitColors: Record<ThemeName, Record<HabitColorTokenName, string>> = {
+  dark: {
+    'habit-slate': '#94A3B8',
+    'habit-red': '#F87171',
+    'habit-orange': '#FB923C',
+    'habit-amber': '#FBBF24',
+    'habit-yellow': '#FACC15',
+    'habit-lime': '#A3E635',
+    'habit-green': '#4ADE80',
+    'habit-teal': '#2DD4BF',
+    'habit-cyan': '#22D3EE',
+    'habit-sky': '#38BDF8',
+    'habit-blue': '#60A5FA',
+    'habit-indigo': '#818CF8',
+    'habit-violet': '#A78BFA',
+    'habit-purple': '#C084FC',
+    'habit-pink': '#F472B6',
+    'habit-rose': '#FB7185',
+  },
+  light: {
+    'habit-slate': '#475569',
+    'habit-red': '#DC2626',
+    'habit-orange': '#C2410C',
+    'habit-amber': '#B45309',
+    'habit-yellow': '#A16207',
+    'habit-lime': '#4D7C0F',
+    'habit-green': '#15803D',
+    'habit-teal': '#0F766E',
+    'habit-cyan': '#0E7490',
+    'habit-sky': '#0369A1',
+    'habit-blue': '#2563EB',
+    'habit-indigo': '#4F46E5',
+    'habit-violet': '#7C3AED',
+    'habit-purple': '#9333EA',
+    'habit-pink': '#DB2777',
+    'habit-rose': '#E11D48',
+  },
+};
+
 /** Font stacks. The variable fonts are self-hosted from @fontsource-variable (no font CDN). */
 export const fontFamilies = {
   /** English / LTR. */
@@ -139,7 +207,7 @@ export const fontFamilies = {
   ],
 } as const;
 
-export function cssVarName<T extends ColorTokenName | LandingColorTokenName>(
+export function cssVarName<T extends ColorTokenName | LandingColorTokenName | HabitColorTokenName>(
   token: T,
 ): `--token-${T}` {
   return `--token-${token}`;

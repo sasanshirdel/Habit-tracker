@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { WCAG_AA, contrastRatio, relativeLuminance } from './contrast.js';
 import {
   colors,
+  habitColorTokenNames,
+  habitColors,
   landingColors,
   themeNames,
   type ColorTokenName,
@@ -103,4 +105,20 @@ describe.each(themeNames)(
 
 it('keeps the light landing gold equal to the light app accent (one AA-checked gold)', () => {
   expect(landingColors.light['landing-gold']).toBe(colors.light.accent);
+});
+
+describe.each(themeNames)('habit palette marks, %s theme (P3-07, ADR-0035)', (theme) => {
+  it.each(habitColorTokenNames)('%s is ≥ 3:1 on every app surface', (token) => {
+    for (const surface of [
+      'background',
+      'surface',
+      'surface-secondary',
+      'surface-elevated',
+    ] as const) {
+      expect(
+        contrastRatio(habitColors[theme][token], colors[theme][surface]),
+        `${token} on ${surface}`,
+      ).toBeGreaterThanOrEqual(WCAG_AA.nonText);
+    }
+  });
 });

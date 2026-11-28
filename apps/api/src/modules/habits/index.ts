@@ -19,6 +19,9 @@
  *
  * P3-05 (ADR-0034) adds streaks and consistency metrics (`HabitMetricsService`, route
  * `GET /habits/{habitId}/metrics`), computed by the engine's `computeMetrics`.
+ *
+ * P3-07 (ADR-0035) adds the weekly matrix read (`HabitWeekService`, route `GET /habits/week`):
+ * every active habit's week, streaks and recent rate in one bounded read.
  */
 export {
   HabitCategoryNotFoundError,
@@ -58,6 +61,7 @@ export {
   type SchedulePlan,
 } from './schedule-versioning.js';
 export { HabitMetricsService } from './habit-metrics.service.js';
+export { HabitWeekService, summarizeWeek } from './habit-week.service.js';
 export { HabitsDataExportContributor } from './habits-data-export.contributor.js';
 export { HabitsJobsModule, HabitsModule } from './habits.module.js';
 export {

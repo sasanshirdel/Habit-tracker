@@ -9,6 +9,7 @@ import { HabitPurgeHandler, HabitPurgeService } from './habit-purge.js';
 import { HabitRepository } from './habit.repository.js';
 import { HabitScheduleService } from './habit-schedule.service.js';
 import { HabitService } from './habit.service.js';
+import { HabitWeekService } from './habit-week.service.js';
 import { HabitsController } from './habits.controller.js';
 import { HabitsDataExportContributor } from './habits-data-export.contributor.js';
 
@@ -18,7 +19,8 @@ import { HabitsDataExportContributor } from './habits-data-export.contributor.js
  * section. The schedule engine is P3-02 (pure library, `@habit/habit-engine`), versioning P3-03
  * (`HabitScheduleService`, ADR-0030), check-ins and statuses P3-04 (`HabitCheckInService`,
  * ADR-0031), the habits and categories API P3-06 (`HabitService`, `HabitCategoryService`,
- * ADR-0032), streaks and consistency P3-05 (`HabitMetricsService`, ADR-0034).
+ * ADR-0032), streaks and consistency P3-05 (`HabitMetricsService`, ADR-0034), the weekly matrix read P3-07
+ * (`HabitWeekService`, ADR-0035).
  */
 @Module({
   controllers: [
@@ -34,6 +36,7 @@ import { HabitsDataExportContributor } from './habits-data-export.contributor.js
     HabitMetricsService,
     HabitService,
     HabitCategoryService,
+    HabitWeekService,
     HabitsDataExportContributor,
   ],
   exports: [

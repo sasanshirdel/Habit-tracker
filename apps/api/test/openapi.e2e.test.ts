@@ -92,6 +92,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/habits/{habitId}/statuses',
       '/habits/{habitId}/undelete',
       '/habits/order',
+      '/habits/week',
       '/health',
       '/health/ready',
     ]);

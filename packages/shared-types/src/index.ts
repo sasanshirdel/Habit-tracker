@@ -77,6 +77,8 @@ export {
   HABIT_DELETED_RESTORE_DAYS,
   HABIT_LIST_STATUSES,
   HABIT_TYPE_VALUES,
+  HABIT_WEEK_MAX_HABITS,
+  HABIT_WEEK_RECENT_DAYS,
 } from './habits.js';
 export type {
   Habit,
@@ -119,5 +121,8 @@ export type {
   HabitTarget,
   HabitTargetComparison,
   HabitType,
+  HabitWeek,
+  HabitWeekRow,
   HabitWeekStart,
+  HabitWeekSummary,
 } from './habits.js';
