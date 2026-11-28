@@ -3,10 +3,8 @@ import {
   checkInRefusal,
   computeSchedule,
   computeStatuses,
-  localDateAt,
   statusRecordRange,
   type CheckInRefusal,
-  type StatusVersionInput,
 } from '@habit/habit-engine';
 import type {
   HabitCheckInResult,
@@ -26,13 +24,8 @@ import {
   type HabitCheckIn as HabitCheckInRow,
   type HabitOccurrence as HabitOccurrenceRow,
 } from '../../generated/prisma/client.js';
-import {
-  fromDbDate,
-  toDbDate,
-  toHabitCheckIn,
-  toOccurrenceRecord,
-  toScheduleVersion,
-} from './habit-mappers.js';
+import { loadHabitFacts, type HabitFacts } from './habit-facts.js';
+import { fromDbDate, toDbDate, toHabitCheckIn, toOccurrenceRecord } from './habit-mappers.js';
 import {
   HabitNotFoundError,
   readScheduleContext,
@@ -76,14 +69,6 @@ function isOperationIdViolation(error: unknown): boolean {
   }
   const text = `${error.message} ${JSON.stringify(error.meta ?? {})}`;
   return text.includes(OPERATION_ID_CONSTRAINT) || text.includes('operation_id');
-}
-
-/** Everything about a habit the status computation needs (besides the records). */
-interface HabitFacts {
-  row: HabitRow;
-  versions: StatusVersionInput[];
-  pauses: { startsOn: string; endsOn: string | null }[];
-  archivedOn: string | null;
 }
 
 /** Does the stored record already hold exactly what this operation asks for? */
@@ -364,33 +349,12 @@ export class HabitCheckInService {
 
   // ── Reading ───────────────────────────────────────────────────────────────────────────────────
 
-  private async loadFacts(
+  private loadFacts(
     db: DatabaseTransaction,
     row: HabitRow,
     context: ScheduleContext,
   ): Promise<HabitFacts> {
-    const versionRows = await db.habitScheduleVersion.findMany({
-      where: { habitId: row.id },
-      orderBy: { effectiveFrom: 'asc' },
-    });
-    // The habit's pauses and the user's vacations (habit_id null) apply together (ADR-0029).
-    const pauseRows = await db.habitPause.findMany({
-      where: { userId: row.userId, OR: [{ habitId: row.id }, { habitId: null }] },
-      orderBy: { startsOn: 'asc' },
-    });
-    return {
-      row,
-      versions: versionRows.map((v) => {
-        const { createdAt: _createdAt, ...version } = toScheduleVersion(v);
-        return version;
-      }),
-      pauses: pauseRows.map((p) => ({
-        startsOn: fromDbDate(p.startsOn),
-        endsOn: p.endsOn === null ? null : fromDbDate(p.endsOn),
-      })),
-      // The archive instant's local date in the user's zone is the first untracked day.
-      archivedOn: row.archivedAt === null ? null : localDateAt(row.archivedAt, context.timeZone),
-    };
+    return loadHabitFacts(db, row, context.timeZone);
   }
 
   private async computeRange(

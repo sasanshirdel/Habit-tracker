@@ -21,6 +21,7 @@ import {
   habitScheduleChangeSchema,
   habitScheduleRuleDraftSchema,
   habitScheduleRuleSchema,
+  habitMetricsQuerySchema,
   habitStatusRangeSchema,
   HABIT_LIMITS,
   minutesToPreferredTime,
@@ -401,5 +402,18 @@ describe('check-ins and status ranges (P3-04, ADR-0031)', () => {
     expect(range('2024-01-01', '2025-01-01').success).toBe(false); // 367 days
     expect(range('2026-01-02', '2026-01-01').success).toBe(false);
     expect(HABIT_CHECK_IN_ACTIONS).toEqual(['set', 'skip', 'clear']);
+  });
+
+  it('metrics windows (P3-05): both dates or neither, from ≤ to, at most 366 days', () => {
+    const ok = (q: Record<string, string>) => habitMetricsQuerySchema.safeParse(q).success;
+    expect(ok({})).toBe(true);
+    expect(ok({ from: '2024-01-01', to: '2024-12-31' })).toBe(true);
+    expect(ok({ from: '2024-01-01', to: '2025-01-01' })).toBe(false);
+    expect(ok({ from: '2026-01-02', to: '2026-01-01' })).toBe(false);
+    expect(ok({ from: '2026-01-01' })).toBe(false);
+    expect(ok({ to: '2026-01-01' })).toBe(false);
+    expect(ok({ from: '2026-02-30', to: '2026-03-01' })).toBe(false);
+    expect(ok({ from: '1999-12-31', to: '2000-01-01' })).toBe(false);
+    expect(ok({ from: '2026-01-01', to: '2026-01-02', extra: 'x' })).toBe(false);
   });
 });

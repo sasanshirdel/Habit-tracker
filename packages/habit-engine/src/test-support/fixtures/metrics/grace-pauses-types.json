@@ -1,0 +1,221 @@
+{
+  "description": "Grace days, pauses/vacations and the other day-habit types (numeric, duration, negative, custom at_most).",
+  "cases": [
+    {
+      "name": "grace 2: a day within its grace days is open and does not break the streak; a partial value past grace is missed",
+      "input": {
+        "habitType": "numeric",
+        "startsOn": "2026-03-02",
+        "versions": [
+          {
+            "effectiveFrom": "2026-03-02",
+            "schedule": { "kind": "daily" },
+            "target": { "comparison": "at_least", "value": 8 },
+            "graceDays": 2
+          }
+        ],
+        "records": [
+          ["2026-03-02", 8],
+          ["2026-03-03", 8],
+          ["2026-03-04", 8],
+          ["2026-03-05", 8],
+          ["2026-03-06", 5],
+          ["2026-03-07", 9],
+          ["2026-03-08", 8]
+        ],
+        "today": "2026-03-10",
+        "range": { "from": "2026-03-02", "to": "2026-03-10" }
+      },
+      "expected": {
+        "currentStreak": { "length": 2, "start": "2026-03-07", "end": "2026-03-08" },
+        "longestStreak": { "length": 4, "start": "2026-03-02", "end": "2026-03-05" },
+        "completion": {
+          "completed": 6,
+          "missed": 1,
+          "skipped": 0,
+          "open": 2,
+          "rate": 0.8571428571428571
+        }
+      }
+    },
+    {
+      "name": "grace 0, same data: yesterday is missed and the current streak is 0",
+      "input": {
+        "habitType": "numeric",
+        "startsOn": "2026-03-02",
+        "versions": [
+          {
+            "effectiveFrom": "2026-03-02",
+            "schedule": { "kind": "daily" },
+            "target": { "comparison": "at_least", "value": 8 },
+            "graceDays": 0
+          }
+        ],
+        "records": [
+          ["2026-03-02", 8],
+          ["2026-03-03", 8],
+          ["2026-03-04", 8],
+          ["2026-03-05", 8],
+          ["2026-03-06", 5],
+          ["2026-03-07", 9],
+          ["2026-03-08", 8]
+        ],
+        "today": "2026-03-10",
+        "range": { "from": "2026-03-02", "to": "2026-03-10" }
+      },
+      "expected": {
+        "currentStreak": { "length": 0, "start": null, "end": null },
+        "longestStreak": { "length": 4, "start": "2026-03-02", "end": "2026-03-05" },
+        "completion": { "completed": 6, "missed": 2, "open": 1, "rate": 0.75 }
+      }
+    },
+    {
+      "name": "pause Fri-Sun: paused days neither break nor extend the streak, a value recorded on a paused day is ignored",
+      "input": {
+        "habitType": "binary",
+        "startsOn": "2026-01-05",
+        "versions": [{ "effectiveFrom": "2026-01-05", "schedule": { "kind": "daily" } }],
+        "pauses": [{ "startsOn": "2026-01-09", "endsOn": "2026-01-11" }],
+        "records": [
+          ["2026-01-05", 1],
+          ["2026-01-06", 1],
+          ["2026-01-07", 1],
+          ["2026-01-08", 1],
+          ["2026-01-10", 1],
+          ["2026-01-12", 1],
+          ["2026-01-13", 1],
+          ["2026-01-14", 1]
+        ],
+        "today": "2026-01-15",
+        "range": { "from": "2026-01-05", "to": "2026-01-15" }
+      },
+      "expected": {
+        "currentStreak": { "length": 7, "start": "2026-01-05", "end": "2026-01-14" },
+        "longestStreak": { "length": 7, "start": "2026-01-05", "end": "2026-01-14" },
+        "completion": { "completed": 7, "missed": 0, "skipped": 0, "open": 1, "rate": 1 },
+        "weekly": [
+          {
+            "start": "2026-01-05",
+            "end": "2026-01-11",
+            "partial": false,
+            "completed": 4,
+            "missed": 0,
+            "skipped": 0,
+            "open": 0,
+            "rate": 1
+          },
+          {
+            "start": "2026-01-12",
+            "end": "2026-01-18",
+            "partial": true,
+            "completed": 3,
+            "missed": 0,
+            "skipped": 0,
+            "open": 1,
+            "rate": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "open-ended vacation: the streak before it stays current",
+      "input": {
+        "habitType": "binary",
+        "startsOn": "2026-01-05",
+        "versions": [{ "effectiveFrom": "2026-01-05", "schedule": { "kind": "daily" } }],
+        "pauses": [{ "startsOn": "2026-01-13", "endsOn": null }],
+        "recordRanges": [{ "from": "2026-01-05", "to": "2026-01-14", "value": 1 }],
+        "today": "2026-01-15",
+        "range": { "from": "2026-01-05", "to": "2026-01-15" }
+      },
+      "expected": {
+        "currentStreak": { "length": 8, "start": "2026-01-05", "end": "2026-01-12" },
+        "completion": { "completed": 8, "missed": 0, "open": 0, "rate": 1 }
+      }
+    },
+    {
+      "name": "negative (at most 0, grace 1): no record is not success; exceeding the limit is missed at once, even today",
+      "input": {
+        "habitType": "negative",
+        "startsOn": "2026-01-05",
+        "versions": [
+          {
+            "effectiveFrom": "2026-01-05",
+            "schedule": { "kind": "daily" },
+            "target": { "comparison": "at_most", "value": 0 },
+            "graceDays": 1
+          }
+        ],
+        "records": [
+          ["2026-01-05", 0],
+          ["2026-01-06", 0],
+          ["2026-01-08", 0],
+          ["2026-01-10", 2]
+        ],
+        "today": "2026-01-10",
+        "range": { "from": "2026-01-05", "to": "2026-01-10" }
+      },
+      "expected": {
+        "currentStreak": { "length": 0, "start": null, "end": null },
+        "longestStreak": { "length": 2, "start": "2026-01-05", "end": "2026-01-06" },
+        "streaks": [
+          { "start": "2026-01-05", "end": "2026-01-06", "length": 2, "current": false },
+          { "start": "2026-01-08", "end": "2026-01-08", "length": 1, "current": false }
+        ],
+        "completion": { "completed": 3, "missed": 2, "open": 1, "rate": 0.6 }
+      }
+    },
+    {
+      "name": "duration (at least 30 min): one second short is missed",
+      "input": {
+        "habitType": "duration",
+        "startsOn": "2026-01-05",
+        "versions": [
+          {
+            "effectiveFrom": "2026-01-05",
+            "schedule": { "kind": "daily" },
+            "target": { "comparison": "at_least", "value": 1800 }
+          }
+        ],
+        "records": [
+          ["2026-01-05", 1800],
+          ["2026-01-06", 1799],
+          ["2026-01-07", 3600]
+        ],
+        "today": "2026-01-08",
+        "range": { "from": "2026-01-05", "to": "2026-01-08" }
+      },
+      "expected": {
+        "currentStreak": { "length": 1, "start": "2026-01-07", "end": "2026-01-07" },
+        "longestStreak": { "length": 1, "start": "2026-01-07", "end": "2026-01-07" },
+        "completion": { "completed": 2, "missed": 1, "open": 1, "rate": 0.6666666666666666 }
+      }
+    },
+    {
+      "name": "custom at most 2.5 (every 2 days): limit kept is completed, off days transparent",
+      "input": {
+        "habitType": "custom",
+        "startsOn": "2026-01-05",
+        "versions": [
+          {
+            "effectiveFrom": "2026-01-05",
+            "schedule": { "kind": "interval", "intervalDays": 2, "anchorDate": "2026-01-05" },
+            "target": { "comparison": "at_most", "value": 2.5 }
+          }
+        ],
+        "records": [
+          ["2026-01-05", 2.5],
+          ["2026-01-06", 9],
+          ["2026-01-07", 1],
+          ["2026-01-09", 0]
+        ],
+        "today": "2026-01-10",
+        "range": { "from": "2026-01-05", "to": "2026-01-10" }
+      },
+      "expected": {
+        "currentStreak": { "length": 3, "start": "2026-01-05", "end": "2026-01-09" },
+        "completion": { "completed": 3, "missed": 0, "open": 0, "rate": 1 }
+      }
+    }
+  ]
+}

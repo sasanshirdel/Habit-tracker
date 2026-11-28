@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import * as engine from './index.js';
 
 describe('public surface', () => {
-  it('exports exactly the documented runtime API (README, ADR-0029, ADR-0031)', () => {
+  it('exports exactly the documented runtime API (README, ADR-0029, ADR-0031, ADR-0034)', () => {
     expect(Object.keys(engine).sort()).toEqual(
       [
         'addDays',
         'checkInRefusal',
         'computeStatuses',
+        'computeMetrics',
+        'METRICS_LIMITS',
+        'metricsRecordRanges',
         'judgeValue',
         'statusRecordRange',
         'computeSchedule',

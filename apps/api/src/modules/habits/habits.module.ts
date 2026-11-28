@@ -3,6 +3,8 @@ import { HabitCategoriesController } from './habit-categories.controller.js';
 import { HabitCategoryService } from './habit-category.service.js';
 import { HabitCheckInController } from './habit-check-in.controller.js';
 import { HabitCheckInService } from './habit-check-in.service.js';
+import { HabitMetricsController } from './habit-metrics.controller.js';
+import { HabitMetricsService } from './habit-metrics.service.js';
 import { HabitPurgeHandler, HabitPurgeService } from './habit-purge.js';
 import { HabitRepository } from './habit.repository.js';
 import { HabitScheduleService } from './habit-schedule.service.js';
@@ -16,19 +18,31 @@ import { HabitsDataExportContributor } from './habits-data-export.contributor.js
  * section. The schedule engine is P3-02 (pure library, `@habit/habit-engine`), versioning P3-03
  * (`HabitScheduleService`, ADR-0030), check-ins and statuses P3-04 (`HabitCheckInService`,
  * ADR-0031), the habits and categories API P3-06 (`HabitService`, `HabitCategoryService`,
- * ADR-0032); streaks are P3-05.
+ * ADR-0032), streaks and consistency P3-05 (`HabitMetricsService`, ADR-0034).
  */
 @Module({
-  controllers: [HabitsController, HabitCategoriesController, HabitCheckInController],
+  controllers: [
+    HabitsController,
+    HabitCategoriesController,
+    HabitCheckInController,
+    HabitMetricsController,
+  ],
   providers: [
     HabitRepository,
     HabitScheduleService,
     HabitCheckInService,
+    HabitMetricsService,
     HabitService,
     HabitCategoryService,
     HabitsDataExportContributor,
   ],
-  exports: [HabitRepository, HabitScheduleService, HabitCheckInService, HabitService],
+  exports: [
+    HabitRepository,
+    HabitScheduleService,
+    HabitCheckInService,
+    HabitMetricsService,
+    HabitService,
+  ],
 })
 export class HabitsModule {}
 

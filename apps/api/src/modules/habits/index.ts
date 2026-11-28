@@ -16,6 +16,9 @@
  * P3-06 (ADR-0032) adds the habits and categories API (`HabitService`, `HabitCategoryService`,
  * routes under `/habits` and `/habit-categories`) and the daily purge of deleted habits
  * (`HabitsJobsModule`, `HABIT_SCHEDULES`).
+ *
+ * P3-05 (ADR-0034) adds streaks and consistency metrics (`HabitMetricsService`, route
+ * `GET /habits/{habitId}/metrics`), computed by the engine's `computeMetrics`.
  */
 export {
   HabitCategoryNotFoundError,
@@ -54,6 +57,7 @@ export {
   type HabitScheduleChangeErrorCode,
   type SchedulePlan,
 } from './schedule-versioning.js';
+export { HabitMetricsService } from './habit-metrics.service.js';
 export { HabitsDataExportContributor } from './habits-data-export.contributor.js';
 export { HabitsJobsModule, HabitsModule } from './habits.module.js';
 export {
