@@ -11,7 +11,6 @@
     "signUp": "ساخت حساب",
     "signIn": "ورود",
     "explore": "ببین چطور کار می‌کند",
-    "status": "وضعیت سامانه",
     "today": "امروز {date, date, long} است.",
     "brandHome": "ردیاب عادت — صفحهٔ اصلی",
     "nav": {
@@ -80,7 +79,7 @@
       "ringCaption": "پیوستگی",
       "current": "زنجیرهٔ فعلی",
       "longest": "طولانی‌ترین زنجیره",
-      "days": "{count, plural, one {# روز} other {# روز}}",
+      "days": "{count, plural, one {<em>#</em> روز} other {<em>#</em> روز}}",
       "heatLabel": "روزهای انجام‌شده در ۱۲ هفتهٔ گذشته",
       "less": "کمتر",
       "more": "بیشتر"
@@ -202,8 +201,6 @@
     "footer": {
       "tagline": "کارنامه‌ای آرام از روزهایی که پای کارت ماندی.",
       "status": "وضعیت سامانه",
-      "language": "زبان",
-      "theme": "پوسته",
       "earlyAccess": "دسترسی زودهنگام"
     }
   },

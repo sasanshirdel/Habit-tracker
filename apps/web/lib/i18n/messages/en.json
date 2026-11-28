@@ -11,7 +11,6 @@
     "signUp": "Create an account",
     "signIn": "Sign in",
     "explore": "See how it works",
-    "status": "System status",
     "today": "Today is {date, date, long}.",
     "brandHome": "Habit Tracker — home",
     "nav": {
@@ -80,7 +79,7 @@
       "ringCaption": "consistency",
       "current": "Current streak",
       "longest": "Longest streak",
-      "days": "{count, plural, one {# day} other {# days}}",
+      "days": "{count, plural, one {<em>#</em> day} other {<em>#</em> days}}",
       "heatLabel": "Completed days over the last 12 weeks",
       "less": "Less",
       "more": "More"
@@ -202,8 +201,6 @@
     "footer": {
       "tagline": "A calm record of the days you show up.",
       "status": "System status",
-      "language": "Language",
-      "theme": "Theme",
       "earlyAccess": "Early access"
     }
   },
