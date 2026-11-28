@@ -325,3 +325,67 @@ export interface HabitCheckInResult {
   /** The day's period (frequency habits), else `null`. */
   period: HabitPeriodStatus | null;
 }
+
+// ── Streaks and consistency (P3-05, ADR-0034, docs/metrics.md) ──────────────────────────────────
+
+/** What a habit's streaks count: scheduled days, or weeks/months of a frequency habit. */
+export type HabitMetricsUnit = 'day' | 'period';
+
+/** One streak: consecutive completed days (or periods) with no missed one between them. */
+export interface HabitStreakRun {
+  start: string;
+  end: string;
+  /** Completed days or periods in the streak (not calendar days). */
+  length: number;
+  /** No missed day/period follows it up to today. */
+  current: boolean;
+  /** It reaches the start of the capped history: it may have begun earlier. */
+  truncated: boolean;
+}
+
+/** The current or longest streak; `length` 0 and `start`/`end` `null` when there is none. */
+export interface HabitStreak {
+  length: number;
+  start: string | null;
+  end: string | null;
+  truncated: boolean;
+}
+
+/** Judged occurrences of a window: `rate = completed ÷ (completed + missed)`, `null` if none. */
+export interface HabitCompletionSummary {
+  completed: number;
+  missed: number;
+  /** Skipped (excused) days. */
+  skipped: number;
+  /** Days or periods still open (not judged yet). */
+  open: number;
+  rate: number | null;
+}
+
+/** One calendar week (the user's week start) or month (the user's calendar) of the window. */
+export interface HabitConsistencyBucket extends HabitCompletionSummary {
+  start: string;
+  end: string;
+  /** The window covers only part of the week/month. */
+  partial: boolean;
+}
+
+/** Streaks, completion rate and weekly/monthly consistency of one habit (computed, never stored). */
+export interface HabitMetrics {
+  habitId: string;
+  /** The user's local date the metrics were computed for. */
+  today: string;
+  unit: HabitMetricsUnit;
+  /** The window of `completion`, `weekly`, `monthly` and `streaks`. */
+  from: string;
+  to: string;
+  /** The days streaks were computed over; `complete` = back to the habit's start. */
+  history: { from: string | null; to: string | null; complete: boolean };
+  currentStreak: HabitStreak;
+  longestStreak: HabitStreak;
+  /** Streaks overlapping the window, oldest first. */
+  streaks: HabitStreakRun[];
+  completion: HabitCompletionSummary;
+  weekly: HabitConsistencyBucket[];
+  monthly: HabitConsistencyBucket[];
+}
