@@ -17,9 +17,8 @@ import { WeekStrip } from './week-strip';
 /**
  * The habits screen below the `md` breakpoint (backlog P3-08, ADR-0036): the week title with
  * previous/next (44 px), the swipeable week strip, the selected day's progress, the category
- * filter, one card per habit for the selected day and a floating "New habit" button that stays
- * above the bottom bar and the home indicator. Data, check-ins and dialogs come from `HabitsView`,
- * shared with the matrix.
+ * filter with a "New habit" button beside it, and one card per habit for the selected day. Data,
+ * check-ins and dialogs come from `HabitsView`, shared with the matrix.
  */
 export function HabitsMobile({
   week,
@@ -146,12 +145,18 @@ export function HabitsMobile({
         )}
       </div>
 
-      {filter}
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">{filter}</div>
+        <Button size="lg" className="shrink-0" data-new-habit="" onClick={onCreate}>
+          <PlusIcon aria-hidden="true" />
+          {t('newHabit')}
+        </Button>
+      </div>
 
       {empty ?? (
         <ul
           aria-label={t('mobile.cards', { day: dateLabel })}
-          className="flex flex-col gap-3 pb-20"
+          className="flex flex-col gap-3"
           data-habit-cards={dates[index]}
         >
           {week.habits.map((row) => (
@@ -170,16 +175,6 @@ export function HabitsMobile({
       {week.truncated ? (
         <p className="text-sm text-text-secondary">{t('matrix.truncated')}</p>
       ) : null}
-
-      <Button
-        size="icon"
-        className="fixed end-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 size-14 rounded-full shadow-lg [&_svg:not([class*='size-'])]:size-6"
-        aria-label={t('newHabit')}
-        data-new-habit=""
-        onClick={onCreate}
-      >
-        <PlusIcon aria-hidden="true" />
-      </Button>
     </div>
   );
 }

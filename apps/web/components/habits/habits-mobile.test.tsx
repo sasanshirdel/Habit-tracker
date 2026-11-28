@@ -394,7 +394,7 @@ describe('habit cards', () => {
     expect(http.post).toHaveBeenCalledTimes(2);
   });
 
-  it('opens the create dialog from the floating button', async () => {
+  it('opens the create dialog from the New habit button', async () => {
     current = week([habitRow('Read')]);
     renderView();
     await screen.findByRole('group', { name: 'Days of the week' });

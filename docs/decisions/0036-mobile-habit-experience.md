@@ -57,10 +57,11 @@ the matrix **or** the phone layout (`HabitsMobile`). `useWideLayout()` reads
   sideways.
 - **Value entry:** the matrix's `ValueEditor` in a bottom-anchored `Dialog` (focus trap, Escape,
   close button, safe-area padding) with a `touch` flag for 44 px controls — no second editor.
-- **Create:** a 56 px floating button at the inline end, above the bottom bar and the home
-  indicator (`bottom: 5rem + env(safe-area-inset-bottom)`); the card list ends with room for it.
-  The create/edit dialog is full screen below `md` (`h-dvh`, safe-area padding).
-- **Category filter:** the same native select, full width and 44 px tall.
+- **Create and filter:** one row under the day header — the category filter (the same native
+  select, 44 px tall) and a 44 px "New habit" button beside it. A floating action button was tried
+  and dropped: at the inline end it covered the cards' own action buttons while scrolling. The
+  create/edit dialog is full screen below `md` (`h-dvh`, safe-area padding). Cards end above the
+  bottom bar (the shell's `main` padding includes the home indicator).
 
 ### 3. Swipe model: content follows the finger, so the direction mirrors in RTL
 
@@ -107,7 +108,8 @@ Transitions are `motion-safe:` only; the sheet and full-screen dialog drop their
    (shown as "Not scheduled"), in the user's order — no hiding or re-sorting by status yet.
 5. The week summary card of the matrix is not shown on phones; the strip shows per-day progress
    and the header the selected day's "N of M done".
-6. A floating "New habit" button (inline end) rather than a header button.
+6. "New habit" sits beside the category filter rather than in a floating button (which covered
+   the cards' action buttons).
 
 ## Consequences
 

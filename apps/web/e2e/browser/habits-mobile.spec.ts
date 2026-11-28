@@ -9,7 +9,7 @@ import { addDays, apiToday, checkIn, createHabit, habits, signUpAndSignIn } from
  * digits): sign up → create a habit (full-screen dialog) → complete today on its card → enter a
  * count in the bottom sheet → swipe to the previous week (direction mirrored in RTL) → edit a past
  * day. Every step checks that the page never scrolls sideways; the screen's controls are at least
- * 44×44 px (WCAG 2.5.5) and the last card stays clear of the bottom bar and the "New habit" button.
+ * 44×44 px (WCAG 2.5.5) and the last card stays clear of the bottom bar.
  *
  * Expected console errors: the signed-out session check (401) before signing in.
  */
@@ -118,7 +118,7 @@ for (const phone of PHONES) {
         '1',
       );
 
-      // A count habit from the floating button; 5 of 8 glasses in the bottom sheet.
+      // A count habit from the New habit button beside the filter; 5 of 8 glasses in the bottom sheet.
       await page.getByRole('button', { name: t.newHabit, exact: true }).click();
       await createHabit(
         page,
@@ -158,11 +158,9 @@ for (const phone of PHONES) {
         const cards = [...document.querySelectorAll('[data-habit-card]')];
         const last = cards.at(-1)!.getBoundingClientRect();
         const nav = document.querySelector('[data-nav="bottom"]')!.getBoundingClientRect();
-        const fab = document.querySelector('[data-new-habit]')!.getBoundingClientRect();
-        return { last: last.bottom, nav: nav.top, fab: fab.top };
+        return { last: last.bottom, nav: nav.top };
       });
       expect(clear.last).toBeLessThanOrEqual(clear.nav);
-      expect(clear.last).toBeLessThanOrEqual(clear.fab);
 
       // Swipe to the previous week: content follows the finger, so the direction mirrors in RTL.
       const range = page.locator('[data-week-range]');

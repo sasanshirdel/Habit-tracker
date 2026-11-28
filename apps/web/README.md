@@ -66,7 +66,7 @@ Next.js 16 App Router frontend, bilingual from the first page:
   `touch-action: pan-y` keeps vertical scrolling. `habit-card.tsx`: one card per habit for the
   selected day — 48 px toggle or value bottom sheet (`ValueEditor` from `day-cell.tsx` with
   `touch`), menu with Skip/Clear/Edit/Archive/Delete, streak, 30-day % or period progress,
-  decorative 7-dot mini-week. Floating New habit button above the bottom bar (safe area); the
+  decorative 7-dot mini-week. New habit button beside the category filter; the
   create/edit dialog is full screen below `md`. Every control ≥ 44 × 44 px. Tests:
   `components/habits/habits-mobile.test.tsx`, Playwright `e2e/browser/habits-mobile.spec.ts`
   (360×740 and 390×844, en and fa: journey, no page overflow, touch-target sizes); shared steps in
