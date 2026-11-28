@@ -93,9 +93,11 @@ for (const phone of PHONES) {
       await page.getByRole('button', { name: t.empty.action! }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByRole('heading', { name: t.form.createTitle! })).toBeVisible();
-      const dialogBox = (await dialog.boundingBox())!;
-      expect(dialogBox.width).toBeGreaterThanOrEqual(phone.size.width - 1);
-      expect(dialogBox.x).toBeLessThanOrEqual(1);
+      // (Polled: the dialog zooms in unless reduced motion is on.)
+      await expect
+        .poll(async () => (await dialog.boundingBox())?.width ?? 0)
+        .toBeGreaterThanOrEqual(phone.size.width - 1);
+      expect((await dialog.boundingBox())!.x).toBeLessThanOrEqual(1);
 
       const today = await apiToday(page);
       await createHabit(page, locale, { name: names.read, startsOn: addDays(today, -14) }, (n) =>
@@ -134,8 +136,12 @@ for (const phone of PHONES) {
       await water.click();
       const sheet = page.getByRole('dialog');
       await expect(sheet).toHaveAttribute('data-value-sheet', '');
-      const sheetBox = (await sheet.boundingBox())!;
-      expect(sheetBox.y + sheetBox.height).toBeGreaterThanOrEqual(phone.size.height - 1);
+      await expect
+        .poll(async () => {
+          const box = await sheet.boundingBox();
+          return box ? box.y + box.height : 0;
+        })
+        .toBeGreaterThanOrEqual(phone.size.height - 1);
       await sheet.getByRole('textbox').fill(locale === 'fa' ? '۵' : '5');
       const counted = checkIn(page);
       await sheet.getByRole('button', { name: t.editor.save! }).click();
