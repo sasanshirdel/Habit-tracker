@@ -682,6 +682,22 @@
       "keyboardHint": "صفحه‌کلید: کلیدهای جهت بین روزها جابه‌جا می‌شوند، Enter یا فاصله ثبت می‌کند، S رد می‌کند، Delete پاک می‌کند و Escape می‌بندد.",
       "truncated": "فقط ۵۰۰ عادت نخست شما نمایش داده می‌شود."
     },
+    "mobile": {
+      "days": "روزهای هفته",
+      "dayLabel": "{day}: {completed} از {scheduled} انجام شد",
+      "dayNothing": "{day}: برنامه‌ای ندارد",
+      "swipeHint": "برای رفتن به هفتهٔ دیگر، روزها را به پهلو بکشید.",
+      "dayProgress": "{completed} از {scheduled} انجام شد",
+      "nothingScheduled": "برنامه‌ای نیست",
+      "cards": "عادت‌های {day}",
+      "markDone": "علامت‌گذاری {habit} به‌عنوان انجام‌شده",
+      "record": "ثبت {habit}",
+      "options": "گزینه‌های بیشتر برای {habit}",
+      "skip": "رد کردن این روز",
+      "clear": "پاک کردن این روز",
+      "notToday": "پیش رو — در همان روز ثبتش کنید.",
+      "untracked": "در این روز پیگیری نمی‌شود."
+    },
     "stats": {
       "streakLabel": "زنجیرهٔ فعلی:",
       "streakDays": "{count, plural, one {# روز} other {# روز}}",

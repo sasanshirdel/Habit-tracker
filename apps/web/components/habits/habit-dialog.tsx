@@ -89,7 +89,7 @@ export function HabitDialog({
       {state ? (
         <DialogContent
           closeLabel={t('close')}
-          className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+          className="max-h-[90vh] overflow-y-auto sm:max-w-xl max-md:inset-0 max-md:top-0 max-md:h-dvh max-md:max-h-none max-md:max-w-none! max-md:translate-y-0 max-md:content-start max-md:rounded-none max-md:border-0 max-md:pt-[calc(1.5rem+env(safe-area-inset-top))] max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom))] motion-reduce:animate-none"
           data-habit-dialog=""
         >
           <DialogHeader>
@@ -543,10 +543,15 @@ function HabitForm({
       </fieldset>
 
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="outline" className="max-md:h-11" onClick={onDone}>
           {t('form.cancel')}
         </Button>
-        <Button type="submit" aria-disabled={isSubmitting || undefined} data-submit="">
+        <Button
+          type="submit"
+          className="max-md:h-11"
+          aria-disabled={isSubmitting || undefined}
+          data-submit=""
+        >
           {isSubmitting ? t('form.saving') : row ? t('form.save') : t('form.create')}
         </Button>
       </DialogFooter>
