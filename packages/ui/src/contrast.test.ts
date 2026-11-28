@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { WCAG_AA, contrastRatio, relativeLuminance } from './contrast.js';
-import { colors, themeNames, type ColorTokenName } from './tokens.js';
+import {
+  colors,
+  landingColors,
+  themeNames,
+  type ColorTokenName,
+  type LandingColorTokenName,
+} from './tokens.js';
 
 const surfaces: ColorTokenName[] = [
   'background',
@@ -50,4 +56,51 @@ describe.each(themeNames)('WCAG 2.2 AA contrast — %s theme (P1-09)', (theme) =
 it('documents why the PRD light accent was darkened', () => {
   // PRD §2.2 suggests #A9802C for light: below AA for text on the light background.
   expect(contrastRatio('#A9802C', colors.light.background)).toBeLessThan(WCAG_AA.text);
+});
+
+const landingSurfaces: LandingColorTokenName[] = [
+  'landing-canvas',
+  'landing-surface',
+  'landing-surface-2',
+  'landing-surface-3',
+];
+
+describe.each(themeNames)(
+  'WCAG 2.2 AA contrast — landing palette, %s theme (ADR-0033)',
+  (theme) => {
+    const t = landingColors[theme];
+    const ratio = (fg: LandingColorTokenName, bg: LandingColorTokenName) =>
+      contrastRatio(t[fg], t[bg]);
+
+    it.each([
+      'landing-text',
+      'landing-text-secondary',
+      'landing-text-dim',
+      'landing-gold',
+      'landing-gold-bright',
+      'landing-danger',
+    ] as const)('%s is readable text (≥ 4.5:1) on every landing surface', (fg) => {
+      for (const bg of landingSurfaces) {
+        expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(WCAG_AA.text);
+      }
+    });
+
+    it.each(['landing-text-muted', 'landing-gold-muted'] as const)(
+      '%s (large or decorative marks only) is ≥ 3:1 on every landing surface',
+      (fg) => {
+        for (const bg of landingSurfaces) {
+          expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(WCAG_AA.nonText);
+        }
+      },
+    );
+
+    it('text on the gold fills (primary call to action, hover) is ≥ 4.5:1', () => {
+      expect(ratio('landing-on-gold', 'landing-gold')).toBeGreaterThanOrEqual(WCAG_AA.text);
+      expect(ratio('landing-on-gold', 'landing-gold-bright')).toBeGreaterThanOrEqual(WCAG_AA.text);
+    });
+  },
+);
+
+it('keeps the light landing gold equal to the light app accent (one AA-checked gold)', () => {
+  expect(landingColors.light['landing-gold']).toBe(colors.light.accent);
 });

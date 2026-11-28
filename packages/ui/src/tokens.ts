@@ -65,6 +65,65 @@ export const colors: Record<ThemeName, Record<ColorTokenName, string>> = {
   },
 };
 
+/**
+ * Landing-page palette (ADR-0033). The public marketing page at `/{locale}` uses a deeper,
+ * warmer canvas than the app, with its own text steps and gold. Dark values follow the
+ * reference's tone; light values are chosen here and AA-checked like the app tokens
+ * (`contrast.test.ts`): text, secondary, dim, gold, gold-bright and danger are ≥ 4.5:1 on every
+ * landing surface; muted and gold-muted are for large or decorative marks only (≥ 3:1).
+ * Hairlines are derived in CSS with `color-mix()` from `landing-text`, never raw values.
+ */
+export const landingColorTokenNames = [
+  'landing-canvas',
+  'landing-surface',
+  'landing-surface-2',
+  'landing-surface-3',
+  'landing-text',
+  'landing-text-secondary',
+  'landing-text-dim',
+  'landing-text-muted',
+  'landing-gold',
+  'landing-gold-bright',
+  'landing-gold-muted',
+  'landing-on-gold',
+  'landing-danger',
+] as const;
+export type LandingColorTokenName = (typeof landingColorTokenNames)[number];
+
+export const landingColors: Record<ThemeName, Record<LandingColorTokenName, string>> = {
+  dark: {
+    'landing-canvas': '#090A09',
+    'landing-surface': '#111210',
+    'landing-surface-2': '#151613',
+    'landing-surface-3': '#191A17',
+    'landing-text': '#F2EFE8',
+    'landing-text-secondary': '#AAA59B',
+    'landing-text-dim': '#85817A',
+    'landing-text-muted': '#716D65',
+    'landing-gold': '#D8AA52',
+    'landing-gold-bright': '#E8BD69',
+    'landing-gold-muted': '#84672F',
+    'landing-on-gold': '#15110A',
+    'landing-danger': '#E0877A',
+  },
+  light: {
+    'landing-canvas': '#F7F4EC',
+    'landing-surface': '#FFFDF8',
+    'landing-surface-2': '#F3EFE6',
+    'landing-surface-3': '#FBF8F1',
+    'landing-text': '#1B1A17',
+    'landing-text-secondary': '#57534B',
+    'landing-text-dim': '#66615A',
+    'landing-text-muted': '#7F796E',
+    // Same gold as the app's light accent (ADR-0013): the reference gold fails AA on light.
+    'landing-gold': '#8A6420',
+    'landing-gold-bright': '#7A5718',
+    'landing-gold-muted': '#A07A35',
+    'landing-on-gold': '#FFFFFF',
+    'landing-danger': '#B3261E',
+  },
+};
+
 /** Font stacks. The variable fonts are self-hosted from @fontsource-variable (no font CDN). */
 export const fontFamilies = {
   /** English / LTR. */
@@ -80,6 +139,8 @@ export const fontFamilies = {
   ],
 } as const;
 
-export function cssVarName(token: ColorTokenName): `--token-${ColorTokenName}` {
+export function cssVarName<T extends ColorTokenName | LandingColorTokenName>(
+  token: T,
+): `--token-${T}` {
   return `--token-${token}`;
 }

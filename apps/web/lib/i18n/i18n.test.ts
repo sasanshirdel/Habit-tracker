@@ -70,7 +70,16 @@ const SAMPLE_VALUES = {
   days: 180,
   ago: '5 minutes ago',
   when: 'Mar 21, 2026, 3:30 PM',
+  done: '6,240',
+  target: '8,000',
+  // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
+  em: (chunks: string[]) => chunks.join(''),
 };
+
+/** Rich-text tag names used by a message (`<em>…</em>` → `['em']`). */
+function richTags(message: string): string[] {
+  return [...message.matchAll(/<([a-z]+)>/g)].map((m) => m[1] ?? '').sort();
+}
 
 describe('locale config', () => {
   it('maps Persian to RTL and English to LTR', () => {
@@ -131,6 +140,14 @@ describe('message catalogues (missing or mismatched translations fail CI)', () =
     const t = translator(locale);
     for (const [key] of entries(messages[locale])) {
       expect(t(key, SAMPLE_VALUES), key).not.toBe('');
+    }
+  });
+
+  it.each(locales)('%s uses the same rich-text tags as the reference, and only <em>', (locale) => {
+    for (const [key, value] of entries(messages[locale])) {
+      const tags = richTags(value as string);
+      expect(tags, key).toEqual(richTags(reference.get(key) as string));
+      for (const tag of tags) expect(tag, key).toBe('em');
     }
   });
 

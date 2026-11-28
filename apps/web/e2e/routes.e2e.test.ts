@@ -50,12 +50,18 @@ describe('/ negotiates the locale and redirects', () => {
 });
 
 describe.each([
-  { locale: 'fa', dir: 'rtl', title: 'ردیاب عادت', heading: 'عادت‌های بهتر بسازید.', other: 'en' },
+  {
+    locale: 'fa',
+    dir: 'rtl',
+    title: 'ردیاب عادت',
+    heading: 'روزهایی که پای کارت می‌مانی، کارنامه‌ات می‌شوند.',
+    other: 'en',
+  },
   {
     locale: 'en',
     dir: 'ltr',
     title: 'Habit Tracker',
-    heading: 'Build better habits.',
+    heading: 'The days you show up become your record.',
     other: 'fa',
   },
 ])('/$locale', ({ locale, dir, title, heading, other }) => {
@@ -67,7 +73,12 @@ describe.each([
     expect(tag).toContain(`lang="${locale}"`);
     expect(tag).toContain(`dir="${dir}"`);
     expect(html).toContain(`<title>${title}</title>`);
-    expect(html).toContain(heading);
+    // The landing page (ADR-0033) emphasises one phrase of the heading with <em>.
+    const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? '';
+    expect(h1.replace(/<[^>]+>/g, '')).toBe(heading);
+    // Server-rendered calls to action go to the existing auth routes.
+    expect(html).toContain(`href="/${locale}/auth/sign-up"`);
+    expect(html).toContain(`href="/${locale}/auth/sign-in"`);
     // The switcher links to the other locale's home.
     expect(html).toMatch(new RegExp(`<a[^>]+href="/${other}"`));
     // Dates/numbers in the page follow the locale's digits.

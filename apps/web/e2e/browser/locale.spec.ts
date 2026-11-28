@@ -17,8 +17,9 @@ for (const locale of locales) {
     expect(await page.evaluate(() => getComputedStyle(document.body).direction)).toBe(
       directionOf[locale],
     );
+    // The landing heading emphasises one phrase with <em> (ADR-0033); its text has no tags.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      messages(locale).home!.heading!,
+      messages(locale).home!.heading!.replace(/<\/?em>/g, ''),
     );
   });
 }
