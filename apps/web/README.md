@@ -42,6 +42,21 @@ Next.js 16 App Router frontend, bilingual from the first page:
   Instrument Serif self-hosted in `app/fonts/` (`landing.ts`, OFL texts and hashes in its README),
   landing root only. Playwright: `e2e/browser/landing.spec.ts`.
 
+- **Habits screen** (P3-07, ADR-0035): `/{locale}/habits` renders `components/habits/habits-view.tsx`
+  below the `AuthGate`. Data: `lib/habits/queries.ts` — `useHabitWeek` (`GET /habits/week`, one
+  read for every habit of a week; previous week kept on screen while the next loads), categories,
+  archived habits and the writes; `useCheckIn` is optimistic (`lib/habits/optimistic.ts`: predict
+  the cell, apply the API's answer, roll back only that cell on an error, refetch on
+  `VERSION_CONFLICT`), serialised per cell, retried with the same `operationId`. UI:
+  `habit-matrix.tsx` (WAI-ARIA grid, roving tabindex — `nextPosition` mirrors arrows in RTL —
+  Home/End, `S` skip, Delete clear), memoised `habit-row.tsx`, `day-cell.tsx` (status icon + fill +
+  accessible name; yes/no toggle or a `Popover` value editor), `habit-dialog.tsx` (create/edit on
+  react-hook-form with `lib/habits/habit-form.ts`, which validates the body with the shared
+  `habitCreateSchema`). Dates, durations (`h:mm`) and Persian digits: `lib/habits/format.ts`;
+  habit colours are the `habit-*` tokens of `@habit/ui` (literal class map), icons
+  `lib/habits/icons.ts`. Tests: `components/habits/habits.test.tsx`, `lib/habits/habits-lib.test.ts`,
+  Playwright `e2e/browser/habits.spec.ts` (journeys in en and fa, 40-habit timing, 390 px).
+
 - **Application shell** (P1-11, ARCHITECTURE §7): pages in the `app/[locale]/(app)` route group
   (no URL segment) render inside `components/shell/app-shell.tsx`:
   - skip link (first focusable) → `main#main`; `RouteFocus` moves focus to `main` after every
@@ -53,7 +68,7 @@ Next.js 16 App Router frontend, bilingual from the first page:
     switcher.
   - Sections, their order, their mobile slot and whether their icon flips in RTL live in
     `lib/navigation/sections.ts`; labels are `nav.*` messages, placeholder copy `sections.*`.
-  - Each section page is a placeholder (`components/shell/section-page.tsx`: heading +
+  - Each section page is a placeholder until its feature lands (`/habits` since P3-07) (`components/shell/section-page.tsx`: heading +
     `EmptyState`), `noindex`. Page content sits behind `components/auth/auth-gate.tsx` (P2-09,
     ADR-0020): it renders only after `GET /auth/session` confirmed a session, otherwise the visitor
     goes to `/{locale}/auth/sign-in?next=…` (a server-side check is impossible while the API cookie
