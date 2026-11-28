@@ -24,6 +24,22 @@
   --color-danger-foreground: var(--token-danger-foreground);
   --color-border: var(--token-border);
   --color-border-strong: var(--token-border-strong);
+  --color-habit-slate: var(--token-habit-slate);
+  --color-habit-red: var(--token-habit-red);
+  --color-habit-orange: var(--token-habit-orange);
+  --color-habit-amber: var(--token-habit-amber);
+  --color-habit-yellow: var(--token-habit-yellow);
+  --color-habit-lime: var(--token-habit-lime);
+  --color-habit-green: var(--token-habit-green);
+  --color-habit-teal: var(--token-habit-teal);
+  --color-habit-cyan: var(--token-habit-cyan);
+  --color-habit-sky: var(--token-habit-sky);
+  --color-habit-blue: var(--token-habit-blue);
+  --color-habit-indigo: var(--token-habit-indigo);
+  --color-habit-violet: var(--token-habit-violet);
+  --color-habit-purple: var(--token-habit-purple);
+  --color-habit-pink: var(--token-habit-pink);
+  --color-habit-rose: var(--token-habit-rose);
 }
 
 @layer base {

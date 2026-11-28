@@ -30,6 +30,22 @@
   --token-landing-gold-muted: #84672f;
   --token-landing-on-gold: #15110a;
   --token-landing-danger: #e0877a;
+  --token-habit-slate: #94a3b8;
+  --token-habit-red: #f87171;
+  --token-habit-orange: #fb923c;
+  --token-habit-amber: #fbbf24;
+  --token-habit-yellow: #facc15;
+  --token-habit-lime: #a3e635;
+  --token-habit-green: #4ade80;
+  --token-habit-teal: #2dd4bf;
+  --token-habit-cyan: #22d3ee;
+  --token-habit-sky: #38bdf8;
+  --token-habit-blue: #60a5fa;
+  --token-habit-indigo: #818cf8;
+  --token-habit-violet: #a78bfa;
+  --token-habit-purple: #c084fc;
+  --token-habit-pink: #f472b6;
+  --token-habit-rose: #fb7185;
   color-scheme: dark;
 }
 
@@ -59,6 +75,22 @@
   --token-landing-gold-muted: #a07a35;
   --token-landing-on-gold: #ffffff;
   --token-landing-danger: #b3261e;
+  --token-habit-slate: #475569;
+  --token-habit-red: #dc2626;
+  --token-habit-orange: #c2410c;
+  --token-habit-amber: #b45309;
+  --token-habit-yellow: #a16207;
+  --token-habit-lime: #4d7c0f;
+  --token-habit-green: #15803d;
+  --token-habit-teal: #0f766e;
+  --token-habit-cyan: #0e7490;
+  --token-habit-sky: #0369a1;
+  --token-habit-blue: #2563eb;
+  --token-habit-indigo: #4f46e5;
+  --token-habit-violet: #7c3aed;
+  --token-habit-purple: #9333ea;
+  --token-habit-pink: #db2777;
+  --token-habit-rose: #e11d48;
   color-scheme: light;
 }
 
@@ -89,6 +121,22 @@
     --token-landing-gold-muted: #a07a35;
     --token-landing-on-gold: #ffffff;
     --token-landing-danger: #b3261e;
+    --token-habit-slate: #475569;
+    --token-habit-red: #dc2626;
+    --token-habit-orange: #c2410c;
+    --token-habit-amber: #b45309;
+    --token-habit-yellow: #a16207;
+    --token-habit-lime: #4d7c0f;
+    --token-habit-green: #15803d;
+    --token-habit-teal: #0f766e;
+    --token-habit-cyan: #0e7490;
+    --token-habit-sky: #0369a1;
+    --token-habit-blue: #2563eb;
+    --token-habit-indigo: #4f46e5;
+    --token-habit-violet: #7c3aed;
+    --token-habit-purple: #9333ea;
+    --token-habit-pink: #db2777;
+    --token-habit-rose: #e11d48;
     color-scheme: light;
   }
 }

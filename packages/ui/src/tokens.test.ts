@@ -5,6 +5,8 @@ import {
   colorTokenNames,
   colors,
   cssVarName,
+  habitColorTokenNames,
+  habitColors,
   landingColorTokenNames,
   landingColors,
   themeNames,
@@ -25,6 +27,9 @@ function expectTheme(block: string, theme: ThemeName) {
   }
   for (const token of landingColorTokenNames) {
     expect(block).toContain(`${cssVarName(token)}: ${landingColors[theme][token].toLowerCase()};`);
+  }
+  for (const token of habitColorTokenNames) {
+    expect(block).toContain(`${cssVarName(token)}: ${habitColors[theme][token].toLowerCase()};`);
   }
   expect(block).toContain(`color-scheme: ${theme};`);
 }

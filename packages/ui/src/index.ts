@@ -46,4 +46,11 @@ export {
   type ToastVariant,
   type ToasterProps,
 } from './components/toast.js';
+export {
+  Popover,
+  PopoverAnchor,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+} from './components/popover.js';
 export { UiProvider, type UiProviderProps } from './components/ui-provider.js';
