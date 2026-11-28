@@ -32,6 +32,16 @@ Next.js 16 App Router frontend, bilingual from the first page:
   permissions policies) from `lib/security/headers.ts`. Never add inline `<script>`; use
   `next/script` with the nonce from the `x-nonce` request header.
 
+- **Landing page** (ADR-0033): `/{locale}` renders `components/landing/landing-page.tsx` —
+  server-rendered and complete without JavaScript, copy in the `home` messages. Client islands:
+  `hero-scene.tsx` (CSS 3D lattice fallback, lazy-loads the vanilla WebGL2 helix in `hero-gl.ts`;
+  `data-scene` = `css` | `gl` | `still`), `landing-motion.tsx` (reveals, parallax, tilt, counters;
+  `data-motion` = `off` | `on` | `reduced`) and the theme menu. Mockups (`mockups.tsx`) are HTML/CSS
+  on deterministic `sample-data.ts`, labelled "Sample data". Styles in `landing.css` use only the
+  `--token-landing-*` tokens (`color-mix()` for hairlines) and logical properties. Fonts: Geist and
+  Instrument Serif self-hosted in `app/fonts/` (`landing.ts`, OFL texts and hashes in its README),
+  landing root only. Playwright: `e2e/browser/landing.spec.ts`.
+
 - **Application shell** (P1-11, ARCHITECTURE §7): pages in the `app/[locale]/(app)` route group
   (no URL segment) render inside `components/shell/app-shell.tsx`:
   - skip link (first focusable) → `main#main`; `RouteFocus` moves focus to `main` after every
