@@ -4,12 +4,208 @@
     "description": "Personal productivity and performance platform"
   },
   "home": {
-    "heading": "Build better habits.",
-    "subheading": "Foundation build — product features arrive in later phases.",
-    "today": "Today is {date, date, long}.",
+    "eyebrow": "Habit Tracker · early access",
+    "heading": "The days you show up become your <em>record</em>.",
+    "subheading": "Track the habits you are building and the ones you are breaking, keep your history honest when plans change, and see your consistency — in English or Persian.",
+    "freeNote": "Free while in early access.",
     "signUp": "Create an account",
     "signIn": "Sign in",
-    "status": "System status"
+    "explore": "See how it works",
+    "status": "System status",
+    "today": "Today is {date, date, long}.",
+    "brandHome": "Habit Tracker — home",
+    "nav": {
+      "label": "Page sections",
+      "features": "Features",
+      "privacy": "Privacy",
+      "roadmap": "Roadmap",
+      "faq": "Questions"
+    },
+    "sampleData": "Sample data",
+    "marquee": {
+      "label": "Examples of habits you can track",
+      "items": [
+        "Read 20 pages",
+        "Walk 8,000 steps",
+        "Meditate 10 minutes",
+        "No phone after 23:00",
+        "Run 3 times a week",
+        "Drink 2 litres of water",
+        "Practise the setar",
+        "Journal before bed",
+        "Stretch",
+        "Call family on Fridays",
+        "Under 2 hours of screen time",
+        "Study 45 minutes"
+      ]
+    },
+    "record": {
+      "kicker": "Weekly record",
+      "title": "One honest <em>week</em>, at a glance.",
+      "body": "Each habit gets the kind of check-in that fits it: done or not, a count, a duration, a number in your own unit, a limit you stay under, or a number of times per week or month.",
+      "points": [
+        "Six habit types, each judged against its own target",
+        "Partial progress shows as progress, not as a miss",
+        "A day that was never scheduled is never counted against you"
+      ],
+      "mockTitle": "This week",
+      "statusLegend": "Status legend",
+      "statuses": {
+        "completed": "Completed",
+        "missed": "Missed",
+        "skipped": "Skipped",
+        "due": "Due",
+        "paused": "Paused",
+        "notScheduled": "Not scheduled"
+      },
+      "habits": {
+        "read": "Read 20 pages",
+        "walk": "Walk 8,000 steps",
+        "meditate": "Meditate",
+        "phone": "No phone after 23:00",
+        "run": "Run, 3× a week"
+      },
+      "progress": "{done} of {target}"
+    },
+    "consistency": {
+      "kicker": "Consistency",
+      "title": "Streaks that <em>forgive</em> a rest day.",
+      "body": "Grace days keep a day open before it counts as missed. Skipped and paused days pause a streak instead of breaking it, and consistency is measured only against the days you planned.",
+      "points": [
+        "Current and longest streak for every habit",
+        "Completion rate over the days that were actually scheduled",
+        "Weekly and monthly consistency in your own calendar"
+      ],
+      "ringLabel": "Consistency over the last 12 weeks: {value, number, percent}",
+      "ringCaption": "consistency",
+      "current": "Current streak",
+      "longest": "Longest streak",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "heatLabel": "Completed days over the last 12 weeks",
+      "less": "Less",
+      "more": "More"
+    },
+    "schedule": {
+      "kicker": "Plans change",
+      "title": "Change the plan, <em>keep</em> the history.",
+      "body": "Moving from weekdays to every day, or from five times a week to three, starts a new schedule from the day you choose. The days before it are still judged by the plan you had then.",
+      "points": [
+        "Every schedule change has an effective date",
+        "Past days keep the target they had",
+        "Corrections to the past need a reason and are logged"
+      ],
+      "before": "Weekdays",
+      "after": "Every day",
+      "from": "From {date, date, medium}",
+      "until": "Until {date, date, medium}",
+      "kept": "History kept as it was"
+    },
+    "bilingual": {
+      "kicker": "Two languages, two calendars",
+      "title": "Made for <em>Persian</em> and English alike.",
+      "body": "The whole interface works in Persian, right to left, and in English. Choose the Solar Hijri or the Gregorian calendar and the day your week starts; months, weeks and streaks follow your choice.",
+      "points": [
+        "Full right-to-left layout, not a mirrored afterthought",
+        "Solar Hijri and Gregorian months and weeks",
+        "Week starts on Saturday, Sunday or Monday"
+      ],
+      "gregorian": "Gregorian",
+      "solarHijri": "Solar Hijri",
+      "sameWeek": "The same week in both calendars"
+    },
+    "privacy": {
+      "kicker": "Your data",
+      "title": "Private by <em>default</em>.",
+      "body": "Your habits are yours. Take them with you, end every other session, or delete your account — without writing to anyone.",
+      "items": {
+        "export": {
+          "title": "Export everything",
+          "body": "Download your account and habit data as one JSON file whenever you like."
+        },
+        "delete": {
+          "title": "Delete your account",
+          "body": "Deleting signs you out everywhere. You have 30 days to change your mind, then the data is removed."
+        },
+        "sessions": {
+          "title": "See your sessions",
+          "body": "See where you are signed in, by browser and device type, and sign out of any of them."
+        }
+      }
+    },
+    "roadmap": {
+      "kicker": "Roadmap",
+      "title": "Habits first. <em>More</em> is on the way.",
+      "body": "Habit Tracker is growing into a calm place for the rest of your day. These are planned, not available yet.",
+      "soon": "Coming soon",
+      "items": {
+        "goals": {
+          "title": "Goals",
+          "body": "Link habits to the goals they move forward."
+        },
+        "tasks": {
+          "title": "Tasks",
+          "body": "Plan the one-off things next to the daily ones."
+        },
+        "focus": {
+          "title": "Focus",
+          "body": "Timed focus sessions that count toward your habits."
+        },
+        "journal": {
+          "title": "Journal",
+          "body": "A short daily note beside your record."
+        },
+        "insights": {
+          "title": "Insights",
+          "body": "See which days and habits tend to slip."
+        },
+        "coach": {
+          "title": "AI coach",
+          "body": "Gentle suggestions based on your own history."
+        }
+      }
+    },
+    "faq": {
+      "title": "Questions, <em>answered</em>.",
+      "items": {
+        "cost": {
+          "q": "What does it cost?",
+          "a": "Nothing while Habit Tracker is in early access. If that ever changes, you will hear about it well in advance."
+        },
+        "ready": {
+          "q": "What can I use today?",
+          "a": "Accounts, sign-in, language and theme settings, sessions, export and account deletion work today. The habit screens are rolling out during early access, and the features on this page arrive with them."
+        },
+        "types": {
+          "q": "Which kinds of habits can I track?",
+          "a": "Yes-or-no habits, counts, durations, numbers in your own unit, limits you want to stay under, and habits you do a number of times per week or month."
+        },
+        "missed": {
+          "q": "What happens if I miss a day?",
+          "a": "Grace days keep a day open before it counts as missed, and skipped or paused days do not break a streak. A missed day is part of the record, not the end of it."
+        },
+        "persian": {
+          "q": "Does it work in Persian?",
+          "a": "Yes. The interface is fully translated and right to left, and you can use the Solar Hijri calendar with your week starting on Saturday."
+        },
+        "data": {
+          "q": "Can I take my data with me?",
+          "a": "Yes. You can export all of your data as JSON at any time, and delete your account from the privacy settings."
+        }
+      }
+    },
+    "final": {
+      "title": "Start with <em>one</em> habit today.",
+      "body": "Create an account in under a minute. Free while in early access.",
+      "signUp": "Create an account",
+      "signIn": "I already have an account"
+    },
+    "footer": {
+      "tagline": "A calm record of the days you show up.",
+      "status": "System status",
+      "language": "Language",
+      "theme": "Theme",
+      "earlyAccess": "Early access"
+    }
   },
   "language": {
     "label": "Language",
