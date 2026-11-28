@@ -260,11 +260,11 @@ describe('weekly matrix cells', () => {
     renderView();
     await screen.findByRole('grid');
     await user.click(cell('Water', '2026-11-27'));
-    let editor = await screen.findByRole('dialog');
+    await screen.findByRole('dialog');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await user.click(cell('Water', '2026-11-27'));
-    editor = await screen.findByRole('dialog');
+    const editor = await screen.findByRole('dialog');
     await user.click(within(editor).getByRole('button', { name: t.editor.clear }));
     await waitFor(() => expect(http.post).toHaveBeenCalled());
     expect(http.post.mock.calls[0]![1]).toMatchObject({ action: 'clear', expectedVersion: 1 });
