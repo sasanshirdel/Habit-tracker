@@ -118,7 +118,7 @@ export const HabitCard = memo(function HabitCard({
           </h3>
           <p
             id={`card-status-${habit.id}`}
-            className="truncate text-sm text-text-secondary"
+            className="line-clamp-2 text-sm text-text-secondary"
             data-card-status={look}
           >
             {[t(`status.${look}`), value].filter(Boolean).join(' · ')}

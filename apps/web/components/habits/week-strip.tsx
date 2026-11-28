@@ -45,7 +45,7 @@ export function WeekStrip({
       weekDates(week.from).map((date, index) => ({
         date,
         index,
-        ...dayHeader(date, locale, calendar),
+        ...dayHeader(date, locale, calendar, locale === 'fa' ? 'narrow' : 'short'),
         long: longDate(date, locale, calendar),
         ...dayProgress(week.habits, index),
       })),

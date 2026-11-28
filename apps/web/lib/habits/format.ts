@@ -31,11 +31,19 @@ export function weekDates(from: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(from, i));
 }
 
-/** Column header parts: short weekday and day of month ("Mon", "23" / "د", "۲"). */
-export function dayHeader(date: string, locale: Locale, calendar: CalendarSystem) {
+/**
+ * Column header parts: weekday and day of month ("Mon", "23" / "دوشنبه", "۲"). `narrow` gives one
+ * letter (Persian short weekdays are full words, too wide for a phone's week strip).
+ */
+export function dayHeader(
+  date: string,
+  locale: Locale,
+  calendar: CalendarSystem,
+  weekday: 'short' | 'narrow' = 'short',
+) {
   const at = instantOf(date);
   return {
-    weekday: dateFormatter(locale, calendar, { weekday: 'short' }).format(at),
+    weekday: dateFormatter(locale, calendar, { weekday }).format(at),
     day: dateFormatter(locale, calendar, { day: 'numeric' }).format(at),
   };
 }

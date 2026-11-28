@@ -33,27 +33,31 @@ async function expectNoPageOverflow(page: Page): Promise<void> {
   expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0);
 }
 
-/** Every visible control of the habits screen is at least 44×44 CSS px. */
-async function expectTouchTargets(page: Page): Promise<void> {
-  const small = await page.evaluate((min) => {
-    const root = document.querySelector('[data-habits-view]');
-    if (!root) return ['no habits view'];
-    const controls = root.querySelectorAll<HTMLElement>(
-      'button, a[href], select, input, textarea, [role="button"]',
-    );
-    const out: string[] = [];
-    for (const el of controls) {
-      const box = el.getBoundingClientRect();
-      if (box.width === 0 && box.height === 0) continue; // not rendered
-      if (getComputedStyle(el).visibility === 'hidden') continue;
-      // A native select's box is its wrapper's; inputs inside labels count by their own box.
-      if (box.width < min - 0.5 || box.height < min - 0.5) {
-        const name = el.getAttribute('aria-label') ?? el.textContent?.trim() ?? el.tagName;
-        out.push(`${name}: ${Math.round(box.width)}×${Math.round(box.height)}`);
+const CONTROLS =
+  'button, a[href], select, textarea, [role="button"], input:not([type="radio"]):not([type="checkbox"]), label:has(> input[type="radio"]), label:has(> input[type="checkbox"])';
+
+/** Every visible control of the habits screen (or of an open dialog) is at least 44×44 CSS px. */
+async function expectTouchTargets(page: Page, scope = '[data-habits-view]'): Promise<void> {
+  const small = await page.evaluate(
+    ({ min, scope, selector }) => {
+      const root = document.querySelector(scope);
+      if (!root) return [`no ${scope}`];
+      const controls = root.querySelectorAll<HTMLElement>(selector);
+      const out: string[] = [];
+      for (const el of controls) {
+        const box = el.getBoundingClientRect();
+        if (box.width === 0 && box.height === 0) continue; // not rendered
+        if (getComputedStyle(el).visibility === 'hidden') continue;
+        // A native select's box is its wrapper's; inputs inside labels count by their own box.
+        if (box.width < min - 0.5 || box.height < min - 0.5) {
+          const name = el.getAttribute('aria-label') ?? el.textContent?.trim() ?? el.tagName;
+          out.push(`${name}: ${Math.round(box.width)}×${Math.round(box.height)}`);
+        }
       }
-    }
-    return out;
-  }, MIN_TARGET);
+      return out;
+    },
+    { min: MIN_TARGET, scope, selector: CONTROLS },
+  );
   expect(small, 'controls smaller than 44×44 px').toEqual([]);
 }
 
@@ -98,6 +102,7 @@ for (const phone of PHONES) {
         .poll(async () => (await dialog.boundingBox())?.width ?? 0)
         .toBeGreaterThanOrEqual(phone.size.width - 1);
       expect((await dialog.boundingBox())!.x).toBeLessThanOrEqual(1);
+      await expectTouchTargets(page, '[role="dialog"]');
 
       const today = await apiToday(page);
       await createHabit(page, locale, { name: names.read, startsOn: addDays(today, -14) }, (n) =>
@@ -142,6 +147,7 @@ for (const phone of PHONES) {
           return box ? box.y + box.height : 0;
         })
         .toBeGreaterThanOrEqual(phone.size.height - 1);
+      await expectTouchTargets(page, '[role="dialog"]');
       await sheet.getByRole('textbox').fill(locale === 'fa' ? '۵' : '5');
       const counted = checkIn(page);
       await sheet.getByRole('button', { name: t.editor.save! }).click();

@@ -89,7 +89,7 @@ export function HabitDialog({
       {state ? (
         <DialogContent
           closeLabel={t('close')}
-          className="max-h-[90vh] overflow-y-auto sm:max-w-xl max-md:inset-0 max-md:top-0 max-md:h-dvh max-md:max-h-none max-md:max-w-none! max-md:translate-y-0 max-md:content-start max-md:rounded-none max-md:border-0 max-md:pt-[calc(1.5rem+env(safe-area-inset-top))] max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom))] motion-reduce:animate-none"
+          className="max-h-[90vh] overflow-y-auto sm:max-w-xl max-md:inset-0 max-md:top-0 max-md:h-dvh max-md:max-h-none max-md:max-w-none! max-md:translate-y-0 max-md:content-start max-md:rounded-none max-md:border-0 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11 max-md:[&_input:not([type=radio]):not([type=checkbox])]:h-11 max-md:[&_select]:h-11 max-md:pt-[calc(1.5rem+env(safe-area-inset-top))] max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom))] motion-reduce:animate-none"
           data-habit-dialog=""
         >
           <DialogHeader>
@@ -356,7 +356,7 @@ function HabitForm({
             {ISO_WEEKDAYS.map((day) => (
               <label
                 key={day}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-strong px-3 py-2 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent/15 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-accent/50"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border-strong px-3 py-2 text-sm max-md:min-h-11 has-[:checked]:border-accent has-[:checked]:bg-accent/15 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-accent/50"
               >
                 <input
                   type="checkbox"
@@ -511,7 +511,7 @@ function HabitForm({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'size-8 rounded-full border-2 border-transparent ring-offset-2 ring-offset-surface-elevated peer-checked:ring-2 peer-checked:ring-text-primary peer-focus-visible:ring-[3px] peer-focus-visible:ring-accent',
+                  'size-8 rounded-full border-2 border-transparent ring-offset-2 max-md:size-11 ring-offset-surface-elevated peer-checked:ring-2 peer-checked:ring-text-primary peer-focus-visible:ring-[3px] peer-focus-visible:ring-accent',
                   colorClassesOf(token).bg,
                 )}
               />
@@ -531,7 +531,7 @@ function HabitForm({
                 <input type="radio" value={token} className="peer sr-only" {...register('icon')} />
                 <span
                   aria-hidden="true"
-                  className="inline-flex size-10 items-center justify-center rounded-md border border-border-strong text-text-secondary peer-checked:border-accent peer-checked:bg-accent/15 peer-checked:text-text-primary peer-focus-visible:ring-[3px] peer-focus-visible:ring-accent/50"
+                  className="inline-flex size-10 items-center justify-center rounded-md border border-border-strong text-text-secondary max-md:size-11 peer-checked:border-accent peer-checked:bg-accent/15 peer-checked:text-text-primary peer-focus-visible:ring-[3px] peer-focus-visible:ring-accent/50"
                 >
                   <Icon className="size-5" />
                 </span>
