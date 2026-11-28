@@ -35,15 +35,11 @@ export function swipeStep(dx: number, dy: number, dir: 'ltr' | 'rtl'): WeekStep 
  */
 export function selectedIndexOf(week: HabitWeek, picked: number | null): number {
   if (picked !== null) return Math.max(0, Math.min(6, picked));
-  const today = week.habits[0]?.days.findIndex((d) => d.date === week.today) ?? -1;
-  if (today >= 0) return today;
-  if (week.from <= week.today && week.today <= week.to) {
-    // No habits yet: count the days.
-    const from = Date.parse(`${week.from}T00:00:00Z`);
-    const now = Date.parse(`${week.today}T00:00:00Z`);
-    return Math.round((now - from) / 86_400_000);
-  }
-  return week.today < week.from ? 0 : 6;
+  if (week.today < week.from) return 0;
+  if (week.today > week.to) return 6;
+  const days =
+    (Date.parse(`${week.today}T00:00:00Z`) - Date.parse(`${week.from}T00:00:00Z`)) / 86_400_000;
+  return Math.max(0, Math.min(6, Math.round(days)));
 }
 
 const isScheduled = (day: HabitDayStatus) =>

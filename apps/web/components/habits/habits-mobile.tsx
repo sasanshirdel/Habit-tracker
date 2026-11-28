@@ -63,6 +63,11 @@ export function HabitsMobile({
   const progress = dayProgress(week.habits, index);
   const PrevIcon = locale === 'fa' ? ChevronRightIcon : ChevronLeftIcon;
   const NextIcon = locale === 'fa' ? ChevronLeftIcon : ChevronRightIcon;
+  // Keep the weekday when the week changes (Saturday → the previous Saturday).
+  const step = (to: WeekStep) => {
+    setPicked(index);
+    onStep(to);
+  };
 
   return (
     <div className="flex flex-col gap-4" data-habits-mobile="">
@@ -74,7 +79,7 @@ export function HabitsMobile({
             className="size-11"
             aria-label={t('week.previous')}
             data-week-nav="previous"
-            onClick={() => onStep('previous')}
+            onClick={() => step('previous')}
           >
             <PrevIcon aria-hidden="true" className="size-5" />
           </Button>
@@ -93,7 +98,7 @@ export function HabitsMobile({
             aria-label={t('week.next')}
             data-week-nav="next"
             disabled={!canGoNext}
-            onClick={() => onStep('next')}
+            onClick={() => step('next')}
           >
             <NextIcon aria-hidden="true" className="size-5" />
           </Button>
@@ -104,7 +109,7 @@ export function HabitsMobile({
           selected={index}
           canGoNext={canGoNext}
           onSelect={setPicked}
-          onStep={onStep}
+          onStep={step}
         />
       </div>
 
