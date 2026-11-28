@@ -175,7 +175,7 @@ export const DayCell = memo(function DayCell({
         </button>
       </PopoverTrigger>
       {open ? (
-        <PopoverContent aria-label={t('editor.title', { habit: row.habit.name, date: dateLabel })}>
+        <PopoverContent aria-label={t('editor.title', { habit: row.habit.name, day: dateLabel })}>
           <ValueEditor
             row={row}
             day={day}

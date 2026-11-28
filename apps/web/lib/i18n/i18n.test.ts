@@ -72,6 +72,14 @@ const SAMPLE_VALUES = {
   when: 'Mar 21, 2026, 3:30 PM',
   done: '6,240',
   target: '8,000',
+  // Habit matrix (P3-07).
+  unit: 'pages',
+  habit: 'Read',
+  rate: '80%',
+  completed: 4,
+  scheduled: 6,
+  kind: 'week',
+  day: 'Sat, Mar 21',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

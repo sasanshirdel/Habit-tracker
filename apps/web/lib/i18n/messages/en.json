@@ -648,7 +648,7 @@
       "ofAtMost": "{value} (at most {target}) {unit}"
     },
     "editor": {
-      "title": "Record {habit} on {date}",
+      "title": "Record {habit} on {day}",
       "amount": "Amount",
       "amountIn": "Amount ({unit})",
       "duration": "Duration (h:mm)",
@@ -688,7 +688,7 @@
       "streakPeriods": "{count, plural, one {# period} other {# periods}}",
       "rate": "{rate} in 30 days",
       "noRate": "No data yet",
-      "period": "{done}/{target} this {kind, select, week {week} other {month}}"
+      "period": "{done}/{target} {kind, select, week {this week} other {this month}}"
     },
     "row": {
       "actions": "Actions for {habit}",

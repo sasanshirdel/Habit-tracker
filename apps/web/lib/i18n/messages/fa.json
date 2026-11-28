@@ -648,7 +648,7 @@
       "ofAtMost": "{value} (حداکثر {target}) {unit}"
     },
     "editor": {
-      "title": "ثبت {habit} در {date}",
+      "title": "ثبت {habit} در {day}",
       "amount": "مقدار",
       "amountIn": "مقدار ({unit})",
       "duration": "مدت (ساعت:دقیقه)",
