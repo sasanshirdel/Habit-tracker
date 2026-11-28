@@ -161,21 +161,23 @@ export function HabitsView() {
           <label className="sr-only" htmlFor="habit-category-filter">
             {t('filter.label')}
           </label>
-          <NativeSelect
-            id="habit-category-filter"
-            className="w-auto min-w-40"
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-            data-category-filter=""
-          >
-            <option value={ALL}>{t('filter.all')}</option>
-            <option value={UNCATEGORISED}>{t('filter.uncategorised')}</option>
-            {(categories.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </NativeSelect>
+          <div className="w-48">
+            <NativeSelect
+              id="habit-category-filter"
+              className="w-48"
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+              data-category-filter=""
+            >
+              <option value={ALL}>{t('filter.all')}</option>
+              <option value={UNCATEGORISED}>{t('filter.uncategorised')}</option>
+              {(categories.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
           <Button onClick={() => setDialog({ mode: 'create' })} data-new-habit="">
             <PlusIcon aria-hidden="true" />
             {t('newHabit')}

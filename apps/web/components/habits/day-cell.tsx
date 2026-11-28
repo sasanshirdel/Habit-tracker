@@ -24,7 +24,7 @@ export type CellLook = HabitDayStatus['status'] | 'progress' | 'upcoming' | 'unt
 export function cellLookOf(day: HabitDayStatus): CellLook {
   if (day.scheduleState === 'inactive') return 'untracked';
   if (day.timing === 'future') return day.status === 'due' ? 'upcoming' : day.status;
-  if ((day.status === 'due' || day.status === 'missed') && day.progress?.partial) return 'progress';
+  if (day.status === 'due' && day.progress?.partial) return 'progress';
   return day.status;
 }
 
