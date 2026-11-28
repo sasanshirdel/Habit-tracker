@@ -12,7 +12,7 @@ import {
   Timer,
   Trash2,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import type { CSSProperties, ReactNode } from 'react';
 import { geist, instrumentSerif } from '@/app/fonts/landing';
 import { ThemeSwitcher } from '@/components/theme-switcher';
@@ -52,15 +52,18 @@ function SectionHeading({
   title,
   id,
 }: {
-  number: string;
+  number: number;
   kicker: string;
   title: ReactNode;
   id: string;
 }) {
+  const format = useFormatter();
   return (
     <header className="lp-section__head" data-reveal="">
       <p className="lp-kicker">
-        <span className="lp-kicker__number">{number}</span>
+        <span className="lp-kicker__number">
+          {format.number(number, { minimumIntegerDigits: 2 })}
+        </span>
         <span className="lp-kicker__rule" aria-hidden="true" />
         {kicker}
       </p>
@@ -93,7 +96,7 @@ function FeatureSection({
   extra,
 }: {
   feature: FeatureKey;
-  number: string;
+  number: number;
   mock: ReactNode;
   flip?: boolean;
   extra?: ReactNode;
@@ -274,12 +277,12 @@ export function LandingPage({ locale, theme, today }: LandingPageProps) {
           </div>
         </section>
 
-        <FeatureSection feature="record" number="01" mock={<RecordMock />} />
-        <FeatureSection feature="consistency" number="02" mock={<ConsistencyMock />} flip />
-        <FeatureSection feature="schedule" number="03" mock={<ScheduleMock />} />
+        <FeatureSection feature="record" number={1} mock={<RecordMock />} />
+        <FeatureSection feature="consistency" number={2} mock={<ConsistencyMock />} flip />
+        <FeatureSection feature="schedule" number={3} mock={<ScheduleMock />} />
         <FeatureSection
           feature="bilingual"
-          number="04"
+          number={4}
           mock={<BilingualMock />}
           flip
           extra={
@@ -297,7 +300,7 @@ export function LandingPage({ locale, theme, today }: LandingPageProps) {
           <div className="lp-container">
             <div className="lp-section__intro">
               <SectionHeading
-                number="05"
+                number={5}
                 kicker={t('privacy.kicker')}
                 title={t.rich('privacy.title', { em })}
                 id="lp-privacy-title"
@@ -315,6 +318,7 @@ export function LandingPage({ locale, theme, today }: LandingPageProps) {
                     className="lp-card"
                     data-reveal=""
                     data-tilt=""
+                    data-parallax={String(-12 - i * 14)}
                     style={{ '--reveal-i': i } as CSSProperties}
                   >
                     <span className="lp-mock__shine" aria-hidden="true" />
@@ -338,7 +342,7 @@ export function LandingPage({ locale, theme, today }: LandingPageProps) {
           <div className="lp-container">
             <div className="lp-section__intro">
               <SectionHeading
-                number="06"
+                number={6}
                 kicker={t('roadmap.kicker')}
                 title={t.rich('roadmap.title', { em })}
                 id="lp-roadmap-title"
@@ -372,16 +376,12 @@ export function LandingPage({ locale, theme, today }: LandingPageProps) {
 
         <section className="lp-section lp-faq" id="lp-faq" aria-labelledby="lp-faq-title">
           <div className="lp-container lp-faq__grid">
-            <header className="lp-section__head" data-reveal="">
-              <p className="lp-kicker">
-                <span className="lp-kicker__number">07</span>
-                <span className="lp-kicker__rule" aria-hidden="true" />
-                {t('nav.faq')}
-              </p>
-              <h2 className="lp-h2" id="lp-faq-title">
-                {t.rich('faq.title', { em })}
-              </h2>
-            </header>
+            <SectionHeading
+              number={7}
+              kicker={t('nav.faq')}
+              title={t.rich('faq.title', { em })}
+              id="lp-faq-title"
+            />
             <div className="lp-faq__list">
               {FAQ_KEYS.map((key, i) => (
                 <details

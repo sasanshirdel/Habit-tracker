@@ -107,12 +107,15 @@ export interface HelixOptions {
   seed: number;
 }
 
+/** Vertical distance between the rows of the ribbon. */
+const ROW_GAP = 0.34;
+
 export const DEFAULT_HELIX: HelixOptions = {
-  steps: 150,
+  steps: 132,
   rows: 3,
-  radius: 3.05,
-  pitch: 0.062,
-  turn: (Math.PI * 2) / 25,
+  radius: 3.1,
+  pitch: 0.082,
+  turn: (Math.PI * 2) / 26,
   seed: 1405,
 };
 
@@ -142,7 +145,7 @@ export function helixLayout(options: HelixOptions = DEFAULT_HELIX): {
   const instances = new Float32Array(count * 4);
   const seeds = new Float32Array(count);
   const random = mulberry32(options.seed);
-  const height = options.steps * options.pitch + (options.rows - 1) * 0.36;
+  const height = options.steps * options.pitch + (options.rows - 1) * ROW_GAP;
   let i = 0;
   for (let step = 0; step < options.steps; step++) {
     const progress = step / Math.max(1, options.steps - 1);
@@ -151,7 +154,7 @@ export function helixLayout(options: HelixOptions = DEFAULT_HELIX): {
       const completedChance = 0.38 + progress * 0.42;
       const state = r < completedChance ? 1 : r < completedChance + 0.14 ? 0.45 : 0;
       instances[i * 4] = step * options.turn;
-      instances[i * 4 + 1] = step * options.pitch + row * 0.36 - height / 2;
+      instances[i * 4 + 1] = step * options.pitch + row * ROW_GAP - height / 2;
       instances[i * 4 + 2] = options.radius;
       instances[i * 4 + 3] = state;
       seeds[i] = random();
@@ -189,7 +192,7 @@ export function scrollProgress(scrollY: number, heroHeight: number): number {
 /** The camera for a scroll progress: dollies in and drifts down the helix as the page scrolls. */
 export function cameraFor(progress: number): { eye: Vec3; target: Vec3 } {
   const p = Math.max(0, Math.min(1, progress));
-  return { eye: [0, 0.6 - p * 1.8, 12.6 - p * 2.6], target: [0, -0.2 - p * 1.4, 0] };
+  return { eye: [0, 0.6 - p * 1.8, 14.2 - p * 2.8], target: [0, -0.2 - p * 1.4, 0] };
 }
 
 /** Exponential smoothing that is frame-rate independent. */
@@ -244,13 +247,16 @@ out float vDepth;
 out float vSeed;
 mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }
 mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
+mat3 rotZ(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
 void main() {
   float angle = aInst.x * uMirror + uRot;
-  vec3 local = aPos * vec3(0.5, 0.15, 0.045);
+  vec3 local = aPos * vec3(0.3, 0.13, 0.05);
   float lift = (0.04 + 0.08 * aInst.w) * (0.5 + 0.5 * sin(uTime * 0.8 + aSeed * 6.2831));
   mat3 r = rotY(angle);
   vec3 p = r * (local + vec3(0.0, 0.0, aInst.z + lift)) + vec3(0.0, aInst.y, 0.0);
-  mat3 t = rotX(uTiltX) * rotY(uTiltY);
+  // The helix leans (towards the text side, mirrored in RTL) and is seen slightly from above,
+  // so its spiral reads as a ribbon rather than a wall.
+  mat3 t = rotX(uTiltX + 0.2) * rotY(uTiltY) * rotZ(-0.3 * uMirror);
   p = t * p;
   vec4 view = uView * vec4(p, 1.0);
   vNormal = t * (r * aNormal);
@@ -290,10 +296,10 @@ void main() {
   float spec = pow(max(dot(n, h), 0.0), 40.0);
   float att = 1.0 / (1.0 + 0.035 * dist * dist);
   vec3 albedo = mix(uBase, uGold, vState);
-  vec3 color = albedo * (0.22 + 1.1 * diffuse * att);
-  color += uGoldBright * spec * att * (0.35 + 0.65 * vState);
-  color += uGold * rim * 0.18;
-  color += uGoldBright * vState * 0.14 * (0.7 + 0.3 * sin(uTime * 1.2 + vSeed * 6.2831));
+  vec3 color = albedo * (0.16 + 0.9 * diffuse * att);
+  color += mix(albedo, uGoldBright, 0.5) * spec * att * (0.2 + 0.4 * vState);
+  color += uGold * rim * 0.14;
+  color += uGold * vState * 0.1 * (0.7 + 0.3 * sin(uTime * 1.2 + vSeed * 6.2831));
   float fog = smoothstep(uFogNear, uFogFar, vDepth);
   color = mix(color, uFogColor, fog);
   outColor = vec4(clamp(color, 0.0, 1.0), 1.0);
@@ -504,8 +510,8 @@ export function startHeroGl(
     gl.uniform3fv(uniforms.goldBright, palette.goldBright);
     gl.uniform3fv(uniforms.base, palette.base);
     gl.uniform3fv(uniforms.fogColor, palette.fog);
-    gl.uniform1f(uniforms.fogNear, 9.5);
-    gl.uniform1f(uniforms.fogFar, 16.5);
+    gl.uniform1f(uniforms.fogNear, 11);
+    gl.uniform1f(uniforms.fogFar, 18);
     gl.bindVertexArray(vao);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, layout.count);
     gl.bindVertexArray(null);
