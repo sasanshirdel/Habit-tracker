@@ -21,6 +21,7 @@
   --lp-danger: var(--token-landing-danger);
   --lp-line: color-mix(in srgb, var(--lp-text) 12%, transparent);
   --lp-line-soft: color-mix(in srgb, var(--lp-text) 7%, transparent);
+  --lp-shadow: color-mix(in srgb, var(--lp-canvas) 90%, transparent);
   --lp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --lp-gutter: clamp(28px, 5vw, 64px);
   --lp-header: 76px;
@@ -37,6 +38,17 @@
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* On light canvases a drop shadow must be dark: mix it from the text colour instead. */
+[data-theme='light'] .lp {
+  --lp-shadow: color-mix(in srgb, var(--lp-text) 16%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  [data-theme='system'] .lp {
+    --lp-shadow: color-mix(in srgb, var(--lp-text) 16%, transparent);
+  }
 }
 
 .lp:lang(fa) {
@@ -84,7 +96,8 @@
   transform: none;
 }
 
-.lp a {
+/* Zero specificity, so link classes (buttons on gold) set their own colour. */
+:where(.lp) a {
   color: inherit;
   text-decoration: none;
 }
@@ -213,7 +226,7 @@
 
 .lp-lead {
   margin: 26px 0 0;
-  max-inline-size: 34em;
+  max-inline-size: 31em;
   color: var(--lp-text-2);
   font-size: clamp(17px, 1.35vw, 19px);
   line-height: 1.55;
@@ -445,7 +458,7 @@
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
-  inline-size: min(64vw, 980px);
+  inline-size: min(60vw, 940px);
   z-index: 0;
   pointer-events: none;
 }
@@ -533,8 +546,9 @@
     linear-gradient(
       to var(--lp-shade-dir, right),
       var(--lp-canvas) 0%,
-      color-mix(in srgb, var(--lp-canvas) 92%, transparent) 30%,
-      color-mix(in srgb, var(--lp-canvas) 30%, transparent) 62%,
+      color-mix(in srgb, var(--lp-canvas) 94%, transparent) 36%,
+      color-mix(in srgb, var(--lp-canvas) 55%, transparent) 52%,
+      color-mix(in srgb, var(--lp-canvas) 10%, transparent) 70%,
       transparent 100%
     ),
     linear-gradient(to top, var(--lp-canvas) 0%, transparent 28%),
@@ -787,7 +801,7 @@
   );
   box-shadow:
     0 1px 0 color-mix(in srgb, var(--lp-text) 8%, transparent) inset,
-    0 50px 100px -40px color-mix(in srgb, var(--lp-canvas) 90%, transparent),
+    0 50px 100px -40px var(--lp-shadow),
     0 30px 60px -30px color-mix(in srgb, var(--lp-gold) 12%, transparent);
   transform: rotateX(calc(var(--lp-rx, 0deg) + (1 - var(--lp-p, 1)) * 10deg))
     rotateY(var(--lp-ry, 0deg)) translateZ(0);
