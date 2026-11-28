@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { colorTokenNames, colors, cssVarName, themeNames, type ThemeName } from './tokens.js';
+import {
+  colorTokenNames,
+  colors,
+  cssVarName,
+  landingColorTokenNames,
+  landingColors,
+  themeNames,
+  type ThemeName,
+} from './tokens.js';
 
 const css = readFileSync(fileURLToPath(new URL('../tokens.css', import.meta.url)), 'utf8');
 
@@ -15,6 +23,9 @@ function expectTheme(block: string, theme: ThemeName) {
   for (const token of colorTokenNames) {
     expect(block).toContain(`${cssVarName(token)}: ${colors[theme][token].toLowerCase()};`);
   }
+  for (const token of landingColorTokenNames) {
+    expect(block).toContain(`${cssVarName(token)}: ${landingColors[theme][token].toLowerCase()};`);
+  }
   expect(block).toContain(`color-scheme: ${theme};`);
 }
 
@@ -24,6 +35,16 @@ describe('design tokens', () => {
       for (const token of colorTokenNames) {
         expect(colors[theme][token]).toMatch(/^#[0-9A-Fa-f]{6}$/);
       }
+      for (const token of landingColorTokenNames) {
+        expect(landingColors[theme][token]).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      }
+    }
+  });
+
+  it('prefixes every landing token so it can never shadow an app token', () => {
+    for (const token of landingColorTokenNames) {
+      expect(token.startsWith('landing-')).toBe(true);
+      expect((colorTokenNames as readonly string[]).includes(token)).toBe(false);
     }
   });
 
