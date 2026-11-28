@@ -38,5 +38,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0031](0031-occurrence-status-and-check-ins.md)               | Occurrence statuses and idempotent check-ins                         | Accepted          |
 | [0032](0032-habits-api.md)                                    | Habits API (CRUD, archive/restore, soft delete, reorder, categories) | Accepted          |
 | [0033](0033-landing-page.md)                                  | Public landing page (fonts, WebGL hero, scroll motion)               | Accepted          |
+| [0034](0034-streaks-and-consistency-metrics.md)               | Streaks and consistency metrics (pure, bounded history)              | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

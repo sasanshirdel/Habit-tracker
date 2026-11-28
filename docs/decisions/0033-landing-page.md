@@ -17,7 +17,7 @@ Constraints that shaped the decision:
   No text, logo, imagery, brand or code is copied; every word on the page is written for this
   product, in English and Persian.
 - **Truthfulness.** The product is in early access. The habit screens are not shipped yet
-  (Phase 3 API work is merged, P3-05 streaks are in review, the web UI follows). The page may
+  (the Phase 3 API work, P3-05 streaks included, is merged; the web UI follows). The page may
   describe what the product is built around, but must not invent features, prices, testimonials
   or numbers, and must say which parts are planned.
 - **Platform rules.** Nonce CSP with no inline scripts (ADR-0011); design tokens only, no raw

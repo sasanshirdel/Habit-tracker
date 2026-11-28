@@ -110,6 +110,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/habits/{habitId}',
       '/habits/{habitId}/archive',
       '/habits/{habitId}/check-ins',
+      '/habits/{habitId}/metrics',
       '/habits/{habitId}/restore',
       '/habits/{habitId}/schedule-changes',
       '/habits/{habitId}/statuses',
@@ -125,6 +126,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'Auth',
       'Habit categories',
       'Habit check-ins',
+      'Habit metrics',
       'Habits',
       'Health',
       'Privacy',
@@ -140,6 +142,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
     // P3-04: check-ins are CSRF-protected POSTs, statuses a GET with a date range.
     expect(op(doc, '/habits/{habitId}/check-ins', 'post').operationId).toBe('checkInHabit');
     expect(op(doc, '/habits/{habitId}/statuses', 'get').operationId).toBe('getHabitStatuses');
+    // P3-05: metrics are a GET with an optional window (ADR-0034).
+    expect(op(doc, '/habits/{habitId}/metrics', 'get').operationId).toBe('getHabitMetrics');
     // P3-06: the habits and categories API (ADR-0032) — every operation, by method.
     const habitOps: [string, 'get' | 'post' | 'patch' | 'put' | 'delete', string][] = [
       ['/habits', 'get', 'listHabits'],
@@ -193,11 +197,14 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'HabitCategoryOrder',
       'HabitCheckIn',
       'HabitCheckInResult',
+      'HabitCompletionSummary',
       'HabitConflictError',
+      'HabitConsistencyBucket',
       'HabitDayProgress',
       'HabitDayStatus',
       'HabitDetail',
       'HabitList',
+      'HabitMetrics',
       'HabitNotFoundError',
       'HabitOccurrenceRecord',
       'HabitOrCategoryNotFoundError',
@@ -208,6 +215,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'HabitScheduleConflictError',
       'HabitScheduleVersion',
       'HabitStatusRange',
+      'HabitStreak',
+      'HabitStreakRun',
       'HealthResponse',
       'InvalidCredentialsError',
       'InvalidTokenError',

@@ -1,9 +1,9 @@
 # @habit/habit-engine
 
-Pure, deterministic habit logic (ADR-0029, ADR-0031): the **schedule engine** (backlog P3-02) —
+Pure, deterministic habit logic (ADR-0029, ADR-0031, ADR-0034): the **schedule engine** (backlog P3-02) —
 which local dates a habit is due on, from its start/end/archive dates, schedule versions,
 pauses/vacations and a date range — and the **status rules** (P3-04): what each day is and
-whether a check-in may be written. No I/O, no clock, no third-party dependency (only the types
+whether a check-in may be written — and **streaks and consistency** (P3-05). No I/O, no clock, no third-party dependency (only the types
 and calendar settings of `@habit/shared-types` and `@habit/localization`). Consumed through
 `dist/` — run `pnpm build:packages` first.
 
@@ -78,3 +78,30 @@ checkInRefusal('skip', date, today, scheduleDay); // null | 'DATE_IN_FUTURE' | '
   `today > date + graceDays` (or at once when an "at most" limit is exceeded), else Due.
 - Frequency habits are judged per period; skips re-prorate the period's target.
 - Tests: table-driven per type and status, seeded property tests against a naive reference.
+
+## Streaks and consistency (P3-05, ADR-0034, `docs/metrics.md`)
+
+```ts
+import { computeMetrics, metricsRecordRanges } from '@habit/habit-engine';
+
+const habit = { habitType, startsOn, endsOn, archivedOn, versions, pauses };
+const window = { from: '2026-09-01', to: '2026-11-28' };
+const records = loadRecords(metricsRecordRanges({ ...habit, today, range: window })); // 1–2 spans
+const m = computeMetrics({
+  ...habit,
+  records,
+  today,
+  range: window,
+  weekStart: 'saturday', // the user's preferences: grid of the weekly / monthly series
+  calendar: 'solar_hijri',
+});
+// m.unit: 'day' | 'period'; m.currentStreak / m.longestStreak: { length, start, end, truncated }
+// m.streaks: runs overlapping the window; m.completion: { completed, missed, skipped, open, rate }
+// m.weekly / m.monthly: the same summary per calendar week / month; m.history: { from, to, complete }
+```
+
+- Streaks count completed units (scheduled days; weeks/months for frequency habits); open (Due
+  today or within grace, period in progress), skipped, paused and unscheduled days are transparent.
+- Rate = `completed ÷ (completed + missed)` in occurrences; history bounded to
+  `METRICS_LIMITS.historyMaxDays` (1,830) days back from today.
+- Tests: golden JSON datasets (`src/test-support/fixtures/metrics/`) + seeded property tests.

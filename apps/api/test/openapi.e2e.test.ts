@@ -86,6 +86,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/habits/{habitId}',
       '/habits/{habitId}/archive',
       '/habits/{habitId}/check-ins',
+      '/habits/{habitId}/metrics',
       '/habits/{habitId}/restore',
       '/habits/{habitId}/schedule-changes',
       '/habits/{habitId}/statuses',

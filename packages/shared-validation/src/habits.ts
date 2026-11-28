@@ -61,6 +61,8 @@ export const HABIT_LIMITS = {
   scheduleChangeReasonMaxLength: 500,
   /** Longest date range of one status read (P3-04, ADR-0031): a year, leap day included. */
   statusRangeMaxDays: 366,
+  /** Window of a metrics read without `from`/`to` (P3-05, ADR-0034): the last 365 days. */
+  metricsDefaultWindowDays: 365,
   /** Longest free-text input accepted before normalisation (cheap DoS guard). */
   rawTextMaxLength: 20_000,
 } as const;
@@ -590,6 +592,30 @@ export const habitStatusRangeSchema = z
     path: ['to'],
   });
 export type HabitStatusRangeQuery = z.output<typeof habitStatusRangeSchema>;
+
+/**
+ * Window of a metrics read (P3-05, ADR-0034): `from` and `to` together (at most
+ * {@link HABIT_LIMITS.statusRangeMaxDays} days), or neither — the API then uses the last
+ * {@link HABIT_LIMITS.metricsDefaultWindowDays} days up to the user's today.
+ */
+export const habitMetricsQuerySchema = z
+  .strictObject({ from: habitDateSchema.optional(), to: habitDateSchema.optional() })
+  .refine((r) => (r.from === undefined) === (r.to === undefined), {
+    message: 'Give both from and to, or neither',
+    path: ['to'],
+  })
+  .refine((r) => r.from === undefined || r.to === undefined || r.to >= r.from, {
+    message: 'Must not end before it starts',
+    path: ['to'],
+  })
+  .refine(
+    (r) =>
+      r.from === undefined ||
+      r.to === undefined ||
+      dayNumberOf(r.to) - dayNumberOf(r.from) < HABIT_LIMITS.statusRangeMaxDays,
+    { message: `Must span at most ${HABIT_LIMITS.statusRangeMaxDays} days`, path: ['to'] },
+  );
+export type HabitMetricsQuery = z.output<typeof habitMetricsQuerySchema>;
 
 // ── Habits API (P3-06, ADR-0032) ────────────────────────────────────────────────────────────────
 

@@ -1,0 +1,370 @@
+{
+  "description": "Frequency habits count periods; time-zone edges (the same instant is a different today in Tehran and Los Angeles); Solar Hijri months. 2026-01-05 is a Monday; Mehr 1405 = 2026-09-23..2026-10-22, Aban = 2026-10-23..2026-11-21, Azar = 2026-11-22..2026-12-21.",
+  "cases": [
+    {
+      "name": "3 times a week: met / missed / met / in progress -> period streaks, in-progress week does not break",
+      "input": {
+        "habitType": "frequency",
+        "startsOn": "2026-01-05",
+        "versions": [
+          {
+            "effectiveFrom": "2026-01-05",
+            "schedule": { "kind": "times_per_period", "period": "week", "timesPerPeriod": 3 }
+          }
+        ],
+        "records": [
+          ["2026-01-05", 1],
+          ["2026-01-07", 1],
+          ["2026-01-09", 1],
+          ["2026-01-13", 1],
+          ["2026-01-15", 1],
+          ["2026-01-19", 1],
+          ["2026-01-20", 1],
+          ["2026-01-21", 1],
+          ["2026-01-22", 1],
+          ["2026-01-26", 1]
+        ],
+        "today": "2026-01-28",
+        "range": { "from": "2026-01-05", "to": "2026-01-28" }
+      },
+      "expected": {
+        "unit": "period",
+        "currentStreak": {
+          "length": 1,
+          "start": "2026-01-19",
+          "end": "2026-01-25",
+          "truncated": false
+        },
+        "longestStreak": {
+          "length": 1,
+          "start": "2026-01-19",
+          "end": "2026-01-25",
+          "truncated": false
+        },
+        "streaks": [
+          {
+            "start": "2026-01-05",
+            "end": "2026-01-11",
+            "length": 1,
+            "current": false,
+            "truncated": false
+          },
+          {
+            "start": "2026-01-19",
+            "end": "2026-01-25",
+            "length": 1,
+            "current": true,
+            "truncated": false
+          }
+        ],
+        "completion": {
+          "completed": 8,
+          "missed": 1,
+          "skipped": 0,
+          "open": 1,
+          "rate": 0.8888888888888888
+        },
+        "weekly": [
+          {
+            "start": "2026-01-05",
+            "end": "2026-01-11",
+            "partial": false,
+            "completed": 3,
+            "missed": 0,
+            "skipped": 0,
+            "open": 0,
+            "rate": 1
+          },
+          {
+            "start": "2026-01-12",
+            "end": "2026-01-18",
+            "partial": false,
+            "completed": 2,
+            "missed": 1,
+            "skipped": 0,
+            "open": 0,
+            "rate": 0.6666666666666666
+          },
+          {
+            "start": "2026-01-19",
+            "end": "2026-01-25",
+            "partial": false,
+            "completed": 3,
+            "missed": 0,
+            "skipped": 0,
+            "open": 0,
+            "rate": 1
+          },
+          {
+            "start": "2026-01-26",
+            "end": "2026-02-01",
+            "partial": true,
+            "completed": 0,
+            "missed": 0,
+            "skipped": 0,
+            "open": 1,
+            "rate": null
+          }
+        ],
+        "monthly": [
+          {
+            "start": "2026-01-01",
+            "end": "2026-01-31",
+            "partial": true,
+            "completed": 8,
+            "missed": 1,
+            "skipped": 0,
+            "open": 1,
+            "rate": 0.8888888888888888
+          }
+        ]
+      }
+    },
+    {
+      "name": "3 times a week, current week met early: it extends the streak at once",
+      "input": {
+        "habitType": "frequency",
+        "startsOn": "2026-01-05",
+        "versions": [
+          {
+            "effectiveFrom": "2026-01-05",
+            "schedule": { "kind": "times_per_period", "period": "week", "timesPerPeriod": 3 }
+          }
+        ],
+        "records": [
+          ["2026-01-05", 1],
+          ["2026-01-07", 1],
+          ["2026-01-09", 1],
+          ["2026-01-13", 1],
+          ["2026-01-15", 1],
+          ["2026-01-19", 1],
+          ["2026-01-20", 1],
+          ["2026-01-21", 1],
+          ["2026-01-22", 1],
+          ["2026-01-26", 1],
+          ["2026-01-27", 1],
+          ["2026-01-28", 1]
+        ],
+        "today": "2026-01-28",
+        "range": { "from": "2026-01-05", "to": "2026-01-28" }
+      },
+      "expected": {
+        "currentStreak": { "length": 2, "start": "2026-01-19", "end": "2026-02-01" },
+        "longestStreak": { "length": 2, "start": "2026-01-19", "end": "2026-02-01" },
+        "completion": { "completed": 11, "missed": 1, "open": 0, "rate": 0.9166666666666666 }
+      }
+    },
+    {
+      "name": "3 times a week with grace 2: a short week within its grace days is open, the streak survives",
+      "input": {
+        "habitType": "frequency",
+        "startsOn": "2026-01-05",
+        "versions": [
+          {
+            "effectiveFrom": "2026-01-05",
+            "schedule": { "kind": "times_per_period", "period": "week", "timesPerPeriod": 3 },
+            "graceDays": 2
+          }
+        ],
+        "records": [
+          ["2026-01-05", 1],
+          ["2026-01-07", 1],
+          ["2026-01-09", 1],
+          ["2026-01-13", 1],
+          ["2026-01-15", 1]
+        ],
+        "today": "2026-01-19",
+        "range": { "from": "2026-01-05", "to": "2026-01-19" }
+      },
+      "expected": {
+        "currentStreak": { "length": 1, "start": "2026-01-05", "end": "2026-01-11" },
+        "completion": { "completed": 3, "missed": 0, "open": 2, "rate": 1 }
+      }
+    },
+    {
+      "name": "3 times a week, three days skipped: the target is re-prorated to 2 and met",
+      "input": {
+        "habitType": "frequency",
+        "startsOn": "2026-01-05",
+        "versions": [
+          {
+            "effectiveFrom": "2026-01-05",
+            "schedule": { "kind": "times_per_period", "period": "week", "timesPerPeriod": 3 }
+          }
+        ],
+        "records": [
+          ["2026-01-05", 1],
+          ["2026-01-06", 1],
+          ["2026-01-09", "skip"],
+          ["2026-01-10", "skip"],
+          ["2026-01-11", "skip"]
+        ],
+        "today": "2026-01-12",
+        "range": { "from": "2026-01-05", "to": "2026-01-12" }
+      },
+      "expected": {
+        "currentStreak": { "length": 1, "start": "2026-01-05", "end": "2026-01-11" },
+        "completion": { "completed": 2, "missed": 0, "skipped": 3, "open": 1, "rate": 1 }
+      }
+    },
+    {
+      "name": "10 times a Solar Hijri month: Mehr met, Aban missed (9), Azar in progress; monthly series in Solar Hijri months",
+      "input": {
+        "habitType": "frequency",
+        "startsOn": "2026-09-23",
+        "weekStart": "saturday",
+        "calendar": "solar_hijri",
+        "versions": [
+          {
+            "effectiveFrom": "2026-09-23",
+            "schedule": { "kind": "times_per_period", "period": "month", "timesPerPeriod": 10 },
+            "weekStart": "saturday",
+            "calendar": "solar_hijri"
+          }
+        ],
+        "recordRanges": [
+          { "from": "2026-09-23", "to": "2026-10-02", "value": 1 },
+          { "from": "2026-10-23", "to": "2026-10-31", "value": 1 },
+          { "from": "2026-11-22", "to": "2026-11-24", "value": 1 }
+        ],
+        "today": "2026-11-28",
+        "range": { "from": "2026-09-23", "to": "2026-11-28" }
+      },
+      "expected": {
+        "unit": "period",
+        "currentStreak": { "length": 0, "start": null, "end": null },
+        "longestStreak": { "length": 1, "start": "2026-09-23", "end": "2026-10-22" },
+        "completion": { "completed": 19, "missed": 1, "skipped": 0, "open": 1, "rate": 0.95 },
+        "monthly": [
+          {
+            "start": "2026-09-23",
+            "end": "2026-10-22",
+            "partial": false,
+            "completed": 10,
+            "missed": 0,
+            "open": 0,
+            "rate": 1
+          },
+          {
+            "start": "2026-10-23",
+            "end": "2026-11-21",
+            "partial": false,
+            "completed": 9,
+            "missed": 1,
+            "open": 0,
+            "rate": 0.9
+          },
+          {
+            "start": "2026-11-22",
+            "end": "2026-12-21",
+            "partial": true,
+            "completed": 0,
+            "missed": 0,
+            "open": 1,
+            "rate": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "schedule change inside a week (3/week -> 5/week from Thursday): the split week is one unit",
+      "input": {
+        "habitType": "frequency",
+        "startsOn": "2026-01-05",
+        "versions": [
+          {
+            "id": "v1",
+            "effectiveFrom": "2026-01-05",
+            "effectiveTo": "2026-01-15",
+            "schedule": { "kind": "times_per_period", "period": "week", "timesPerPeriod": 3 }
+          },
+          {
+            "id": "v2",
+            "effectiveFrom": "2026-01-15",
+            "schedule": { "kind": "times_per_period", "period": "week", "timesPerPeriod": 5 }
+          }
+        ],
+        "records": [
+          ["2026-01-05", 1],
+          ["2026-01-07", 1],
+          ["2026-01-09", 1],
+          ["2026-01-12", 1],
+          ["2026-01-13", 1],
+          ["2026-01-15", 1],
+          ["2026-01-16", 1],
+          ["2026-01-17", 1]
+        ],
+        "today": "2026-01-19",
+        "range": { "from": "2026-01-05", "to": "2026-01-19" }
+      },
+      "expected": {
+        "currentStreak": { "length": 2, "start": "2026-01-05", "end": "2026-01-18" },
+        "completion": { "completed": 8, "missed": 0, "open": 1, "rate": 1 }
+      }
+    },
+    {
+      "name": "time-zone edge, Tehran: at 2026-03-10T05:00Z it is already 10 March, 9 March (not done) is missed",
+      "input": {
+        "habitType": "binary",
+        "startsOn": "2026-03-01",
+        "versions": [{ "effectiveFrom": "2026-03-01", "schedule": { "kind": "daily" } }],
+        "recordRanges": [{ "from": "2026-03-01", "to": "2026-03-08", "value": 1 }],
+        "now": "2026-03-10T05:00:00Z",
+        "timeZone": "Asia/Tehran",
+        "range": { "from": "2026-03-01", "to": "2026-03-10" }
+      },
+      "expected": {
+        "today": "2026-03-10",
+        "currentStreak": { "length": 0, "start": null, "end": null },
+        "longestStreak": { "length": 8, "start": "2026-03-01", "end": "2026-03-08" },
+        "completion": { "completed": 8, "missed": 1, "open": 1, "rate": 0.8888888888888888 }
+      }
+    },
+    {
+      "name": "time-zone edge, Los Angeles (just after the DST change): the same instant is still 9 March, the streak is alive",
+      "input": {
+        "habitType": "binary",
+        "startsOn": "2026-03-01",
+        "versions": [{ "effectiveFrom": "2026-03-01", "schedule": { "kind": "daily" } }],
+        "recordRanges": [{ "from": "2026-03-01", "to": "2026-03-08", "value": 1 }],
+        "now": "2026-03-10T05:00:00Z",
+        "timeZone": "America/Los_Angeles",
+        "range": { "from": "2026-03-01", "to": "2026-03-10" }
+      },
+      "expected": {
+        "today": "2026-03-09",
+        "currentStreak": { "length": 8, "start": "2026-03-01", "end": "2026-03-08" },
+        "completion": { "completed": 8, "missed": 0, "open": 1, "rate": 1 },
+        "weekly": [
+          {
+            "start": "2026-02-23",
+            "end": "2026-03-01",
+            "partial": true,
+            "completed": 1,
+            "missed": 0,
+            "open": 0,
+            "rate": 1
+          },
+          {
+            "start": "2026-03-02",
+            "end": "2026-03-08",
+            "partial": false,
+            "completed": 7,
+            "missed": 0,
+            "open": 0,
+            "rate": 1
+          },
+          {
+            "start": "2026-03-09",
+            "end": "2026-03-15",
+            "partial": true,
+            "completed": 0,
+            "missed": 0,
+            "open": 1,
+            "rate": null
+          }
+        ]
+      }
+    }
+  ]
+}
