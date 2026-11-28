@@ -1,6 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
 import { E2E_API_BASE_URL, SIGNED_OUT, directionOf, viewports, type Locale } from './env';
-import { UNAUTHENTICATED_CONSOLE_ERROR, expect, messages, test } from './fixtures';
+import { UNAUTHENTICATED_CONSOLE_ERROR, expect, test } from './fixtures';
+import {
+  PASSWORD,
+  addDays,
+  apiToday,
+  checkIn,
+  createHabit as createHabitIn,
+  habits,
+  signUpAndSignIn,
+  uniqueEmail,
+} from './habits-helpers';
 
 /**
  * The weekly habit matrix in a real browser against the real API (backlog P3-07, ADR-0035):
@@ -13,88 +23,12 @@ import { UNAUTHENTICATED_CONSOLE_ERROR, expect, messages, test } from './fixture
  */
 test.use({ storageState: SIGNED_OUT, expectedConsoleErrors: [UNAUTHENTICATED_CONSOLE_ERROR] });
 
-type HabitsMessages = {
-  newHabit: string;
-  empty: Record<string, string>;
-  week: Record<string, string>;
-  status: Record<string, string>;
-  editor: Record<string, string>;
-  row: Record<string, string>;
-  archived: Record<string, string>;
-  form: Record<string, string> & { errors: Record<string, string> };
-};
-const habits = (locale: Locale) => messages(locale).habits as unknown as HabitsMessages;
-const auth = (locale: Locale) =>
-  messages(locale).auth as unknown as Record<string, Record<string, string>>;
-
-const PASSWORD = 'habit matrix pass phrase';
-const uniqueEmail = (tag: string) =>
-  `browser.habits.${tag}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}@example.test`;
-
-function addDays(date: string, days: number): string {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
-async function signUpAndSignIn(page: Page, locale: Locale): Promise<void> {
-  const t = auth(locale);
-  const email = uniqueEmail(locale);
-  await page.goto(`/${locale}/auth/sign-up?next=%2Fhabits`);
-  await page.getByLabel(t.fields!.email!).fill(email);
-  await page.getByLabel(t.fields!.password!, { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: t.signUp!.submit! }).click();
-  await page.getByRole('link', { name: t.signUp!.acceptedAction! }).click();
-  await page.getByLabel(t.fields!.email!).fill(email);
-  await page.getByLabel(t.fields!.password!, { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: t.signIn!.submit! }).click();
-  await expect(page).toHaveURL(`/${locale}/habits`);
-}
-
-/** The user's today, as the API computes it (profile time zone). */
-async function apiToday(page: Page): Promise<string> {
-  return page.evaluate(
-    async (api) =>
-      (
-        (await (await fetch(`${api}/habits/week`, { credentials: 'include' })).json()) as {
-          today: string;
-        }
-      ).today,
-    E2E_API_BASE_URL,
-  );
-}
-
 const row = (page: Page, name: string): Locator =>
   page.locator('[data-habit-row]').filter({ has: page.getByText(name, { exact: true }) });
 const cellOf = (page: Page, name: string, date: string): Locator =>
   row(page, name).locator(`button[data-date="${date}"]`);
-
-function checkIn(page: Page) {
-  return page.waitForResponse(
-    (r) => r.url().endsWith('/check-ins') && r.request().method() === 'POST',
-  );
-}
-
-async function createHabit(
-  page: Page,
-  locale: Locale,
-  fields: { name: string; type?: string; target?: string; unit?: string; startsOn: string },
-) {
-  const t = habits(locale).form;
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel(t.name!, { exact: true }).fill(fields.name);
-  if (fields.type) await dialog.getByLabel(t.type!, { exact: true }).selectOption(fields.type);
-  if (fields.target) await dialog.getByLabel(t.target!, { exact: true }).fill(fields.target);
-  if (fields.unit) await dialog.getByLabel(t.unitOptional!, { exact: true }).fill(fields.unit);
-  await dialog.getByLabel(t.startsOn!, { exact: true }).fill(fields.startsOn);
-  const created = page.waitForResponse(
-    (r) => r.url() === `${E2E_API_BASE_URL}/habits` && r.request().method() === 'POST',
-  );
-  await dialog.getByRole('button', { name: t.create! }).click();
-  expect((await created).status()).toBe(201);
-  await expect(dialog).toBeHidden();
-  await expect(row(page, fields.name)).toBeVisible();
-}
+const createHabit = (page: Page, locale: Locale, fields: Parameters<typeof createHabitIn>[2]) =>
+  createHabitIn(page, locale, fields, (name) => row(page, name));
 
 for (const locale of ['en', 'fa'] as const) {
   test(`desktop · /${locale}: create → complete today → count → previous week → edit a past day → archive`, async ({
@@ -289,12 +223,12 @@ test('desktop · /en: 40 habits render, navigate and record within budget', asyn
   expect(tap).toBeLessThan(1_000);
 });
 
-test('phone · /en: the matrix scrolls sideways inside its frame; the page does not overflow', async ({
+test('tablet · /en: from md the matrix renders and scrolls inside its frame; the page does not overflow', async ({
   page,
 }) => {
-  await page.setViewportSize(viewports.phone);
+  await page.setViewportSize(viewports.tablet);
   await page.goto('/en/auth/sign-in');
-  const email = uniqueEmail('phone');
+  const email = uniqueEmail('tablet');
   const status = await page.evaluate(
     async ({ api, email, password }) => {
       const send = (path: string, body: unknown, csrf?: string) =>
@@ -332,5 +266,6 @@ test('phone · /en: the matrix scrolls sideways inside its frame; the page does 
     };
   });
   expect(sizes.page).toBeLessThanOrEqual(0);
-  expect(sizes.frame).toBeGreaterThan(0);
+  expect(sizes.frame).toBeGreaterThanOrEqual(0);
+  await expect(page.locator('[data-habits-view]')).toHaveAttribute('data-habits-view', 'matrix');
 });

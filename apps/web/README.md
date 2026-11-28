@@ -55,7 +55,22 @@ Next.js 16 App Router frontend, bilingual from the first page:
   `habitCreateSchema`). Dates, durations (`h:mm`) and Persian digits: `lib/habits/format.ts`;
   habit colours are the `habit-*` tokens of `@habit/ui` (literal class map), icons
   `lib/habits/icons.ts`. Tests: `components/habits/habits.test.tsx`, `lib/habits/habits-lib.test.ts`,
-  Playwright `e2e/browser/habits.spec.ts` (journeys in en and fa, 40-habit timing, 390 px).
+  Playwright `e2e/browser/habits.spec.ts` (journeys in en and fa, 40-habit timing, tablet).
+
+- **Habits on phones** (P3-08, ADR-0036): below `md` (768 px) `HabitsView` renders
+  `habits-mobile.tsx` instead of the matrix (`use-wide-layout.ts`: `matchMedia` through
+  `useSyncExternalStore`, `null` → skeleton; only one layout is ever in the DOM), over the same
+  queries, check-ins and dialogs. `week-strip.tsx`: seven day buttons (`aria-pressed` selected,
+  `aria-current="date"` today, per-day progress) and a pointer-event swipe — `swipeStep` in
+  `lib/habits/mobile.ts` (≥ 48 px, mostly horizontal; content follows the finger, so RTL mirrors);
+  `touch-action: pan-y` keeps vertical scrolling. `habit-card.tsx`: one card per habit for the
+  selected day — 48 px toggle or value bottom sheet (`ValueEditor` from `day-cell.tsx` with
+  `touch`), menu with Skip/Clear/Edit/Archive/Delete, streak, 30-day % or period progress,
+  decorative 7-dot mini-week. Floating New habit button above the bottom bar (safe area); the
+  create/edit dialog is full screen below `md`. Every control ≥ 44 × 44 px. Tests:
+  `components/habits/habits-mobile.test.tsx`, Playwright `e2e/browser/habits-mobile.spec.ts`
+  (360×740 and 390×844, en and fa: journey, no page overflow, touch-target sizes); shared steps in
+  `e2e/browser/habits-helpers.ts`.
 
 - **Application shell** (P1-11, ARCHITECTURE §7): pages in the `app/[locale]/(app)` route group
   (no URL segment) render inside `components/shell/app-shell.tsx`:
