@@ -288,3 +288,49 @@ test('desktop · /en: 40 habits render, navigate and record within budget', asyn
   expect(navigate).toBeLessThan(3_000);
   expect(tap).toBeLessThan(1_000);
 });
+
+test('phone · /en: the matrix scrolls sideways inside its frame; the page does not overflow', async ({
+  page,
+}) => {
+  await page.setViewportSize(viewports.phone);
+  await page.goto('/en/auth/sign-in');
+  const email = uniqueEmail('phone');
+  const status = await page.evaluate(
+    async ({ api, email, password }) => {
+      const send = (path: string, body: unknown, csrf?: string) =>
+        fetch(`${api}${path}`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'content-type': 'application/json',
+            ...(csrf ? { 'x-csrf-token': csrf } : {}),
+          },
+          body: JSON.stringify(body),
+        });
+      await send('/auth/register', { email, password, locale: 'en', timezone: 'UTC' });
+      const { csrfToken } = (await (await send('/auth/login', { email, password })).json()) as {
+        csrfToken: string;
+      };
+      return (
+        await send(
+          '/habits',
+          { name: 'Stretch', type: 'binary', schedule: { kind: 'daily' } },
+          csrfToken,
+        )
+      ).status;
+    },
+    { api: E2E_API_BASE_URL, email, password: PASSWORD },
+  );
+  expect(status).toBe(201);
+  await page.goto('/en/habits');
+  await expect(page.locator('[data-habit-row]')).toHaveCount(1);
+  const sizes = await page.evaluate(() => {
+    const frame = document.querySelector<HTMLElement>('[data-matrix-scroll]')!;
+    return {
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      frame: frame.scrollWidth - frame.clientWidth,
+    };
+  });
+  expect(sizes.page).toBeLessThanOrEqual(0);
+  expect(sizes.frame).toBeGreaterThan(0);
+});

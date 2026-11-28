@@ -141,7 +141,7 @@ export function HabitMatrix({
 
   return (
     <div
-      className="overflow-x-auto rounded-lg border border-border bg-surface"
+      className="relative overflow-x-auto rounded-lg border border-border bg-surface"
       data-matrix-scroll=""
     >
       <table
@@ -165,7 +165,7 @@ export function HabitMatrix({
           <tr className="border-b border-border">
             <th
               scope="col"
-              className="sticky start-0 z-10 w-56 min-w-44 bg-surface px-3 py-2 text-start text-xs font-medium text-text-secondary"
+              className="sticky start-0 z-10 w-40 min-w-36 bg-surface px-3 py-2 text-start text-xs font-medium text-text-secondary sm:w-56 sm:min-w-44"
             >
               {t('matrix.habit')}
             </th>
