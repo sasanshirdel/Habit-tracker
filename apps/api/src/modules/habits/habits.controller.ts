@@ -13,9 +13,12 @@ import {
 } from '@nestjs/common';
 import {
   HABIT_DELETED_RESTORE_DAYS,
+  HABIT_WEEK_MAX_HABITS,
+  HABIT_WEEK_RECENT_DAYS,
   type HabitDetail,
   type HabitOrder,
   type HabitScheduleChangeOutcome,
+  type HabitWeek,
   type Paginated,
 } from '@habit/shared-types';
 import type {
@@ -25,11 +28,14 @@ import type {
   HabitReorderRequest,
   HabitScheduleChangeRequest,
   HabitUpdateRequest,
+  HabitWeekQuery,
 } from '@habit/shared-validation';
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index.js';
 import { habitIdParamSchema, habitNotFoundErrorSchema } from './habit-check-in.schemas.js';
+import { habitWeekQueryParamsSchema, habitWeekSchema } from './habit-week.schemas.js';
+import { HabitWeekService } from './habit-week.service.js';
 import { HabitService } from './habit.service.js';
 import { toHabitsApiError } from './habits-api.errors.js';
 import {
@@ -76,7 +82,10 @@ async function mapped<T>(work: () => Promise<T>): Promise<T> {
 @ApiTag('Habits', 'Create, organise, archive and delete your habits and change their schedules.')
 @Controller('habits')
 export class HabitsController {
-  constructor(private readonly habits: HabitService) {}
+  constructor(
+    private readonly habits: HabitService,
+    private readonly weeks: HabitWeekService,
+  ) {}
 
   @ApiDoc({
     operationId: 'listHabits',
@@ -145,6 +154,30 @@ export class HabitsController {
     @Body(new ZodValidationPipe(habitReorderBodySchema)) body: HabitReorderRequest,
   ): Promise<HabitOrder> {
     return mapped(() => this.habits.reorder(user.userId, body.habitIds));
+  }
+
+  @ApiDoc({
+    operationId: 'getHabitWeek',
+    summary: 'The weekly matrix: every active habit’s week',
+    description:
+      'For each of your active habits (your sort order; `categoryId`: one category or `none`) ' +
+      'the statuses of the seven days of a week, the frequency periods they belong to, the ' +
+      `current and longest streak and the completion rate of the last ${HABIT_WEEK_RECENT_DAYS} ` +
+      'days — the numbers the per-habit statuses and metrics routes give, in one read. `start`: ' +
+      'any date of the week (default your today); the week runs from your week start, in your ' +
+      'profile time zone and calendar. `summary` = completed ÷ scheduled for the week. At most ' +
+      `${HABIT_WEEK_MAX_HABITS} habits (\`truncated\` says when there are more). ${PROTECTED_NOTE}`,
+    responses: {
+      200: { description: 'The week.', schema: habitWeekSchema },
+      400: { description: 'Malformed query.', schema: validationFailedErrorSchema },
+    },
+  })
+  @Get('week')
+  week(
+    @CurrentUser() user: RequestPrincipal,
+    @Query(new ZodValidationPipe(habitWeekQueryParamsSchema)) query: HabitWeekQuery,
+  ): Promise<HabitWeek> {
+    return mapped(() => this.weeks.week(user.userId, query));
   }
 
   @ApiDoc({

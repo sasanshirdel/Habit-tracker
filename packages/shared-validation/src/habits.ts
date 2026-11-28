@@ -617,6 +617,17 @@ export const habitMetricsQuerySchema = z
   );
 export type HabitMetricsQuery = z.output<typeof habitMetricsQuerySchema>;
 
+/**
+ * Query of the weekly matrix (P3-07, ADR-0035): any date of the week to show (default: the user's
+ * today; the API widens it to the whole week from the user's week start) and an optional category
+ * filter (a category id, or `none` for uncategorised habits).
+ */
+export const habitWeekQuerySchema = z.strictObject({
+  start: habitDateSchema.optional(),
+  categoryId: z.union([z.uuid(), z.literal('none')]).optional(),
+});
+export type HabitWeekQuery = z.output<typeof habitWeekQuerySchema>;
+
 // ── Habits API (P3-06, ADR-0032) ────────────────────────────────────────────────────────────────
 
 /**
