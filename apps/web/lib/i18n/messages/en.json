@@ -316,6 +316,7 @@
     "CATEGORY_NAME_TAKEN": "You already have a category with this name.",
     "ORDER_MISMATCH": "Your list changed in the meantime. Reload and try again.",
     "HABIT_DATES_CONFLICT": "Some recorded days would fall outside these dates. Choose other dates or clear those days first.",
+    "GOAL_ARCHIVED": "This goal is archived. Restore it to change it.",
     "PAYLOAD_TOO_LARGE": "That's too large to upload.",
     "UNSUPPORTED_MEDIA_TYPE": "That file type isn't supported.",
     "RATE_LIMITED": "Too many requests. {seconds, plural, =0 {Try again in a moment.} one {Try again in # second.} other {Try again in # seconds.}}",
@@ -1067,6 +1068,179 @@
         "hint": "Untick anything you don’t want and rename habits as you like.",
         "include": "Include “{habit}”",
         "name": "Habit name"
+      }
+    }
+  },
+  "goals": {
+    "description": "Set meaningful goals, decide what matters most and track where each one stands.",
+    "loading": "Loading goals…",
+    "newGoal": "New goal",
+    "private": "Private",
+    "privateHint": "Only you can see your goals.",
+    "types": {
+      "personal": "Personal",
+      "professional": "Professional",
+      "financial": "Financial",
+      "health": "Health",
+      "learning": "Learning",
+      "outcome": "Outcome-based",
+      "process": "Process-based",
+      "numeric": "Numeric",
+      "custom": "Custom"
+    },
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "priorityLabel": "{priority} priority",
+    "statuses": {
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "on_hold": "On hold",
+      "completed": "Completed",
+      "abandoned": "Abandoned"
+    },
+    "states": {
+      "active": "Active",
+      "archived": "Archived",
+      "deleted": "Recently deleted"
+    },
+    "sorts": {
+      "priority": "Priority",
+      "target_date": "Target date",
+      "created": "Newest"
+    },
+    "filter": {
+      "label": "Filter goals",
+      "state": "Show",
+      "status": "Status",
+      "type": "Type",
+      "category": "Category",
+      "sort": "Sort by",
+      "all": "All",
+      "none": "Uncategorised",
+      "clear": "Clear filters"
+    },
+    "card": {
+      "due": "Due {due}",
+      "noTarget": "No target date",
+      "daysLeft": "{count, plural, =0 {Due today} one {# day left} other {# days left}}",
+      "overdue": "{count, plural, one {# day overdue} other {# days overdue}}",
+      "deletedOn": "Deleted {when}",
+      "open": "Open {goal}"
+    },
+    "empty": {
+      "activeTitle": "No goals yet",
+      "activeDescription": "Write down something you want to achieve: give it a target date, a priority and how you will know it is done.",
+      "filteredTitle": "No goals match these filters",
+      "filteredDescription": "Try other filters or clear them.",
+      "archivedTitle": "No archived goals",
+      "archivedDescription": "Goals you archive are kept here, read-only, until you restore them.",
+      "deletedTitle": "Nothing recently deleted",
+      "deletedDescription": "Deleted goals stay here for 30 days, then they are erased for good."
+    },
+    "truncated": "Showing the first {count} goals. Use the filters to narrow the list.",
+    "actions": {
+      "edit": "Edit",
+      "archive": "Archive",
+      "restore": "Restore",
+      "delete": "Delete",
+      "undelete": "Undelete",
+      "back": "All goals",
+      "statusLabel": "Change status"
+    },
+    "delete": {
+      "title": "Delete “{goal}”?",
+      "description": "The goal leaves your lists. It is kept for 30 days, then erased for good.",
+      "cancel": "Keep goal",
+      "confirm": "Delete goal"
+    },
+    "toast": {
+      "created": "Goal “{goal}” created",
+      "saved": "Goal “{goal}” saved",
+      "statusChanged": "“{goal}” is now {status}",
+      "archived": "Goal “{goal}” archived",
+      "restored": "Goal “{goal}” restored",
+      "deleted": "Goal “{goal}” deleted",
+      "undeleted": "Goal “{goal}” is back",
+      "actionFailed": "That did not work"
+    },
+    "form": {
+      "createTitle": "New goal",
+      "createDescription": "Describe what you want to achieve. Only the title and type are required.",
+      "editTitle": "Edit goal",
+      "editDescription": "Changes apply as soon as you save.",
+      "close": "Close",
+      "title": "Title",
+      "type": "Type",
+      "customType": "Type name",
+      "customTypeHint": "Your own name for this kind of goal.",
+      "description": "Description",
+      "descriptionHint": "Optional: why it matters, or any detail.",
+      "successCriteria": "Success criteria",
+      "successCriteriaHint": "Optional: how you will know the goal is reached.",
+      "targetValue": "Target amount",
+      "targetValueHint": "Optional (required for numeric goals).",
+      "targetUnit": "Unit",
+      "targetUnitHint": "For example km, books or USD.",
+      "startDate": "Start date",
+      "targetDate": "Target date",
+      "targetDateHint": "Optional.",
+      "priority": "Priority",
+      "status": "Status",
+      "category": "Category",
+      "noCategory": "No category",
+      "cancel": "Cancel",
+      "create": "Create goal",
+      "save": "Save",
+      "saving": "Saving…",
+      "errors": {
+        "title": "Enter a title (up to 200 characters).",
+        "type": "Choose a type.",
+        "customType": "Name this custom type (up to 40 characters).",
+        "description": "Keep the description under 2,000 characters.",
+        "successCriteria": "Keep the success criteria under 1,000 characters.",
+        "targetValue": "Enter a number of 0 or more with up to three decimals (numeric goals need one).",
+        "targetUnit": "Enter a unit of up to 24 characters, with a target amount.",
+        "startDate": "Choose a start date between 2000 and 2099.",
+        "targetDate": "Choose a target date on or after the start date.",
+        "priority": "Choose a priority.",
+        "status": "Choose a status.",
+        "categoryId": "Choose one of your categories.",
+        "root": "Some values are not valid."
+      }
+    },
+    "detail": {
+      "loading": "Loading goal…",
+      "archivedNote": "This goal is archived and read-only. Restore it to make changes.",
+      "sections": {
+        "about": "About this goal",
+        "criteria": "Success criteria",
+        "dates": "Timeline",
+        "next": "Next steps"
+      },
+      "fields": {
+        "type": "Type",
+        "priority": "Priority",
+        "status": "Status",
+        "category": "Category",
+        "target": "Target",
+        "startDate": "Started",
+        "targetDate": "Target date",
+        "completedAt": "Completed",
+        "created": "Created",
+        "visibility": "Visibility"
+      },
+      "noDescription": "No description.",
+      "noCriteria": "No success criteria yet. Edit the goal to describe how you will know it is reached.",
+      "none": "—",
+      "comingSoon": "Milestones, progress history and links to habits and tasks are coming soon.",
+      "notFound": {
+        "title": "Goal not found",
+        "description": "It may have been deleted, or the link is wrong.",
+        "back": "Back to goals"
       }
     }
   }

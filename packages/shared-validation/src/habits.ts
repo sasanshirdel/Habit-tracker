@@ -120,7 +120,7 @@ function forbidden(ctx: z.RefinementCtx): typeof z.NEVER {
  * A required single-line label: NFKC, whitespace runs collapsed, trimmed, 1..`max` code points,
  * no control or bidi-override characters (same rules as the display name, ADR-0024).
  */
-function singleLineText(max: number) {
+export function singleLineText(max: number) {
   return z
     .string()
     .max(HABIT_LIMITS.rawTextMaxLength)
@@ -147,7 +147,7 @@ function singleLineText(max: number) {
  * code points; line breaks and tabs allowed, other controls and bidi overrides rejected. Blank
  * input becomes `null` when `optional`, otherwise an error.
  */
-function multiLineText(max: number, optional: boolean) {
+export function multiLineText(max: number, optional: boolean) {
   return z
     .string()
     .max(HABIT_LIMITS.rawTextMaxLength)

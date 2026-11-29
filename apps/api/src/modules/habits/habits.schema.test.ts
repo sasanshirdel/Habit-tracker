@@ -284,11 +284,13 @@ const batchSql = readFileSync(
 ).replace(/--.*$/gm, '');
 
 describe('batch receipts migration (P3-10, ADR-0038)', () => {
-  it('is the newest migration and additive only', () => {
+  it('follows the check-in migrations and is additive only', () => {
     const all = readdirSync(migrationsDir)
       .filter((d) => /^\d{14}_/.test(d))
       .sort();
-    expect(all.at(-1)).toBe(batchMigration);
+    // Later migrations (P4-01 goals, ADR-0039) may follow it; it must stay applied in order.
+    expect(batchMigration).toBeDefined();
+    expect(all).toContain(batchMigration);
     expect(batchSql).not.toMatch(/^\s*(DROP|TRUNCATE|DELETE|UPDATE)\b/im);
     for (const altered of batchSql.matchAll(/ALTER TABLE "(\w+)"/g)) {
       expect(altered[1]).toBe('habit_batch_operations');
