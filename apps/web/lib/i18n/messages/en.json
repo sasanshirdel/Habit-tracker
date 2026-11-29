@@ -1401,5 +1401,183 @@
         }
       }
     }
+  },
+  "tasks": {
+    "description": "Plan and finish your work: a list, a calendar of due dates and a board by status.",
+    "loading": "Loading tasks…",
+    "newTask": "New task",
+    "truncated": "Showing the first {count, number} tasks. Narrow the filters to see the rest.",
+    "views": {
+      "label": "View",
+      "list": "List",
+      "calendar": "Calendar",
+      "board": "Board"
+    },
+    "statuses": {
+      "todo": "To do",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "priorities": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "priorityLabel": "Priority: {priority}",
+    "states": {
+      "active": "Active",
+      "archived": "Archived",
+      "deleted": "Recently deleted"
+    },
+    "sorts": {
+      "priority": "Priority",
+      "due_date": "Due date",
+      "created": "Newest"
+    },
+    "filter": {
+      "label": "Filter tasks",
+      "toggle": "Filters",
+      "state": "Show",
+      "status": "Status",
+      "priority": "Priority",
+      "category": "Category",
+      "tag": "Tag",
+      "goal": "Goal",
+      "dueFrom": "Due from",
+      "dueTo": "Due until",
+      "sort": "Sort by",
+      "all": "All",
+      "noCategory": "Uncategorised",
+      "noGoal": "No goal",
+      "clear": "Clear filters",
+      "search": "Search tasks",
+      "searchPlaceholder": "Search by title"
+    },
+    "card": {
+      "due": "Due {due}",
+      "overdue": "Overdue",
+      "subtasks": "{completed, number}/{total, number} subtasks",
+      "checklist": "{completed, number}/{total, number} checklist items",
+      "estimate": "Estimate {minutes, number} min",
+      "goal": "Goal: {goal}",
+      "open": "Edit “{title}”",
+      "complete": "Mark “{title}” completed",
+      "reopen": "Reopen “{title}”"
+    },
+    "actions": {
+      "menu": "Actions for “{title}”",
+      "moveTo": "Move to…",
+      "edit": "Edit",
+      "archive": "Archive",
+      "restore": "Restore",
+      "delete": "Delete",
+      "undelete": "Restore"
+    },
+    "board": {
+      "label": "Task board",
+      "columns": "Board columns",
+      "column": "{status} ({count, number})",
+      "handle": "Move “{title}”",
+      "hint": "Press Space or Enter to pick up a task, the arrow keys to choose a column, Space or Enter to drop it and Escape to cancel. On touch screens, use the actions menu.",
+      "pickedUp": "Picked up “{title}” from {status}. Use the arrow keys to choose a column, then press Space or Enter.",
+      "over": "Over {status}.",
+      "dropped": "“{title}” moved to {status}.",
+      "cancelled": "Move cancelled. “{title}” stays in {status}.",
+      "empty": "No tasks here.",
+      "readOnly": "Archived and deleted tasks can’t be moved."
+    },
+    "calendar": {
+      "label": "Tasks by due date",
+      "overdue": "Overdue",
+      "noDue": "No due date",
+      "today": "Today"
+    },
+    "empty": {
+      "activeTitle": "No tasks yet",
+      "activeDescription": "Add a task with a due date, a priority, a checklist or subtasks.",
+      "archivedTitle": "No archived tasks",
+      "archivedDescription": "Tasks you archive are kept here, out of your way.",
+      "deletedTitle": "Nothing recently deleted",
+      "deletedDescription": "Deleted tasks can be restored here for 30 days.",
+      "filteredTitle": "No tasks match",
+      "filteredDescription": "Try other filters or another search."
+    },
+    "delete": {
+      "title": "Delete “{name}”?",
+      "description": "The task and its subtasks leave your lists. They are kept for 30 days, then erased for good.",
+      "cancel": "Keep task",
+      "confirm": "Delete task"
+    },
+    "toast": {
+      "created": "Task “{name}” created.",
+      "saved": "Task “{name}” saved.",
+      "moved": "“{name}” moved to {status}.",
+      "archived": "“{name}” archived.",
+      "restored": "“{name}” restored.",
+      "deleted": "“{name}” deleted.",
+      "undeleted": "“{name}” restored.",
+      "actionFailed": "The task could not be updated.",
+      "conflict": "This task was changed elsewhere, so the move was undone. The latest version is shown."
+    },
+    "form": {
+      "createTitle": "New task",
+      "createDescription": "Only the title is needed. Everything else can wait.",
+      "editTitle": "Edit task",
+      "editDescription": "Changes to the fields apply when you save. Checklist and subtasks save right away.",
+      "close": "Close",
+      "title": "Title",
+      "notes": "Notes",
+      "notesHint": "Optional.",
+      "status": "Status",
+      "priority": "Priority",
+      "startDate": "Start date",
+      "dueDate": "Due date",
+      "dateHint": "Optional.",
+      "estimatedMinutes": "Estimate (minutes)",
+      "actualMinutes": "Actual time (minutes)",
+      "category": "Category",
+      "noCategory": "No category",
+      "goal": "Goal",
+      "noGoal": "No goal",
+      "tags": "Tags",
+      "tagsHint": "Press Enter or “Add tag”. A new name creates a new tag.",
+      "tagAdd": "Add tag",
+      "tagRemove": "Remove tag “{name}”",
+      "checklist": "Checklist",
+      "checklistNew": "New checklist item",
+      "checklistAdd": "Add item",
+      "checklistEmpty": "No checklist items yet.",
+      "itemUp": "Move “{name}” up",
+      "itemDown": "Move “{name}” down",
+      "itemRemove": "Remove “{name}”",
+      "subtasks": "Subtasks",
+      "subtasksLater": "Save the task first, then add subtasks.",
+      "subtaskNew": "New subtask",
+      "subtaskAdd": "Add subtask",
+      "subtasksEmpty": "No subtasks yet.",
+      "subtaskRemove": "Delete subtask “{name}”",
+      "archivedNote": "This task is archived. Restore it to change it.",
+      "cancel": "Cancel",
+      "create": "Create task",
+      "save": "Save",
+      "saving": "Saving…",
+      "errors": {
+        "title": "Enter a title of 1 to 200 characters.",
+        "notes": "Notes must be under 5,000 characters.",
+        "status": "Choose a status.",
+        "priority": "Choose a priority.",
+        "startDate": "Choose a start date between 2000 and 2099.",
+        "dueDate": "The due date must be between 2000 and 2099 and not before the start date.",
+        "estimatedMinutes": "Enter whole minutes from 1 to 100,000.",
+        "actualMinutes": "Enter whole minutes from 0 to 100,000.",
+        "categoryId": "Choose one of your categories.",
+        "goalId": "Choose one of your active goals.",
+        "tags": "Up to 50 tags of at most 40 characters each.",
+        "checklistItem": "Enter an item of 1 to 200 characters.",
+        "root": "Some fields need attention."
+      }
+    }
   }
 }
