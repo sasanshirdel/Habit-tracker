@@ -89,19 +89,19 @@ Change both together.
 
 Grouped by roadmap phase:
 
-| Area                  | Modules                                                                                                                            | Phase |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Platform              | config, health, logging, errors, OpenAPI, rate limiting, mail (P2-04), data export (P2-10)                                         | 1–2   |
-| Identity              | identity (auth, users, profiles, preferences, sessions — one module for now, ADR-0017)                                             | 2     |
-| Habits                | habits (one module for now: tables since P3-01, ADR-0028), schedule engine, versioning, occurrences, templates, streaks            | 3     |
-| Execution             | goals (since P4-01, ADR-0039; milestones/progress P4-02, ADR-0041; links P4-03, ADR-0042), tasks (since P4-04, ADR-0040), planning | 4     |
-| Focus & journal       | focus, journal                                                                                                                     | 5     |
-| Intelligence          | analytics (deterministic metrics), insights, recommendations, experiments, reviews                                                 | 6     |
-| AI                    | ai-providers (abstraction), ai-coach (conversations, tools, confirmations, usage)                                                  | 7     |
-| Engagement            | notifications (in-app, web push, email), sync (offline ops)                                                                        | 8     |
-| Commerce              | plans, entitlements, subscriptions, payments (adapters), billing portal, coupons, refunds                                          | 9     |
-| Administration        | admin-auth, rbac, admin, support, audit-logs, feature-flags, system-health                                                         | 10    |
-| Social & integrations | accountability, integrations (Google Calendar/Tasks)                                                                               | 11    |
+| Area                  | Modules                                                                                                                                                   | Phase |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Platform              | config, health, logging, errors, OpenAPI, rate limiting, mail (P2-04), data export (P2-10)                                                                | 1–2   |
+| Identity              | identity (auth, users, profiles, preferences, sessions — one module for now, ADR-0017)                                                                    | 2     |
+| Habits                | habits (one module for now: tables since P3-01, ADR-0028), schedule engine, versioning, occurrences, templates, streaks                                   | 3     |
+| Execution             | goals (since P4-01, ADR-0039; milestones/progress P4-02, ADR-0041; links P4-03, ADR-0042), tasks (since P4-04, ADR-0040; views P4-06, ADR-0043), planning | 4     |
+| Focus & journal       | focus, journal                                                                                                                                            | 5     |
+| Intelligence          | analytics (deterministic metrics), insights, recommendations, experiments, reviews                                                                        | 6     |
+| AI                    | ai-providers (abstraction), ai-coach (conversations, tools, confirmations, usage)                                                                         | 7     |
+| Engagement            | notifications (in-app, web push, email), sync (offline ops)                                                                                               | 8     |
+| Commerce              | plans, entitlements, subscriptions, payments (adapters), billing portal, coupons, refunds                                                                 | 9     |
+| Administration        | admin-auth, rbac, admin, support, audit-logs, feature-flags, system-health                                                                                | 10    |
+| Social & integrations | accountability, integrations (Google Calendar/Tasks)                                                                                                      | 11    |
 
 Rules: a module owns its tables; cross-module calls only through exported services; side effects via domain events/queues. The import rules are enforced by the architecture check (§2.1). Every module with user-owned rows references `users(id)` with `ON DELETE CASCADE` and registers a `UserDataContributor` (its section of the data export, P2-10, ADR-0025) — an integration test fails for a table referencing `users` without both.
 
@@ -166,7 +166,7 @@ Quick capture is a global action (keyboard shortcut / FAB), not a page.
 **Implemented in P1-11** (shell + one placeholder page per section, no data):
 
 - Overview is served at **`/{locale}/overview`** (interim), because `/{locale}` is the public landing page. P2-09 kept this (safest reversible choice): the landing page links to sign-up/sign-in, and a signed-in visitor opening sign-in goes straight to the overview; no session call on the landing page. Swapping the two is still open — ROADMAP "Outstanding decisions" #10.
-- Top-level section routes exist (`/habits`, `/goals`, `/tasks`, `/planner`, `/focus`, `/journal`, `/insights`, `/coach`, `/settings`); the sub-routes in the table (`/habits/[id]`, `/planner/day`, `/settings/profile`, …) are added by the features that own them. Built so far: `/habits` (weekly matrix, P3-07, ADR-0035; phone layout below `md` — week strip and habit cards, P3-08, ADR-0036), `/settings/profile` and `/settings/preferences` (P2-07, ADR-0024), `/settings/security` (P2-08), `/settings/privacy` ("Your data": export and account deletion, P2-10, ADR-0025), plus the public `/auth/account-deleted` and `/auth/restore-account` pages. Signed-in components format dates with the profile time zone and calendar (`useDateDisplay`, `lib/account/preferences.ts`); a saved language moves the page to that locale's route; the theme follows the account preference (cookie kept in step, so pages render it from the first byte). Unknown paths below a section return the localized 404.
+- Top-level section routes exist (`/habits`, `/goals`, `/tasks`, `/planner`, `/focus`, `/journal`, `/insights`, `/coach`, `/settings`); the sub-routes in the table (`/habits/[id]`, `/planner/day`, `/settings/profile`, …) are added by the features that own them. Built so far: `/habits` (weekly matrix, P3-07, ADR-0035; phone layout below `md` — week strip and habit cards, P3-08, ADR-0036), `/tasks` (list, calendar agenda and kanban board chosen with `?view=`, P4-06, ADR-0043), `/settings/profile` and `/settings/preferences` (P2-07, ADR-0024), `/settings/security` (P2-08), `/settings/privacy` ("Your data": export and account deletion, P2-10, ADR-0025), plus the public `/auth/account-deleted` and `/auth/restore-account` pages. Signed-in components format dates with the profile time zone and calendar (`useDateDisplay`, `lib/account/preferences.ts`); a saved language moves the page to that locale's route; the theme follows the account preference (cookie kept in step, so pages render it from the first byte). Unknown paths below a section return the localized 404.
 - Mobile bottom bar: Overview, Habits, Tasks, Planner, **More**; "More" opens a sheet with Goals, Focus, Journal, Insights, AI Coach, Settings (Settings last).
 
 ## 8. Cross-cutting concerns

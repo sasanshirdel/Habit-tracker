@@ -70,6 +70,15 @@ Next.js 16 App Router frontend, bilingual from the first page:
   input parsing and chart layout: `lib/goals/progress.ts`. Tests: `goal-progress.test.tsx`,
   Playwright `e2e/browser/goal-progress.spec.ts` (en, fa, 360 px).
 
+- **Tasks** (P4-06, ADR-0043): `/{locale}/tasks` renders `components/tasks/tasks-view.tsx` —
+  List, Calendar (agenda by due date) and Board (`task-board.tsx`, kanban by status) chosen with
+  `?view=`; filters, debounced search and sort over one `GET /tasks` (top-level tasks). Board moves:
+  pointer drag on the grip (native pointer events), keyboard (Space/Enter, arrows mirrored in RTL,
+  Escape; live region) or the card menu's "Move to…"; optimistic with rollback (`useMoveTask`).
+  Create/edit: `task-dialog.tsx` + `lib/tasks/task-form.ts` (shared `taskCreateSchema`; tag chips,
+  live checklist, subtasks). Pure helpers: `lib/tasks/views.ts`. Phones: one column at a time
+  behind tabs. Tests: `tasks.test.tsx`, Playwright `e2e/browser/tasks.spec.ts` (en, fa, 360 px).
+
 - **Habits on phones** (P3-08, ADR-0036): below `md` (768 px) `HabitsView` renders
   `habits-mobile.tsx` instead of the matrix (`use-wide-layout.ts`: `matchMedia` through
   `useSyncExternalStore`, `null` → skeleton; only one layout is ever in the DOM), over the same
