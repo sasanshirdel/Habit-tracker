@@ -1,6 +1,6 @@
 /**
- * Goals (backlog P4-01, ADR-0039): the contracts of the goals API. Milestones and progress
- * history are P4-02, links to habits and tasks P4-03 — none of them are here yet.
+ * Goals (backlog P4-01, ADR-0039): the contracts of the goals API; milestones and measurable
+ * progress with its append-only history (P4-02, ADR-0041). Links to habits and tasks are P4-03.
  */
 
 /** Goal types of PRD §3.2 (one per goal; changeable). `custom` carries its own label. */
@@ -94,4 +94,105 @@ export interface GoalList {
   data: Goal[];
   /** More goals matched than {@link GOAL_LIST_MAX}. */
   truncated: boolean;
+}
+
+// ── Milestones and progress (backlog P4-02, ADR-0041) ───────────────────────────────────────────
+
+/** Most milestones one goal holds. */
+export const GOAL_MILESTONE_MAX = 50;
+
+/** Most progress entries (corrections and voids included) one goal holds. */
+export const GOAL_PROGRESS_ENTRY_MAX = 1000;
+
+/**
+ * Kinds of progress entry. History is append-only: an entry is never edited or deleted. A
+ * `correction` replaces an earlier entry with new values; a `void` cancels one. An entry can be
+ * replaced at most once (correct the correction to change it again).
+ */
+export const GOAL_PROGRESS_ENTRY_KINDS = ['record', 'correction', 'void'] as const;
+export type GoalProgressEntryKind = (typeof GOAL_PROGRESS_ENTRY_KINDS)[number];
+
+/**
+ * How a goal's progress is measured: `amount` (the goal has a target amount: the sum of its
+ * counting entries against it), `milestones` (no target amount: the share of milestones done), or
+ * `none` (neither yet).
+ */
+export const GOAL_PROGRESS_MEASURES = ['amount', 'milestones', 'none'] as const;
+export type GoalProgressMeasure = (typeof GOAL_PROGRESS_MEASURES)[number];
+
+/** One step towards a goal, in the user's order. */
+export interface GoalMilestone {
+  id: string;
+  title: string;
+  description: string | null;
+  /** Local date the user aims to reach it by; `null` = none. */
+  targetDate: string | null;
+  /** Cumulative amount (in the goal's unit) that reaches it; `null` = none. */
+  targetAmount: number | null;
+  /** Ticked off by the user (never automatically). */
+  done: boolean;
+  /** When it was last ticked off; `null` unless `done`. */
+  completedAt: string | null;
+  /** 0-based place in the goal's milestone order. */
+  position: number;
+  /** Whether the goal's current amount has reached `targetAmount`; `null` without one. */
+  amountReached: boolean | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One entry of a goal's progress history (append-only). */
+export interface GoalProgressEntry {
+  id: string;
+  kind: GoalProgressEntryKind;
+  /** Amount added (negative = a setback); `null` for a `void`. */
+  amount: number | null;
+  /** Local date the progress happened (a `void` carries the date of the entry it cancels). */
+  date: string;
+  note: string | null;
+  /** The earlier entry this correction or void replaces; `null` for a `record`. */
+  replacesId: string | null;
+  /** The later correction or void that replaced this entry; `null` while it stands. */
+  replacedById: string | null;
+  /** Whether the amount counts towards the goal (not replaced, not a void). */
+  counts: boolean;
+  createdAt: string;
+}
+
+/** The cumulative amount at the end of a local date (one point per date with counting entries). */
+export interface GoalProgressPoint {
+  date: string;
+  total: number;
+}
+
+/** Where a goal stands, computed from its entries and milestones. */
+export interface GoalProgressSummary {
+  measure: GoalProgressMeasure;
+  /** Sum of the counting entries; `null` unless the goal has a target amount. */
+  current: number | null;
+  /** The goal's target amount (`null` = none) and its unit. */
+  target: number | null;
+  unit: string | null;
+  /** Share reached, 0..1 (clamped); `null` when `measure` is `none`. */
+  fraction: number | null;
+  /** `fraction` as a whole percent, rounded down (99.9 % shows 99); `null` with it. */
+  percent: number | null;
+  /** The target amount is reached, or every milestone is done (`milestones` measure). */
+  reached: boolean;
+  milestonesDone: number;
+  milestonesTotal: number;
+  /** Entries whose amount counts. */
+  countingEntries: number;
+}
+
+/** A goal's milestones, progress history (newest first) and its summary. */
+export interface GoalProgress {
+  goalId: string;
+  /** The goal's version after the last write (milestone and progress writes bump it). */
+  goalVersion: number;
+  summary: GoalProgressSummary;
+  milestones: GoalMilestone[];
+  entries: GoalProgressEntry[];
+  /** Cumulative totals by date, oldest first (empty without a target amount). */
+  series: GoalProgressPoint[];
 }

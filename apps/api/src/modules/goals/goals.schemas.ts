@@ -2,7 +2,11 @@ import { z } from 'zod';
 import {
   GOAL_DELETED_RESTORE_DAYS,
   GOAL_LIST_MAX,
+  GOAL_MILESTONE_MAX,
   GOAL_PRIORITIES,
+  GOAL_PROGRESS_ENTRY_KINDS,
+  GOAL_PROGRESS_ENTRY_MAX,
+  GOAL_PROGRESS_MEASURES,
   GOAL_STATUSES,
   GOAL_TYPES,
   GOAL_VISIBILITIES,
@@ -11,6 +15,10 @@ import {
   goalCreateSchema,
   goalExpectedVersionQuerySchema,
   goalListQuerySchema,
+  goalMilestoneCreateSchema,
+  goalMilestoneOrderSchema,
+  goalMilestoneUpdateSchema,
+  goalProgressEntryCreateSchema,
   goalUpdateSchema,
 } from '@habit/shared-validation';
 import { component, errorEnvelopeWith } from '../../openapi/index.js';
@@ -109,5 +117,168 @@ export const goalConflictErrorSchema = component(
     id: 'GoalConflictError',
     description:
       '409: `VERSION_CONFLICT` (the goal is no longer `expectedVersion`; `details.currentVersion`) or `GOAL_ARCHIVED` (archived goals are read-only; restore first).',
+  },
+);
+
+// ── Milestones and progress (backlog P4-02, ADR-0041) ───────────────────────────────────────────
+
+export const goalMilestoneIdParamSchema = z
+  .uuid()
+  .meta({ description: 'Id of one of the goal’s milestones.' });
+
+const VERSION_BODY_NOTE =
+  '`expectedVersion` (optional): the goal `version` you last saw (409 `VERSION_CONFLICT` if it ' +
+  'changed — unless the request changes nothing).';
+
+export const goalMilestoneCreateBodySchema = goalMilestoneCreateSchema.meta({
+  description:
+    `A new milestone, appended at the end (at most ${GOAL_MILESTONE_MAX} per goal). ` +
+    '`targetAmount` is a cumulative amount in the goal’s unit. ' +
+    VERSION_BODY_NOTE,
+});
+
+export const goalMilestoneUpdateBodySchema = goalMilestoneUpdateSchema.meta({
+  description:
+    'Any non-empty subset; `null` clears an optional field. `done: true` ticks the milestone ' +
+    `off (sets \`completedAt\`), \`false\` clears it. ${VERSION_BODY_NOTE}`,
+});
+
+export const goalMilestoneOrderBodySchema = goalMilestoneOrderSchema.meta({
+  description: `Every current milestone id exactly once, in the new order. ${VERSION_BODY_NOTE}`,
+});
+
+export const goalProgressEntryCreateBodySchema = goalProgressEntryCreateSchema.meta({
+  description:
+    'A new entry of the append-only history. `record`: `amount` (non-zero; negative = setback) ' +
+    'on `date` (default your today; never after it). `correction`: replaces the standing entry ' +
+    '`replacesId` with a new `amount` (and `date`, default the replaced entry’s). `void`: ' +
+    'cancels the standing entry `replacesId`. Entries are never edited or deleted. ' +
+    VERSION_BODY_NOTE,
+});
+
+export const goalMilestoneSchema = component(
+  z.strictObject({
+    id: z.uuid(),
+    title: z.string(),
+    description: z.string().nullable(),
+    targetDate: localDate('Local date you aim to reach it by; `null` = none.').nullable(),
+    targetAmount: z
+      .number()
+      .nullable()
+      .meta({ description: 'Cumulative amount (goal unit) that reaches it; `null` = none.' }),
+    done: z.boolean(),
+    completedAt: instant('When it was ticked off; `null` unless `done`.').nullable(),
+    position: z.int().min(0).meta({ description: '0-based place in the order.' }),
+    amountReached: z.boolean().nullable().meta({
+      description: 'The goal’s current amount has reached `targetAmount`; `null` without one.',
+    }),
+    createdAt: instant('Created (UTC).'),
+    updatedAt: instant('Last changed (UTC).'),
+  }),
+  { id: 'GoalMilestone', description: 'One step towards a goal.' },
+);
+
+export const goalProgressEntrySchema = component(
+  z.strictObject({
+    id: z.uuid(),
+    kind: z.enum(GOAL_PROGRESS_ENTRY_KINDS),
+    amount: z.number().nullable().meta({ description: 'Amount added; `null` for a `void`.' }),
+    date: localDate('Local date of the progress (a `void` keeps the cancelled entry’s).'),
+    note: z.string().nullable(),
+    replacesId: z
+      .uuid()
+      .nullable()
+      .meta({ description: 'The entry this correction or void replaces.' }),
+    replacedById: z
+      .uuid()
+      .nullable()
+      .meta({ description: 'The later correction or void that replaced this entry.' }),
+    counts: z.boolean().meta({ description: 'The amount counts (not replaced, not a void).' }),
+    createdAt: instant('Recorded (UTC).'),
+  }),
+  { id: 'GoalProgressEntry', description: 'One entry of a goal’s append-only progress history.' },
+);
+
+export const goalProgressSummarySchema = component(
+  z.strictObject({
+    measure: z.enum(GOAL_PROGRESS_MEASURES).meta({
+      description:
+        '`amount` (target amount: sum of counting entries), `milestones` (share done) or `none`.',
+    }),
+    current: z.number().nullable(),
+    target: z.number().nullable(),
+    unit: z.string().nullable(),
+    fraction: z.number().min(0).max(1).nullable(),
+    percent: z.int().min(0).max(100).nullable().meta({ description: 'Rounded down.' }),
+    reached: z.boolean(),
+    milestonesDone: z.int().min(0),
+    milestonesTotal: z.int().min(0),
+    countingEntries: z.int().min(0),
+  }),
+  { id: 'GoalProgressSummary', description: 'Where a goal stands (computed, never stored).' },
+);
+
+export const goalProgressPointSchema = component(
+  z.strictObject({ date: localDate('Local date.'), total: z.number() }),
+  { id: 'GoalProgressPoint', description: 'Cumulative amount at the end of a date.' },
+);
+
+export const goalProgressSchema = component(
+  z.strictObject({
+    goalId: z.uuid(),
+    goalVersion: z.int().min(1).meta({ description: 'Send as `expectedVersion`.' }),
+    summary: goalProgressSummarySchema,
+    milestones: z.array(goalMilestoneSchema).meta({ description: 'In order.' }),
+    entries: z
+      .array(goalProgressEntrySchema)
+      .meta({ description: `Newest first (at most ${GOAL_PROGRESS_ENTRY_MAX}).` }),
+    series: z.array(goalProgressPointSchema).meta({ description: 'Oldest first.' }),
+  }),
+  {
+    id: 'GoalProgress',
+    description: 'A goal’s milestones, progress history, summary and cumulative series.',
+  },
+);
+
+export const goalChildNotFoundErrorSchema = component(
+  errorEnvelopeWith(z.literal('NOT_FOUND'), z.unknown().optional()),
+  {
+    id: 'GoalChildNotFoundError',
+    description:
+      '404 `NOT_FOUND`: the goal is not one of yours (missing, deleted or someone else’s), or the milestone / progress entry is not one of this goal’s.',
+  },
+);
+
+export const goalProgressConflictErrorSchema = component(
+  errorEnvelopeWith(
+    z.enum([
+      'VERSION_CONFLICT',
+      'GOAL_ARCHIVED',
+      'CONFLICT',
+      'ORDER_MISMATCH',
+      'GOAL_NOT_MEASURABLE',
+      'PROGRESS_ENTRY_REPLACED',
+    ]),
+    z
+      .strictObject({
+        currentVersion: z.int().min(1).optional(),
+        reason: z.enum(['milestone_limit', 'progress_limit']).optional(),
+        limit: z.int().min(1).optional(),
+        replacedById: z.uuid().optional(),
+      })
+      .optional(),
+  ),
+  {
+    id: 'GoalProgressConflictError',
+    description:
+      '409: `VERSION_CONFLICT` (`details.currentVersion`), `GOAL_ARCHIVED` (restore first), `CONFLICT` with `details.reason` `milestone_limit` / `progress_limit` and `details.limit`, `ORDER_MISMATCH` (the order does not list exactly the current milestones), `GOAL_NOT_MEASURABLE` (progress entries need a target amount) or `PROGRESS_ENTRY_REPLACED` (the entry was already corrected or voided — `details.replacedById` — or is a void).',
+  },
+);
+
+export const goalProgressRefusedErrorSchema = component(
+  errorEnvelopeWith(z.literal('DATE_IN_FUTURE'), z.strictObject({ field: z.string() }).optional()),
+  {
+    id: 'GoalProgressRefusedError',
+    description: '422 `DATE_IN_FUTURE`: the date is after your today in your profile time zone.',
   },
 );

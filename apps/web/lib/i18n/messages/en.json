@@ -317,6 +317,8 @@
     "ORDER_MISMATCH": "Your list changed in the meantime. Reload and try again.",
     "HABIT_DATES_CONFLICT": "Some recorded days would fall outside these dates. Choose other dates or clear those days first.",
     "GOAL_ARCHIVED": "This goal is archived. Restore it to change it.",
+    "GOAL_NOT_MEASURABLE": "Give this goal a target amount before recording progress.",
+    "PROGRESS_ENTRY_REPLACED": "That entry was already corrected or voided. Reload the history and try the latest entry.",
     "TASK_ARCHIVED": "This task is archived. Restore it to change it.",
     "TAG_NAME_TAKEN": "You already have a tag with this name.",
     "PAYLOAD_TOO_LARGE": "That's too large to upload.",

@@ -179,6 +179,8 @@ model User {
   habitPauses          HabitPause[]
   habitBatchOperations HabitBatchOperation[]
   goals                Goal[]
+  goalMilestones       GoalMilestone[]
+  goalProgressEntries  GoalProgressEntry[]
   tasks                Task[]
   taskTags             TaskTag[]
   taskChecklistItems   TaskChecklistItem[]
@@ -769,8 +771,10 @@ model Goal {
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category HabitCategory? @relation(fields: [categoryId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category        HabitCategory?      @relation(fields: [categoryId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
+  milestones      GoalMilestone[]
+  progressEntries GoalProgressEntry[]
 
   /// Target for P4-02/P4-03 children's composite (goal, owner) foreign keys.
   @@unique([id, userId])
@@ -778,6 +782,77 @@ model Goal {
   @@index([categoryId, userId])
   @@index([deletedAt])
   @@map("goals")
+}
+
+// ── Goal milestones and progress (backlog P4-02, ADR-0041) ─────────────────────────────────────
+
+/// Kinds of progress entry: history is append-only, so a correction or a void is a new entry
+/// that replaces an earlier one.
+enum GoalProgressEntryKind {
+  record
+  correction
+  void
+
+  @@map("goal_progress_entry_kind")
+}
+
+/// One ordered step towards a goal. Hidden with its goal while the goal is soft-deleted.
+model GoalMilestone {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  goalId       String    @map("goal_id") @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  /// 1..200 characters.
+  title        String
+  /// Up to 1000 characters.
+  description  String?
+  /// Local date the user aims for.
+  targetDate   DateTime? @map("target_date") @db.Date
+  /// Cumulative amount of the goal's unit that reaches it, 0..999,999,999,999.999 (CHECK).
+  targetAmount Decimal?  @map("target_amount") @db.Decimal(15, 3)
+  done         Boolean   @default(false)
+  /// Set exactly while `done` (CHECK).
+  completedAt  DateTime? @map("completed_at") @db.Timestamptz(3)
+  /// 0-based order within the goal.
+  position     Int
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal Goal @relation(fields: [goalId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([goalId, userId])
+  @@map("goal_milestones")
+}
+
+/// Append-only progress history of a goal (a trigger refuses UPDATE, and DELETE unless it cascades
+/// from the goal or the account). `replacesId` points at the earlier entry a correction or void
+/// replaces; each entry is replaced at most once (unique).
+model GoalProgressEntry {
+  id         String                @id @default(uuid(7)) @db.Uuid
+  goalId     String                @map("goal_id") @db.Uuid
+  userId     String                @map("user_id") @db.Uuid
+  kind       GoalProgressEntryKind
+  /// Non-zero, ±999,999,999,999.999; null exactly for a void (CHECK).
+  amount     Decimal?              @db.Decimal(15, 3)
+  /// Local date the progress happened (a void keeps the date of the entry it cancels).
+  entryDate  DateTime              @map("entry_date") @db.Date
+  /// Up to 500 characters.
+  note       String?
+  /// Null exactly for a record (CHECK).
+  replacesId String?               @map("replaces_id") @db.Uuid
+  createdAt  DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal       Goal               @relation(fields: [goalId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
+  replaces   GoalProgressEntry? @relation("GoalProgressReplacement", fields: [replacesId, goalId], references: [id, goalId], onDelete: Cascade, onUpdate: NoAction)
+  replacedBy GoalProgressEntry? @relation("GoalProgressReplacement")
+
+  /// Target of the replacement's composite (entry, goal) foreign key: same goal only.
+  @@unique([id, goalId])
+  /// Each entry is replaced at most once.
+  @@unique([replacesId, goalId])
+  @@index([goalId, userId])
+  @@map("goal_progress_entries")
 }
 
 // ── Tasks (backlog P4-04, ADR-0040) ─────────────────────────────────────────────────────────────

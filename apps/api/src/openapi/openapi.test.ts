@@ -106,6 +106,11 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/goals',
       '/goals/{goalId}',
       '/goals/{goalId}/archive',
+      '/goals/{goalId}/milestones',
+      '/goals/{goalId}/milestones/{milestoneId}',
+      '/goals/{goalId}/milestones/order',
+      '/goals/{goalId}/progress',
+      '/goals/{goalId}/progress-entries',
       '/goals/{goalId}/restore',
       '/goals/{goalId}/undelete',
       '/habit-categories',
@@ -145,6 +150,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
     expect(doc.tags.map((t) => t.name)).toEqual([
       'Account',
       'Auth',
+      'Goal progress',
       'Goals',
       'Habit categories',
       'Habit check-ins',
@@ -199,7 +205,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/habit-categories/{categoryId}', 'delete', 'deleteHabitCategory'],
     ];
     // P4-01: the goals API (ADR-0039).
-    const goalOps: [string, 'get' | 'post' | 'patch' | 'delete', string][] = [
+    const goalOps: [string, 'get' | 'post' | 'patch' | 'put' | 'delete', string][] = [
       ['/goals', 'get', 'listGoals'],
       ['/goals', 'post', 'createGoal'],
       ['/goals/{goalId}', 'get', 'getGoal'],
@@ -208,6 +214,13 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/goals/{goalId}/archive', 'post', 'archiveGoal'],
       ['/goals/{goalId}/restore', 'post', 'restoreGoal'],
       ['/goals/{goalId}/undelete', 'post', 'undeleteGoal'],
+      // P4-02: milestones and progress (ADR-0041).
+      ['/goals/{goalId}/progress', 'get', 'getGoalProgress'],
+      ['/goals/{goalId}/progress-entries', 'post', 'addGoalProgressEntry'],
+      ['/goals/{goalId}/milestones', 'post', 'addGoalMilestone'],
+      ['/goals/{goalId}/milestones/order', 'put', 'reorderGoalMilestones'],
+      ['/goals/{goalId}/milestones/{milestoneId}', 'patch', 'updateGoalMilestone'],
+      ['/goals/{goalId}/milestones/{milestoneId}', 'delete', 'deleteGoalMilestone'],
     ];
     // P4-04: the tasks API (ADR-0040).
     const taskOps: [string, 'get' | 'post' | 'patch' | 'put' | 'delete', string][] = [
@@ -255,9 +268,17 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'DependencyStatus',
       'EmailVerifiedResponse',
       'Goal',
+      'GoalChildNotFoundError',
       'GoalConflictError',
       'GoalList',
+      'GoalMilestone',
       'GoalNotFoundError',
+      'GoalProgress',
+      'GoalProgressConflictError',
+      'GoalProgressEntry',
+      'GoalProgressPoint',
+      'GoalProgressRefusedError',
+      'GoalProgressSummary',
       'Habit',
       'HabitActivityItem',
       'HabitActivityList',

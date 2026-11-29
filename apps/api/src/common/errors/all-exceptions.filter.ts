@@ -40,6 +40,8 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   ORDER_MISMATCH: 'The order does not list exactly the current items; read the list again.',
   HABIT_DATES_CONFLICT: 'Recorded days or schedule versions would fall outside the new dates.',
   GOAL_ARCHIVED: 'This goal is archived; restore it to change it.',
+  GOAL_NOT_MEASURABLE: 'Progress entries need a goal with a target amount.',
+  PROGRESS_ENTRY_REPLACED: 'That progress entry was already corrected or voided.',
   TASK_ARCHIVED: 'This task is archived; restore it to change it.',
   TAG_NAME_TAKEN: 'You already have a tag with this name.',
   PAYLOAD_TOO_LARGE: 'Request body too large.',
