@@ -109,6 +109,15 @@ export function useGoalLifecycle() {
               query: { expectedVersion: goal.version },
             })
             .then(() => undefined),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: goalsQueryKey }),
+    onSuccess: (_result, { goal, action }) => {
+      if (action !== 'delete') return queryClient.invalidateQueries({ queryKey: goalsQueryKey });
+      // The page of a deleted goal is left right away: mark it stale without refetching (a
+      // refetch would answer 404 while the page is still mounted).
+      void queryClient.invalidateQueries({
+        queryKey: ['goals', 'one', goal.id],
+        refetchType: 'none',
+      });
+      return queryClient.invalidateQueries({ queryKey: ['goals', 'list'] });
+    },
   });
 }
