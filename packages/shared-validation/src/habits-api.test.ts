@@ -36,6 +36,7 @@ describe('habitCreateSchema', () => {
       color: null,
       preferredTime: null,
       endsOn: null,
+      goalId: null,
     });
   });
 
