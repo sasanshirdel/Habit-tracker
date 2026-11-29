@@ -126,10 +126,16 @@ ALTER TABLE "tasks" ADD CONSTRAINT "tasks_parent_id_user_id_fkey" FOREIGN KEY ("
 ALTER TABLE "tasks" ADD CONSTRAINT "tasks_category_id_user_id_fkey" FOREIGN KEY ("category_id", "user_id") REFERENCES "habit_categories"("id", "user_id") ON DELETE SET NULL ("category_id") ON UPDATE NO ACTION;
 
 -- AddForeignKey
+ALTER TABLE "task_checklist_items" ADD CONSTRAINT "task_checklist_items_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "task_checklist_items" ADD CONSTRAINT "task_checklist_items_task_id_user_id_fkey" FOREIGN KEY ("task_id", "user_id") REFERENCES "tasks"("id", "user_id") ON DELETE CASCADE ON UPDATE NO ACTION;
 
 -- AddForeignKey
 ALTER TABLE "task_tags" ADD CONSTRAINT "task_tags_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "task_tag_links" ADD CONSTRAINT "task_tag_links_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "task_tag_links" ADD CONSTRAINT "task_tag_links_task_id_user_id_fkey" FOREIGN KEY ("task_id", "user_id") REFERENCES "tasks"("id", "user_id") ON DELETE CASCADE ON UPDATE NO ACTION;

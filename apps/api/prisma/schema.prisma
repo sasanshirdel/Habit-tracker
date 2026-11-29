@@ -181,6 +181,8 @@ model User {
   goals                Goal[]
   tasks                Task[]
   taskTags             TaskTag[]
+  taskChecklistItems   TaskChecklistItem[]
+  taskTagLinks         TaskTagLink[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -863,6 +865,7 @@ model TaskChecklistItem {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   task Task @relation(fields: [taskId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([taskId, userId])
@@ -894,6 +897,7 @@ model TaskTagLink {
   userId    String   @map("user_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  user User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   task Task    @relation(fields: [taskId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
   tag  TaskTag @relation(fields: [tagId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
 

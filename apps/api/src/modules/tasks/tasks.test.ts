@@ -25,7 +25,12 @@ import type { z } from 'zod';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { applyTaskStatus, subtaskCountsByParent, toTask } from './task-mappers.js';
 import { TASK_PURGE_SCHEDULE, TASK_SCHEDULES } from './task-purge.js';
-import { TASK_DELETED_RESTORE_MS, TaskNotFoundError, TaskWriteError } from './task.service.js';
+import {
+  TASK_DELETED_RESTORE_MS,
+  TaskNotFoundError,
+  TaskWriteError,
+  escapeLike,
+} from './task.service.js';
 import { toTasksApiError } from './tasks-api.errors.js';
 import { taskListSchema, taskSchema, taskTagListSchema, taskTagSchema } from './tasks.schemas.js';
 
@@ -134,6 +139,12 @@ describe('tasks (P4-04, ADR-0040)', () => {
     const other = new Error('boom');
     expect(toTasksApiError(other)).toBe(other);
     expect(API_ERROR_CODES).toEqual(expect.arrayContaining(['TASK_ARCHIVED', 'TAG_NAME_TAKEN']));
+  });
+
+  it('search text is matched literally (LIKE wildcards escaped)', () => {
+    expect(escapeLike('50%_off')).toBe('50\\%\\_off');
+    expect(escapeLike('a\\b')).toBe('a\\\\b');
+    expect(escapeLike('plain')).toBe('plain');
   });
 
   it('purge: 30-day window, daily schedule', () => {

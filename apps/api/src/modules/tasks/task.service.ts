@@ -253,7 +253,9 @@ export class TaskService {
           ? {}
           : { tagLinks: { some: { tagId: query.tagId.toLowerCase() } } }),
         ...(Object.keys(due).length === 0 ? {} : { dueDate: due }),
-        ...(query.q === undefined ? {} : { title: { contains: query.q, mode: 'insensitive' } }),
+        ...(query.q === undefined
+          ? {}
+          : { title: { contains: escapeLike(query.q), mode: 'insensitive' } }),
       },
       include: TASK_INCLUDE,
       orderBy:
@@ -749,6 +751,11 @@ export class TaskService {
       return readTask(tx, userId, row.id);
     });
   }
+}
+
+/** Prisma passes `contains` into `ILIKE` unescaped: make `%`, `_` and `\\` literal. */
+export function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
 function tagNameTaken(): TaskWriteError {
