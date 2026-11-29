@@ -97,6 +97,10 @@ const SAMPLE_VALUES = {
   priority: 'High',
   status: 'In progress',
   due: 'Sat, Mar 21, 2026',
+  // Goal milestones and progress (P4-02).
+  amount: '12.5 km',
+  current: '50 km',
+  percent: '25%',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

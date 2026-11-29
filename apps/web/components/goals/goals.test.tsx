@@ -103,6 +103,27 @@ beforeEach(() => {
       };
     if (path === '/goals') return list;
     if (path === `/goals/${GOAL_ID}`) return one;
+    if (path === `/goals/${GOAL_ID}/progress`) {
+      return {
+        goalId: GOAL_ID,
+        goalVersion: one.version,
+        summary: {
+          measure: 'amount',
+          current: 0,
+          target: one.targetValue,
+          unit: one.targetUnit,
+          fraction: 0,
+          percent: 0,
+          reached: false,
+          milestonesDone: 0,
+          milestonesTotal: 0,
+          countingEntries: 0,
+        },
+        milestones: [],
+        entries: [],
+        series: [],
+      };
+    }
     throw new Error(`unexpected GET ${path}`);
   });
 });
