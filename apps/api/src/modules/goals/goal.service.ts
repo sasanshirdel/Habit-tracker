@@ -41,7 +41,17 @@ export type GoalWriteErrorCode =
   /** The goal is archived: restore it first. */
   | 'GOAL_ARCHIVED'
   /** Input only the stored goal can reject (field-level, `details.issues`). */
-  | 'INVALID_INPUT';
+  | 'INVALID_INPUT'
+  /** A cap was reached (`details.reason`: `milestone_limit` or `progress_limit`; P4-02). */
+  | 'CONFLICT'
+  /** A milestone order that does not list exactly the current milestones (P4-02). */
+  | 'ORDER_MISMATCH'
+  /** A progress date after the user's today (profile time zone; P4-02). */
+  | 'DATE_IN_FUTURE'
+  /** Progress entries need a goal with a target amount (P4-02). */
+  | 'GOAL_NOT_MEASURABLE'
+  /** The entry to correct or void was already replaced, or is a void (P4-02). */
+  | 'PROGRESS_ENTRY_REPLACED';
 
 export class GoalWriteError extends Error {
   override readonly name = 'GoalWriteError';
@@ -55,12 +65,12 @@ export class GoalWriteError extends Error {
   }
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FOREIGN_KEY_VIOLATION = 'P2003';
 const DAY_MS = 86_400_000;
 export const GOAL_DELETED_RESTORE_MS = GOAL_DELETED_RESTORE_DAYS * DAY_MS;
 
-function versionConflict(currentVersion: number): GoalWriteError {
+export function versionConflict(currentVersion: number): GoalWriteError {
   return new GoalWriteError('VERSION_CONFLICT', 'The goal changed since it was read', {
     currentVersion,
   });
@@ -73,7 +83,7 @@ function isForeignKeyViolation(error: unknown): boolean {
 }
 
 /** The user's today in their profile time zone (UTC without preferences). */
-async function todayOf(tx: DatabaseTransaction, userId: string, now: Date): Promise<string> {
+export async function todayOf(tx: DatabaseTransaction, userId: string, now: Date): Promise<string> {
   const prefs = await tx.userPreference.findUnique({
     where: { userId },
     select: { timezone: true },
@@ -92,7 +102,7 @@ async function assertCategory(
 }
 
 /** Locks one of the user's goals (`FOR UPDATE`) and returns it, or `null`. */
-async function lockGoalRow(
+export async function lockGoalRow(
   tx: DatabaseTransaction,
   userId: string,
   goalId: string,

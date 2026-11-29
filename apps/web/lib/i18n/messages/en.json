@@ -317,6 +317,8 @@
     "ORDER_MISMATCH": "Your list changed in the meantime. Reload and try again.",
     "HABIT_DATES_CONFLICT": "Some recorded days would fall outside these dates. Choose other dates or clear those days first.",
     "GOAL_ARCHIVED": "This goal is archived. Restore it to change it.",
+    "GOAL_NOT_MEASURABLE": "Give this goal a target amount before recording progress.",
+    "PROGRESS_ENTRY_REPLACED": "That entry was already corrected or voided. Reload the history and try the latest entry.",
     "TASK_ARCHIVED": "This task is archived. Restore it to change it.",
     "TAG_NAME_TAKEN": "You already have a tag with this name.",
     "PAYLOAD_TOO_LARGE": "That's too large to upload.",
@@ -1238,11 +1240,116 @@
       "noDescription": "No description.",
       "noCriteria": "No success criteria yet. Edit the goal to describe how you will know it is reached.",
       "none": "—",
-      "comingSoon": "Milestones, progress history and links to habits and tasks are coming soon.",
+      "comingSoon": "Links to habits and tasks are coming soon.",
       "notFound": {
         "title": "Goal not found",
         "description": "It may have been deleted, or the link is wrong.",
         "back": "Back to goals"
+      }
+    },
+    "progress": {
+      "title": "Progress",
+      "loading": "Loading progress…",
+      "summaryLabel": "Progress towards the goal",
+      "amountSummary": "{current} of {target}",
+      "percent": "{percent} reached",
+      "reached": "Target reached",
+      "milestoneSummary": "{done} of {total} milestones done",
+      "noneYet": "Add milestones or give the goal a target amount to track progress.",
+      "byMilestones": "This goal has no target amount, so its progress is the share of milestones done.",
+      "form": {
+        "title": "Record progress",
+        "amount": "Amount",
+        "amountHint": "How much you did, in {unit}. Use a minus sign for a setback.",
+        "amountHintNoUnit": "How much you did. Use a minus sign for a setback.",
+        "date": "Date",
+        "note": "Note",
+        "noteHint": "Optional, up to 500 characters.",
+        "submit": "Record",
+        "saving": "Saving…",
+        "saved": "Progress recorded",
+        "errors": {
+          "amount": "Enter a non-zero number with up to three decimals.",
+          "date": "Choose a date that is not after today.",
+          "note": "Keep the note under 500 characters."
+        }
+      },
+      "chart": {
+        "title": "Progress over time",
+        "hint": "Cumulative amount by date, with the target as a dashed line.",
+        "empty": "No progress recorded yet.",
+        "showTable": "Show as a table",
+        "tableCaption": "Cumulative progress by date",
+        "date": "Date",
+        "total": "Total",
+        "target": "Target"
+      },
+      "history": {
+        "title": "History",
+        "hint": "Entries are never changed: a correction or a void is added as a new entry.",
+        "empty": "No entries yet.",
+        "listLabel": "Progress history",
+        "kinds": {
+          "record": "Recorded",
+          "correction": "Correction",
+          "void": "Voided an entry"
+        },
+        "replaced": "Replaced by a later entry",
+        "correct": "Correct",
+        "void": "Void",
+        "correctTitle": "Correct this entry",
+        "correctDescription": "The entry stays in the history; the correction replaces its amount.",
+        "voidTitle": "Void this entry?",
+        "voidDescription": "Its amount stops counting. The entry and the void both stay in the history.",
+        "confirmVoid": "Void entry",
+        "saveCorrection": "Save correction",
+        "cancel": "Cancel",
+        "corrected": "Entry corrected",
+        "voided": "Entry voided",
+        "entryLabel": "{amount} on {due}"
+      }
+    },
+    "milestones": {
+      "title": "Milestones",
+      "empty": "No milestones yet. Break the goal into steps you can tick off.",
+      "listLabel": "Milestones",
+      "add": "Add milestone",
+      "limit": "A goal can have up to {max} milestones.",
+      "done": "Mark “{title}” done",
+      "moveUp": "Move “{title}” up",
+      "moveDown": "Move “{title}” down",
+      "edit": "Edit “{title}”",
+      "delete": "Delete “{title}”",
+      "due": "By {due}",
+      "targetAmount": "At {amount}",
+      "amountReached": "Amount reached",
+      "completed": "Done {due}",
+      "deleteTitle": "Delete this milestone?",
+      "deleteDescription": "“{title}” is removed for good. Your progress history is not affected.",
+      "confirmDelete": "Delete milestone",
+      "cancel": "Cancel",
+      "deleted": "Milestone deleted",
+      "saved": "Milestone saved",
+      "form": {
+        "createTitle": "New milestone",
+        "editTitle": "Edit milestone",
+        "description": "A step on the way to your goal.",
+        "title": "Title",
+        "details": "Description",
+        "detailsHint": "Optional, up to 1,000 characters.",
+        "targetDate": "Target date",
+        "targetDateHint": "Optional.",
+        "targetAmount": "Target amount",
+        "targetAmountHint": "Optional: the total ({unit}) that reaches this milestone.",
+        "save": "Save",
+        "create": "Add milestone",
+        "saving": "Saving…",
+        "errors": {
+          "title": "Enter a title (up to 200 characters).",
+          "details": "Keep the description under 1,000 characters.",
+          "targetDate": "Choose a date between 2000 and 2099.",
+          "targetAmount": "Enter a number of 0 or more with up to three decimals."
+        }
       }
     }
   }

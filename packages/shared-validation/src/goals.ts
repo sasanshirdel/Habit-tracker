@@ -213,3 +213,120 @@ export const goalExpectedVersionQuerySchema = z.strictObject({
   expectedVersion: z.coerce.number().int().min(1).optional(),
 });
 export type GoalExpectedVersionQuery = z.output<typeof goalExpectedVersionQuerySchema>;
+
+// ── Milestones and progress (backlog P4-02, ADR-0041) ───────────────────────────────────────────
+
+export const GOAL_PROGRESS_ENTRY_KIND_VALUES = ['record', 'correction', 'void'] as const;
+
+export const GOAL_PROGRESS_LIMITS = {
+  milestoneMax: 50,
+  progressEntryMax: 1000,
+  milestoneTitleMaxLength: 200,
+  milestoneDescriptionMaxLength: 1000,
+  noteMaxLength: 500,
+  /** Largest progress amount either way (`numeric(15,3)`). */
+  amountMax: GOAL_LIMITS.targetValueMax,
+} as const;
+
+/** Milestone title, 1..200 characters after normalisation. */
+export const goalMilestoneTitleSchema = singleLineText(
+  GOAL_PROGRESS_LIMITS.milestoneTitleMaxLength,
+);
+/** Milestone description, up to 1000 characters; blank → `null`. */
+export const goalMilestoneDescriptionSchema = multiLineText(
+  GOAL_PROGRESS_LIMITS.milestoneDescriptionMaxLength,
+  true,
+)
+  .nullable()
+  .transform((v) => v ?? null);
+/** Note of a progress entry, up to 500 characters; blank → `null`. */
+export const goalProgressNoteSchema = multiLineText(GOAL_PROGRESS_LIMITS.noteMaxLength, true)
+  .nullable()
+  .transform((v) => v ?? null);
+/**
+ * A progress amount: non-zero, at most 999,999,999,999 either way, at most three decimals.
+ * Negative amounts record a setback.
+ */
+export const goalProgressAmountSchema = z
+  .number()
+  .min(-GOAL_PROGRESS_LIMITS.amountMax)
+  .max(GOAL_PROGRESS_LIMITS.amountMax)
+  .refine((v) => v !== 0, { message: 'Must not be zero' })
+  .refine((v) => Math.abs(Math.round(v * 1000) - v * 1000) < 1e-6, {
+    message: 'Must have at most 3 decimal places',
+  });
+
+/** A new milestone, appended at the end of the goal's order. */
+export const goalMilestoneCreateSchema = z.strictObject({
+  title: goalMilestoneTitleSchema,
+  description: goalMilestoneDescriptionSchema.default(null),
+  targetDate: goalDateSchema.nullable().default(null),
+  targetAmount: goalTargetValueSchema.nullable().default(null),
+  expectedVersion: expectedVersionSchema.optional(),
+});
+export type GoalMilestoneCreateInput = z.input<typeof goalMilestoneCreateSchema>;
+export type GoalMilestoneCreateRequest = z.output<typeof goalMilestoneCreateSchema>;
+
+/** An edit of a milestone (non-empty subset; `null` clears an optional field), ticking included. */
+export const goalMilestoneUpdateSchema = z
+  .strictObject({
+    title: goalMilestoneTitleSchema.optional(),
+    description: goalMilestoneDescriptionSchema.optional(),
+    targetDate: goalDateSchema.nullable().optional(),
+    targetAmount: goalTargetValueSchema.nullable().optional(),
+    done: z.boolean().optional(),
+    expectedVersion: expectedVersionSchema.optional(),
+  })
+  .refine(
+    (value) =>
+      Object.entries(value).some(([key, v]) => v !== undefined && key !== 'expectedVersion'),
+    { message: 'Change at least one field' },
+  );
+export type GoalMilestoneUpdateInput = z.input<typeof goalMilestoneUpdateSchema>;
+export type GoalMilestoneUpdateRequest = z.output<typeof goalMilestoneUpdateSchema>;
+
+/** The goal's milestones in their new order: every current milestone exactly once. */
+export const goalMilestoneOrderSchema = z.strictObject({
+  milestoneIds: z
+    .array(z.uuid())
+    .max(GOAL_PROGRESS_LIMITS.milestoneMax)
+    .refine((ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length, {
+      message: 'Each milestone exactly once',
+    }),
+  expectedVersion: expectedVersionSchema.optional(),
+});
+export type GoalMilestoneOrderRequest = z.output<typeof goalMilestoneOrderSchema>;
+
+/**
+ * A new progress entry (append-only history):
+ * - `record`: `amount` on `date` (default: the user's today; never after it);
+ * - `correction`: replaces the entry `replacesId` with a new `amount` (and `date`, default the
+ *   replaced entry's date);
+ * - `void`: cancels the entry `replacesId` (no amount, keeps its date).
+ * Only an entry that still stands can be replaced.
+ */
+export const goalProgressEntryCreateSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('record'),
+    amount: goalProgressAmountSchema,
+    date: goalDateSchema.optional(),
+    note: goalProgressNoteSchema.default(null),
+    expectedVersion: expectedVersionSchema.optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('correction'),
+    replacesId: z.uuid(),
+    amount: goalProgressAmountSchema,
+    date: goalDateSchema.optional(),
+    note: goalProgressNoteSchema.default(null),
+    expectedVersion: expectedVersionSchema.optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('void'),
+    replacesId: z.uuid(),
+    note: goalProgressNoteSchema.default(null),
+    expectedVersion: expectedVersionSchema.optional(),
+  }),
+]);
+export type GoalProgressEntryCreateInput = z.input<typeof goalProgressEntryCreateSchema>;
+export type GoalProgressEntryCreateRequest = z.output<typeof goalProgressEntryCreateSchema>;

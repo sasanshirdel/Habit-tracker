@@ -35,6 +35,7 @@ import { QueryError } from '@/components/status/query-error';
 import { usePreferences } from '@/lib/account/preferences';
 import { useErrorMessage } from '@/lib/api/error-messages';
 import { daysUntil } from '@/lib/goals/goal-form';
+import { useGoalProgress } from '@/lib/goals/progress-queries';
 import { isNotFound, useGoal, useGoalLifecycle, useUpdateGoal } from '@/lib/goals/queries';
 import { longDate } from '@/lib/habits/format';
 import { useHabitCategories } from '@/lib/habits/queries';
@@ -42,12 +43,21 @@ import type { Locale } from '@/lib/i18n/config';
 import { Link, useRouter } from '@/lib/i18n/navigation';
 import { GoalPriorityBadge, GoalPrivateBadge, GoalStatusBadge } from './goal-badges';
 import { GoalDialog, type GoalDialogState } from './goal-dialog';
+import { GoalMilestones, type GoalDisplay } from './goal-milestones';
+import {
+  GoalProgressChart,
+  GoalProgressForm,
+  GoalProgressHistory,
+  GoalProgressSummary,
+} from './goal-progress';
 
 /**
  * The goal page (backlog P4-01, ADR-0039): title, type, priority, status (changed in place),
  * description, success criteria and measurable target, timeline in the user's calendar, category
- * and privacy; edit, archive / restore and delete (with confirmation). Archived goals are
- * read-only. Rendered below `AuthGate`; another user's or a deleted goal answers 404 → not found.
+ * and privacy; edit, archive / restore and delete (with confirmation). Since P4-02 (ADR-0041) it
+ * also shows progress (summary, chart with a table, a record form), milestones and the
+ * append-only history. Archived goals are read-only. Rendered below `AuthGate`; another user's or
+ * a deleted goal answers 404 → not found.
  */
 export function GoalDetailView({ goalId }: { goalId: string }) {
   const t = useTranslations('goals');
@@ -124,6 +134,15 @@ function DetailBody({
   const numberOf = (value: number) =>
     new Intl.NumberFormat(getIntlLocale(locale), { maximumFractionDigits: 3 }).format(value);
   const left = goal.targetDate === null ? null : daysUntil(today, goal.targetDate);
+  const display: GoalDisplay = {
+    locale,
+    calendar,
+    today,
+    unit: goal.targetUnit,
+    measurable: goal.targetValue !== null,
+    readOnly: archived,
+    amountOf: (value) => `${numberOf(value)}${goal.targetUnit ? ` ${goal.targetUnit}` : ''}`,
+  };
   const open = goal.status !== 'completed' && goal.status !== 'abandoned';
 
   const changeStatus = async (status: GoalStatus) => {
@@ -325,6 +344,8 @@ function DetailBody({
         </Section>
       </div>
 
+      <ProgressPanel goal={goal} display={display} />
+
       <GoalDialog
         state={dialog}
         onClose={() => setDialog(null)}
@@ -336,9 +357,65 @@ function DetailBody({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+/** Progress, milestones and history of the goal (P4-02, ADR-0041), from one API answer. */
+function ProgressPanel({ goal, display }: { goal: Goal; display: GoalDisplay }) {
+  const t = useTranslations('goals');
+  const progress = useGoalProgress(goal.id);
+  if (progress.isError) {
+    return <QueryError error={progress.error} onRetry={() => void progress.refetch()} />;
+  }
+  if (progress.isPending) {
+    return (
+      <div aria-busy="true">
+        <span className="sr-only">{t('progress.loading')}</span>
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
+  const view = progress.data;
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+    <div className="flex flex-col gap-6" data-goal-progress="">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Section title={t('progress.title')} data-section="progress">
+          <GoalProgressSummary progress={view} display={display} />
+          {view.summary.measure === 'amount' ? (
+            <GoalProgressChart
+              series={view.series}
+              target={view.summary.target}
+              display={display}
+            />
+          ) : null}
+          {display.measurable && !display.readOnly ? (
+            <GoalProgressForm goalId={goal.id} progress={view} display={display} />
+          ) : null}
+        </Section>
+        <Section title={t('milestones.title')} data-section="milestones">
+          <GoalMilestones goalId={goal.id} progress={view} display={display} />
+        </Section>
+      </div>
+      {display.measurable || view.entries.length > 0 ? (
+        <Section title={t('progress.history.title')} data-section="history">
+          <GoalProgressHistory goalId={goal.id} progress={view} display={display} />
+        </Section>
+      ) : null}
+    </div>
+  );
+}
+
+function Section({
+  title,
+  children,
+  ...rest
+}: {
+  title: string;
+  children: ReactNode;
+  'data-section'?: string;
+}) {
+  return (
+    <section
+      className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4"
+      {...rest}
+    >
       <h2 className="text-base font-semibold text-text-primary">{title}</h2>
       {children}
     </section>

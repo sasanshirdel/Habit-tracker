@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { ApiException } from '../../common/errors/api-exception.js';
+import { GoalChildNotFoundError } from './goal-progress.service.js';
 import { GoalCategoryNotFoundError, GoalNotFoundError, GoalWriteError } from './goal.service.js';
 
 /**
@@ -10,6 +11,13 @@ export function toGoalsApiError(error: unknown): unknown {
   if (error instanceof GoalNotFoundError) {
     return new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Goal not found.');
   }
+  if (error instanceof GoalChildNotFoundError) {
+    return new ApiException(
+      HttpStatus.NOT_FOUND,
+      'NOT_FOUND',
+      error.what === 'milestone' ? 'Milestone not found.' : 'Progress entry not found.',
+    );
+  }
   if (error instanceof GoalCategoryNotFoundError) {
     return new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Category not found.');
   }
@@ -19,6 +27,14 @@ export function toGoalsApiError(error: unknown): unknown {
         HttpStatus.BAD_REQUEST,
         'VALIDATION_FAILED',
         'Request validation failed.',
+        error.details,
+      );
+    }
+    if (error.code === 'DATE_IN_FUTURE') {
+      return new ApiException(
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        error.code,
+        error.message,
         error.details,
       );
     }
