@@ -78,6 +78,7 @@ export {
   HABIT_LIST_STATUSES,
   HABIT_TYPE_VALUES,
   HABIT_WEEK_MAX_HABITS,
+  HABIT_ACTIVITY_KINDS,
   HABIT_WEEK_RECENT_DAYS,
 } from './habits.js';
 export type {
@@ -125,4 +126,6 @@ export type {
   HabitWeekRow,
   HabitWeekStart,
   HabitWeekSummary,
+  HabitActivityItem,
+  HabitActivityKind,
 } from './habits.js';
