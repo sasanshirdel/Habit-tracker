@@ -104,6 +104,7 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
       'habits.deleted-purge-daily',
       'identity.account-purge-daily',
       'identity.retention-cleanup-daily',
+      'tasks.deleted-purge-daily',
     ]);
     // P3-06 (ADR-0032): the daily purge of habits deleted more than 30 days ago.
     const habitPurge = await system().getJobScheduler('habits.deleted-purge-daily');

@@ -40,6 +40,8 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   ORDER_MISMATCH: 'The order does not list exactly the current items; read the list again.',
   HABIT_DATES_CONFLICT: 'Recorded days or schedule versions would fall outside the new dates.',
   GOAL_ARCHIVED: 'This goal is archived; restore it to change it.',
+  TASK_ARCHIVED: 'This task is archived; restore it to change it.',
+  TAG_NAME_TAKEN: 'You already have a tag with this name.',
   PAYLOAD_TOO_LARGE: 'Request body too large.',
   UNSUPPORTED_MEDIA_TYPE: 'Unsupported media type or encoding.',
   RATE_LIMITED: 'Too many requests.',

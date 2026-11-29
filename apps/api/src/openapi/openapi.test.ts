@@ -129,6 +129,16 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/habits/week',
       '/health',
       '/health/ready',
+      '/task-tags',
+      '/task-tags/{tagId}',
+      '/tasks',
+      '/tasks/{taskId}',
+      '/tasks/{taskId}/archive',
+      '/tasks/{taskId}/checklist',
+      '/tasks/{taskId}/checklist/{itemId}',
+      '/tasks/{taskId}/checklist/order',
+      '/tasks/{taskId}/restore',
+      '/tasks/{taskId}/undelete',
     ]);
     expect(op(doc, '/health', 'get').operationId).toBe('getLiveness');
     expect(op(doc, '/health/ready', 'get').operationId).toBe('getReadiness');
@@ -145,6 +155,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'Health',
       'Privacy',
       'Profile',
+      'Task tags',
+      'Tasks',
     ]);
     // P2-07: profile and preferences are read with GET and changed with PATCH.
     expect(op(doc, '/account/profile', 'patch').operationId).toBe('updateProfile');
@@ -197,7 +209,25 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/goals/{goalId}/restore', 'post', 'restoreGoal'],
       ['/goals/{goalId}/undelete', 'post', 'undeleteGoal'],
     ];
-    for (const [path, method, operationId] of [...habitOps, ...goalOps]) {
+    // P4-04: the tasks API (ADR-0040).
+    const taskOps: [string, 'get' | 'post' | 'patch' | 'put' | 'delete', string][] = [
+      ['/tasks', 'get', 'listTasks'],
+      ['/tasks', 'post', 'createTask'],
+      ['/tasks/{taskId}', 'get', 'getTask'],
+      ['/tasks/{taskId}', 'patch', 'updateTask'],
+      ['/tasks/{taskId}', 'delete', 'deleteTask'],
+      ['/tasks/{taskId}/archive', 'post', 'archiveTask'],
+      ['/tasks/{taskId}/restore', 'post', 'restoreTask'],
+      ['/tasks/{taskId}/undelete', 'post', 'undeleteTask'],
+      ['/tasks/{taskId}/checklist', 'post', 'addTaskChecklistItem'],
+      ['/tasks/{taskId}/checklist/order', 'put', 'reorderTaskChecklist'],
+      ['/tasks/{taskId}/checklist/{itemId}', 'patch', 'updateTaskChecklistItem'],
+      ['/tasks/{taskId}/checklist/{itemId}', 'delete', 'deleteTaskChecklistItem'],
+      ['/task-tags', 'get', 'listTaskTags'],
+      ['/task-tags/{tagId}', 'patch', 'renameTaskTag'],
+      ['/task-tags/{tagId}', 'delete', 'deleteTaskTag'],
+    ];
+    for (const [path, method, operationId] of [...habitOps, ...goalOps, ...taskOps]) {
       expect(op(doc, path, method).operationId).toBe(operationId);
     }
   });
@@ -291,6 +321,12 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'SecurityEvent',
       'SecurityEventList',
       'SessionResponse',
+      'Task',
+      'TaskConflictError',
+      'TaskList',
+      'TaskNotFoundError',
+      'TaskTag',
+      'TaskTagList',
       'UnauthenticatedError',
       'UserDataExport',
       'UserPreferences',

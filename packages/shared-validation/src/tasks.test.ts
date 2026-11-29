@@ -46,9 +46,10 @@ describe('task schemas (P4-04, ADR-0040)', () => {
 
   it('validates text, dates, durations and unknown fields', () => {
     const bad = (body: Record<string, unknown>) =>
-      expect(taskCreateSchema.safeParse({ title: 'T', ...body }).success, JSON.stringify(body)).toBe(
-        false,
-      );
+      expect(
+        taskCreateSchema.safeParse({ title: 'T', ...body }).success,
+        JSON.stringify(body),
+      ).toBe(false);
     bad({ title: '' });
     bad({ title: 'x'.repeat(201) });
     bad({ title: 'a\u202Eb' });
@@ -111,7 +112,10 @@ describe('task schemas (P4-04, ADR-0040)', () => {
     expect(taskUpdateSchema.safeParse({}).success).toBe(false);
     expect(taskUpdateSchema.safeParse({ expectedVersion: 3 }).success).toBe(false);
     expect(taskUpdateSchema.safeParse({ parentId: ID }).success).toBe(false);
-    expect(taskUpdateSchema.parse({ dueDate: null, tags: [] })).toEqual({ dueDate: null, tags: [] });
+    expect(taskUpdateSchema.parse({ dueDate: null, tags: [] })).toEqual({
+      dueDate: null,
+      tags: [],
+    });
     expect(
       taskUpdateSchema.safeParse({ startDate: '2026-12-10', dueDate: '2026-12-01' }).success,
     ).toBe(false);
@@ -124,11 +128,16 @@ describe('task schemas (P4-04, ADR-0040)', () => {
   it('list query: defaults, filters and bounds', () => {
     expect(taskListQuerySchema.parse({})).toEqual({ state: 'active', sort: 'priority' });
     expect(
-      taskListQuerySchema.parse({ parentId: 'none', categoryId: ID, q: ' report ', sort: 'due_date' }),
+      taskListQuerySchema.parse({
+        parentId: 'none',
+        categoryId: ID,
+        q: ' report ',
+        sort: 'due_date',
+      }),
     ).toMatchObject({ parentId: 'none', categoryId: ID, q: 'report', sort: 'due_date' });
-    expect(taskListQuerySchema.safeParse({ dueFrom: '2026-12-10', dueTo: '2026-12-01' }).success).toBe(
-      false,
-    );
+    expect(
+      taskListQuerySchema.safeParse({ dueFrom: '2026-12-10', dueTo: '2026-12-01' }).success,
+    ).toBe(false);
     expect(taskListQuerySchema.safeParse({ limit: '5' }).success).toBe(false);
     expect(taskListQuerySchema.safeParse({ q: 'x'.repeat(101) }).success).toBe(false);
     expect(taskExpectedVersionQuerySchema.parse({ expectedVersion: '4' })).toEqual({
