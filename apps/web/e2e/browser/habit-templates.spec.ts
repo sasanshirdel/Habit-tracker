@@ -34,20 +34,24 @@ async function expectNoPageOverflow(page: Page): Promise<void> {
   expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0);
 }
 
-/** Visible buttons, text inputs and option labels inside `scope` are at least 44×44 CSS px. */
+/**
+ * Visible buttons, text inputs and option labels inside `scope` are at least 44×44 CSS px. Polled:
+ * the library dialog zooms in (scale < 1 while animating) unless reduced motion is on.
+ */
 async function expectTouchTargets(page: Page, scope: string): Promise<void> {
-  const small = await page.evaluate((selector) => {
-    const root = document.querySelector(selector);
-    if (!root) return ['missing scope'];
-    return [
-      ...root.querySelectorAll<HTMLElement>('button, input[type="search"], label:has(> input)'),
-    ]
-      .filter((el) => el.offsetParent !== null && !el.closest('.sr-only'))
-      .map((el) => ({ el, r: el.getBoundingClientRect() }))
-      .filter(({ r }) => r.width < 44 - 0.5 || r.height < 44 - 0.5)
-      .map(({ el, r }) => `${el.tagName} "${el.textContent?.trim()}" ${r.width}×${r.height}`);
-  }, scope);
-  expect(small, 'controls under 44 px').toEqual([]);
+  const smallControls = () =>
+    page.evaluate((selector) => {
+      const root = document.querySelector(selector);
+      if (!root) return ['missing scope'];
+      return [
+        ...root.querySelectorAll<HTMLElement>('button, input[type="search"], label:has(> input)'),
+      ]
+        .filter((el) => el.offsetParent !== null && !el.closest('.sr-only'))
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width < 44 - 0.5 || r.height < 44 - 0.5)
+        .map(({ el, r }) => `${el.tagName} "${el.textContent?.trim()}" ${r.width}×${r.height}`);
+    }, scope);
+  await expect.poll(smallControls, { message: 'controls under 44 px' }).toEqual([]);
 }
 
 const FOCUS = { en: ['Fitness', 'Learning'], fa: ['تناسب اندام', 'یادگیری'] } as const;
