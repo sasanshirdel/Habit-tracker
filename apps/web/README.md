@@ -56,6 +56,13 @@ Next.js 16 App Router frontend, bilingual from the first page:
   habit colours are the `habit-*` tokens of `@habit/ui` (literal class map), icons
   `lib/habits/icons.ts`. Tests: `components/habits/habits.test.tsx`, `lib/habits/habits-lib.test.ts`,
   Playwright `e2e/browser/habits.spec.ts` (journeys in en and fa, 40-habit timing, tablet).
+- **Goals** (P4-01, ADR-0039): `/{locale}/goals` renders `components/goals/goals-view.tsx`
+  (filters: active / archived / recently deleted, status, type, category; sort by priority, target
+  date or newest; undelete) and `/{locale}/goals/{goalId}` renders `goal-detail-view.tsx` (status
+  select, edit, archive / restore, delete with confirmation; archived goals read-only). Create/edit
+  is `goal-dialog.tsx` on react-hook-form with `lib/goals/goal-form.ts` (shared `goalCreateSchema`,
+  API field errors on their fields). Data: `lib/goals/queries.ts`. Categories are the habit
+  categories. Dates use the account's calendar (Solar Hijri + Persian digits for fa).
 
 - **Habits on phones** (P3-08, ADR-0036): below `md` (768 px) `HabitsView` renders
   `habits-mobile.tsx` instead of the matrix (`use-wide-layout.ts`: `matchMedia` through
