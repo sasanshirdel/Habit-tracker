@@ -70,6 +70,9 @@ the list (`max(position) + 1` over not-deleted habits, computed under the list l
 
 **`goalId`:** there is no goal column yet (goals are Phase 4). Bodies accept `goalId` only as
 `null` (forward-compatible clients), responses do not carry it; Phase 4 adds the column and field.
+_Addendum (P4-03, ADR-0042):_ `habits.goal_id` exists now; `goalId` takes one of the user's goals
+that is not archived (409 `GOAL_ARCHIVED`) or deleted (404), or `null` to unlink, on create and
+edit; reads carry `habit.goalId` and `goal`; `GET /habits?goalId=` filters.
 
 **Colours** are names of a closed palette (`HABIT_COLOR_TOKENS`: slate, red, orange, amber,
 yellow, lime, green, teal, cyan, sky, blue, indigo, violet, purple, pink, rose — interim, owner

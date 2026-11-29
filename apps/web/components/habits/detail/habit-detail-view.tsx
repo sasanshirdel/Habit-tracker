@@ -675,8 +675,8 @@ function RelatedGoal({ goal }: { goal: HabitDetail['goal'] }) {
   }
   return (
     <div className="flex flex-col gap-2 text-sm" data-related-goal={goal.id}>
-      <div className="flex items-start gap-3">
-        <TargetIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-text-secondary" />
+      <div className="flex items-center gap-3">
+        <TargetIcon aria-hidden="true" className="size-4 shrink-0 text-text-secondary" />
         <div className="flex min-w-0 flex-col gap-1">
           {goal.state === 'deleted' ? (
             <span className="font-medium break-words text-text-primary" dir="auto">

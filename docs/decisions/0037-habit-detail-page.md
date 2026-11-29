@@ -149,3 +149,5 @@ relationships).
 4. Stats window choices 30 / 90 / 365 days (no calendar-year option yet).
 5. Note dates use the browser's native (Gregorian) date picker, as the matrix's start date (ADR-0035).
 6. No aggregated detail endpoint for now.
+
+_Addendum (P4-03, ADR-0042):_ the related-goal placeholder is replaced by the linked goal (`HabitDetail.goal`): a link to the goal page, with a note when the goal is archived or deleted; the goal is chosen in the habit dialog.
