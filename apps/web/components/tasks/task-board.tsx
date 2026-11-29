@@ -60,14 +60,16 @@ export function TaskBoard({
   const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState<TaskStatus>('todo');
   const start = useRef<{ x: number; y: number; task: Task } | null>(null);
-  const refocus = useRef<string | null>(null);
+  const refocus = useRef<{ taskId: string; status: TaskStatus } | null>(null);
   const status = (s: TaskStatus) => t(`statuses.${s}`);
 
-  // After a drop the card re-renders in its new column: give its handle focus back.
+  // After a drop the card re-renders in its new column (once the optimistic update lands): give
+  // its handle focus back there.
   useEffect(() => {
-    if (refocus.current === null) return;
+    const target = refocus.current;
+    if (target === null) return;
     const handle = document.querySelector<HTMLElement>(
-      `[data-board-handle="${CSS.escape(refocus.current)}"]`,
+      `[data-board-column="${target.status}"] [data-board-handle="${CSS.escape(target.taskId)}"]`,
     );
     if (handle) {
       handle.focus();
@@ -81,7 +83,7 @@ export function TaskBoard({
       setAnnouncement(t('board.cancelled', { title: task.title, status: status(task.status) }));
       return;
     }
-    refocus.current = task.id;
+    refocus.current = { taskId: task.id, status: target };
     setAnnouncement(t('board.dropped', { title: task.title, status: status(target) }));
     onMove(task, target);
   };
