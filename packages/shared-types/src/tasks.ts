@@ -1,8 +1,10 @@
 /**
  * Tasks (backlog P4-04, ADR-0040): the contracts of the tasks API — tasks, one level of subtasks,
  * ordered checklists, tags, priority, start/due dates, estimated and actual duration (whole
- * minutes) and notes. Goal/habit links are P4-03, recurrence P4-05, views P4-06.
+ * minutes) and notes; links to goals are P4-03 (ADR-0042), recurrence P4-05, views P4-06.
  */
+
+import type { GoalRef } from './goals.js';
 
 /**
  * Where a task stands (PRD §3.3). Any status may follow any other (the user decides);
@@ -57,6 +59,10 @@ export interface Task {
   parentId: string | null;
   /** One of the user's categories (shared with habits and goals); `null` = uncategorised. */
   categoryId: string | null;
+  /** The goal this top-level task contributes to (P4-03); always `null` for a subtask. */
+  goalId: string | null;
+  /** The linked goal: title and state, also while it is archived or deleted. */
+  goal: GoalRef | null;
   title: string;
   /** Free-form notes; `null` = none. */
   notes: string | null;

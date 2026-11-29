@@ -39,7 +39,9 @@ export class TasksDataExportContributor implements UserDataContributor, OnModule
       // Subtask counts are derivable from `parentId`; the export carries the rows as stored.
       tasks: tasks.map((row) =>
         Object.fromEntries(
-          Object.entries(toTask(row, NO_SUBTASKS)).filter(([key]) => key !== 'subtasks'),
+          Object.entries(toTask(row, NO_SUBTASKS)).filter(
+            ([key]) => key !== 'subtasks' && key !== 'goal',
+          ),
         ),
       ),
       tags: tags.map((t) => ({ id: t.id, name: t.name, createdAt: t.createdAt.toISOString() })),

@@ -131,6 +131,8 @@ export type {
 } from './habits.js';
 export {
   GOAL_DELETED_RESTORE_DAYS,
+  GOAL_LINK_STATES,
+  GOAL_LINKS_MAX,
   GOAL_LIST_MAX,
   GOAL_LIST_STATES,
   GOAL_MILESTONE_MAX,
@@ -145,6 +147,10 @@ export {
 } from './goals.js';
 export type {
   Goal,
+  GoalLinkState,
+  GoalLinkedHabit,
+  GoalLinkedTask,
+  GoalLinks,
   GoalList,
   GoalListState,
   GoalMilestone,
@@ -155,6 +161,7 @@ export type {
   GoalProgressMeasure,
   GoalProgressPoint,
   GoalProgressSummary,
+  GoalRef,
   GoalSort,
   GoalStatus,
   GoalType,

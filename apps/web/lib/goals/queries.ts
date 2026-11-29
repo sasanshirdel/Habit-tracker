@@ -84,6 +84,8 @@ export function useUpdateGoal() {
       api.patch<Goal>(`/goals/${id}`, body),
     onSuccess: (goal) => {
       queryClient.setQueryData(['goals', 'one', goal.id], goal);
+      // Habit reads carry the linked goal's title and status (P4-03).
+      void queryClient.invalidateQueries({ queryKey: ['habits'] });
       return queryClient.invalidateQueries({ queryKey: ['goals', 'list'] });
     },
   });
@@ -110,6 +112,8 @@ export function useGoalLifecycle() {
             })
             .then(() => undefined),
     onSuccess: (_result, { goal, action }) => {
+      // Habit reads show whether the linked goal is archived or deleted (P4-03).
+      void queryClient.invalidateQueries({ queryKey: ['habits'] });
       if (action !== 'delete') return queryClient.invalidateQueries({ queryKey: goalsQueryKey });
       // The page of a deleted goal is left right away: mark it stale without refetching (a
       // refetch would answer 404 while the page is still mounted).

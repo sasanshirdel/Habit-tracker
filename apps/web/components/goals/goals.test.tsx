@@ -103,6 +103,10 @@ beforeEach(() => {
       };
     if (path === '/goals') return list;
     if (path === `/goals/${GOAL_ID}`) return one;
+    if (path === `/goals/${GOAL_ID}/links`) {
+      const none = { total: 0, completed: 0 };
+      return { goalId: GOAL_ID, habits: [], tasks: [], taskCounts: none, truncated: false };
+    }
     if (path === `/goals/${GOAL_ID}/progress`) {
       return {
         goalId: GOAL_ID,

@@ -97,6 +97,18 @@ const checklistInput = z.strictObject({
   done: z.boolean().default(false),
 });
 
+/** Why a subtask cannot carry `goalId` (it counts towards its parent's goal). */
+export const SUBTASK_GOAL_MESSAGE = 'A subtask counts towards its parent task’s goal';
+
+/**
+ * The goal a top-level task contributes to (P4-03, ADR-0042): one of the user's goals that is not
+ * archived or deleted, or `null`. Subtasks carry none: they count through their parent.
+ */
+const taskGoalIdSchema = z.uuid().nullable().meta({
+  description:
+    'One of your goals (not archived, not deleted) this top-level task contributes to; `null` = none. Subtasks cannot have one.',
+});
+
 /**
  * A new task or subtask (`parentId` = one of the user's top-level tasks; fixed afterwards).
  * Defaults: status `todo`, priority `medium`, no dates, no durations, no tags, empty checklist.
@@ -107,6 +119,7 @@ export const taskCreateSchema = z
     notes: taskNotesSchema.default(null),
     parentId: z.uuid().nullable().default(null),
     categoryId: z.uuid().nullable().default(null),
+    goalId: taskGoalIdSchema.default(null),
     status: taskStatusSchema.default('todo'),
     priority: taskPrioritySchema.default('medium'),
     startDate: taskDateSchema.nullable().default(null),
@@ -119,6 +132,9 @@ export const taskCreateSchema = z
   .superRefine((value, ctx) => {
     for (const issue of taskRuleIssues(value)) {
       ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+    }
+    if (value.parentId !== null && value.goalId !== null) {
+      ctx.addIssue({ code: 'custom', path: ['goalId'], message: SUBTASK_GOAL_MESSAGE });
     }
   });
 export type TaskCreateInput = z.input<typeof taskCreateSchema>;
@@ -136,6 +152,7 @@ export const taskUpdateSchema = z
     title: taskTitleSchema.optional(),
     notes: taskNotesSchema.optional(),
     categoryId: z.uuid().nullable().optional(),
+    goalId: taskGoalIdSchema.optional(),
     status: taskStatusSchema.optional(),
     priority: taskPrioritySchema.optional(),
     startDate: taskDateSchema.nullable().optional(),
@@ -160,7 +177,7 @@ export type TaskUpdateRequest = z.output<typeof taskUpdateSchema>;
 
 /**
  * Query of the task list: `state` (default `active`); filters `status`, `priority`, `categoryId`
- * (an id or `none`), `tagId`, `parentId` (an id = its subtasks, `none` = top-level tasks),
+ * (an id or `none`), `goalId` (an id or `none`), `tagId`, `parentId` (an id = its subtasks, `none` = top-level tasks),
  * `dueFrom`/`dueTo` (inclusive local dates), `q` (title contains, case-insensitive); `sort`
  * (default `priority`).
  */
@@ -170,6 +187,7 @@ export const taskListQuerySchema = z
     status: taskStatusSchema.optional(),
     priority: taskPrioritySchema.optional(),
     categoryId: z.union([z.uuid(), z.literal('none')]).optional(),
+    goalId: z.union([z.uuid(), z.literal('none')]).optional(),
     tagId: z.uuid().optional(),
     parentId: z.union([z.uuid(), z.literal('none')]).optional(),
     dueFrom: taskDateSchema.optional(),

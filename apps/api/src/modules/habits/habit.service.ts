@@ -26,6 +26,7 @@ import {
 import { fromDbDate, toDbDate, toHabit, toScheduleVersion } from './habit-mappers.js';
 import { lockHabitList, lockHabitRow, nextHabitPosition } from './habit-locks.js';
 import { HabitCategoryNotFoundError, HabitRepository } from './habit.repository.js';
+import { GOAL_REF_SELECT, assertLinkableGoal, toGoalRef, type GoalRefRow } from './goal-link.js';
 import {
   HabitNotFoundError,
   HabitScheduleService,
@@ -70,7 +71,10 @@ export const HABIT_DELETED_RESTORE_MS = HABIT_DELETED_RESTORE_DAYS * DAY_MS;
 /** Keyset cursor of the habit list: the last row's position and id. */
 const habitCursorSchema = z.strictObject({ position: z.int().min(0), id: z.uuid() });
 
-type HabitRowWithVersions = HabitRow & { scheduleVersions: HabitScheduleVersionRow[] };
+type HabitRowWithVersions = HabitRow & {
+  scheduleVersions: HabitScheduleVersionRow[];
+  goal: GoalRefRow | null;
+};
 
 /** Field-level refusal in the shape of `VALIDATION_FAILED` details (ADR-0009). */
 function invalidInput(field: string, message: string): HabitWriteError {
@@ -109,16 +113,20 @@ export function currentVersionIdOn(
 }
 
 function detailOf(row: HabitRowWithVersions, today: string): HabitDetail {
-  const { scheduleVersions, ...habit } = row;
+  const { scheduleVersions, goal, ...habit } = row;
   const versions = scheduleVersions.map(toScheduleVersion);
   return {
     habit: toHabit(habit),
     scheduleVersions: versions,
     currentVersionId: currentVersionIdOn(versions, today),
+    goal: toGoalRef(goal),
   };
 }
 
-const VERSIONS_ASC = { scheduleVersions: { orderBy: { effectiveFrom: 'asc' as const } } };
+const VERSIONS_ASC = {
+  scheduleVersions: { orderBy: { effectiveFrom: 'asc' as const } },
+  goal: { select: GOAL_REF_SELECT },
+};
 
 /**
  * The habits API (backlog P3-06, ADR-0032): create (all six types, with the first schedule
@@ -165,11 +173,16 @@ export class HabitService {
         query.categoryId === undefined
           ? {}
           : { categoryId: query.categoryId === 'none' ? null : query.categoryId.toLowerCase() };
+      const goalWhere: Prisma.HabitWhereInput =
+        query.goalId === undefined
+          ? {}
+          : { goalId: query.goalId === 'none' ? null : query.goalId.toLowerCase() };
       const rows = await tx.habit.findMany({
         where: {
           userId,
           ...statusWhere,
           ...categoryWhere,
+          ...goalWhere,
           ...(after
             ? {
                 OR: [
@@ -230,6 +243,7 @@ export class HabitService {
         icon: request.icon,
         color: request.color,
         categoryId: request.categoryId === null ? null : request.categoryId.toLowerCase(),
+        goalId: request.goalId === null ? null : request.goalId.toLowerCase(),
         ...(request.startsOn === undefined ? {} : { startsOn: request.startsOn }),
         endsOn: request.endsOn,
         preferredTime: request.preferredTime,
@@ -264,6 +278,9 @@ export class HabitService {
           throw versionConflict(row.version);
         }
         if (data.unit !== undefined) this.assertUnit(row, data.unit);
+        if (data.goalId !== undefined && data.goalId !== null) {
+          await assertLinkableGoal(tx, userId, data.goalId);
+        }
         const oldStart = fromDbDate(row.startsOn);
         const newStart = request.startsOn ?? oldStart;
         const oldEnd = row.endsOn === null ? null : fromDbDate(row.endsOn);
@@ -285,6 +302,7 @@ export class HabitService {
             ...(data.icon !== undefined ? { icon: data.icon } : {}),
             ...(data.color !== undefined ? { color: data.color } : {}),
             ...(data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
+            ...(data.goalId !== undefined ? { goalId: data.goalId } : {}),
             ...(data.preferredTimeMinutes !== undefined
               ? { preferredTimeMinutes: data.preferredTimeMinutes }
               : {}),
@@ -324,6 +342,7 @@ export class HabitService {
       icon?: string | null;
       color?: string | null;
       categoryId?: string | null;
+      goalId?: string | null;
       preferredTimeMinutes?: number | null;
       startsOn?: string;
       endsOn?: string | null;
@@ -338,6 +357,10 @@ export class HabitService {
     if (request.categoryId !== undefined) {
       const categoryId = request.categoryId === null ? null : request.categoryId.toLowerCase();
       if (categoryId !== row.categoryId) changed.categoryId = categoryId;
+    }
+    if (request.goalId !== undefined) {
+      const goalId = request.goalId === null ? null : request.goalId.toLowerCase();
+      if (goalId !== row.goalId) changed.goalId = goalId;
     }
     if (request.preferredTime !== undefined) {
       const minutes =

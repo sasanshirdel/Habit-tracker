@@ -106,6 +106,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/goals',
       '/goals/{goalId}',
       '/goals/{goalId}/archive',
+      '/goals/{goalId}/links',
       '/goals/{goalId}/milestones',
       '/goals/{goalId}/milestones/{milestoneId}',
       '/goals/{goalId}/milestones/order',
@@ -150,6 +151,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
     expect(doc.tags.map((t) => t.name)).toEqual([
       'Account',
       'Auth',
+      'Goal links',
       'Goal progress',
       'Goals',
       'Habit categories',
@@ -221,6 +223,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/goals/{goalId}/milestones/order', 'put', 'reorderGoalMilestones'],
       ['/goals/{goalId}/milestones/{milestoneId}', 'patch', 'updateGoalMilestone'],
       ['/goals/{goalId}/milestones/{milestoneId}', 'delete', 'deleteGoalMilestone'],
+      // P4-03: links to habits and tasks (ADR-0042).
+      ['/goals/{goalId}/links', 'get', 'getGoalLinks'],
     ];
     // P4-04: the tasks API (ADR-0040).
     const taskOps: [string, 'get' | 'post' | 'patch' | 'put' | 'delete', string][] = [
@@ -270,6 +274,9 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'Goal',
       'GoalChildNotFoundError',
       'GoalConflictError',
+      'GoalLinkedHabit',
+      'GoalLinkedTask',
+      'GoalLinks',
       'GoalList',
       'GoalMilestone',
       'GoalNotFoundError',
@@ -279,6 +286,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'GoalProgressPoint',
       'GoalProgressRefusedError',
       'GoalProgressSummary',
+      'GoalRef',
       'Habit',
       'HabitActivityItem',
       'HabitActivityList',

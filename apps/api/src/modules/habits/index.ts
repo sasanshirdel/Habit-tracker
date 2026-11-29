@@ -22,7 +22,17 @@
  *
  * P3-07 (ADR-0035) adds the weekly matrix read (`HabitWeekService`, route `GET /habits/week`):
  * every active habit's week, streaks and recent rate in one bounded read.
+ *
+ * P4-03 (ADR-0042): `habits.goal_id` links a habit to one of the owner's goals; `goal-link.ts`
+ * holds the link check and the goal summary shared with the tasks module.
  */
+export {
+  GOAL_REF_SELECT,
+  GoalLinkError,
+  assertLinkableGoal,
+  toGoalRef,
+  type GoalRefRow,
+} from './goal-link.js';
 export {
   HabitCategoryNotFoundError,
   HabitDatesInvalidError,
@@ -67,6 +77,7 @@ export {
   HabitNoteNotFoundError,
 } from './habit-detail.service.js';
 export { HabitWeekService, summarizeWeek } from './habit-week.service.js';
+export { goalRefSchema } from './habits.schemas.js';
 export { HabitsDataExportContributor } from './habits-data-export.contributor.js';
 export { HabitsJobsModule, HabitsModule } from './habits.module.js';
 export {

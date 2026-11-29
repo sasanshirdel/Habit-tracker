@@ -101,6 +101,8 @@ const SAMPLE_VALUES = {
   amount: '12.5 km',
   current: '50 km',
   percent: '25%',
+  // Goal links (P4-03): the linked habit or task's name.
+  name: 'Morning run',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

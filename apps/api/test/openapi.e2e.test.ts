@@ -82,6 +82,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/goals',
       '/goals/{goalId}',
       '/goals/{goalId}/archive',
+      '/goals/{goalId}/links',
       '/goals/{goalId}/milestones',
       '/goals/{goalId}/milestones/{milestoneId}',
       '/goals/{goalId}/milestones/order',

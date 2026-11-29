@@ -26,7 +26,6 @@ import {
   ArrowLeftIcon,
   PencilIcon,
   SearchXIcon,
-  SparklesIcon,
   Trash2Icon,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -43,6 +42,7 @@ import type { Locale } from '@/lib/i18n/config';
 import { Link, useRouter } from '@/lib/i18n/navigation';
 import { GoalPriorityBadge, GoalPrivateBadge, GoalStatusBadge } from './goal-badges';
 import { GoalDialog, type GoalDialogState } from './goal-dialog';
+import { GoalLinksPanel } from './goal-links';
 import { GoalMilestones, type GoalDisplay } from './goal-milestones';
 import {
   GoalProgressChart,
@@ -56,7 +56,8 @@ import {
  * description, success criteria and measurable target, timeline in the user's calendar, category
  * and privacy; edit, archive / restore and delete (with confirmation). Since P4-02 (ADR-0041) it
  * also shows progress (summary, chart with a table, a record form), milestones and the
- * append-only history. Archived goals are read-only. Rendered below `AuthGate`; another user's or
+ * append-only history. Since P4-03 (ADR-0042) it lists the habits and tasks that contribute to it,
+ * with link / unlink controls and the task completion count. Archived goals are read-only. Rendered below `AuthGate`; another user's or
  * a deleted goal answers 404 → not found.
  */
 export function GoalDetailView({ goalId }: { goalId: string }) {
@@ -336,13 +337,9 @@ function DetailBody({
             <Item label={t('detail.fields.created')}>{instantOf(goal.createdAt)}</Item>
           </dl>
         </Section>
-        <Section title={t('detail.sections.next')}>
-          <p className="flex items-start gap-2 text-sm text-text-secondary">
-            <SparklesIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            {t('detail.comingSoon')}
-          </p>
-        </Section>
       </div>
+
+      <GoalLinksPanel goalId={goal.id} goalTitle={goal.title} display={display} />
 
       <ProgressPanel goal={goal} display={display} />
 

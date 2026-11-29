@@ -146,8 +146,8 @@ account by cascade. The privacy integration test enforces both.
 ## Consequences
 
 - No new dependency and no new platform code. The web views (P4-06) consume this API as it is.
-- Goal/habit links (P4-03) will add `goal_id`/habit join tables with composite keys to
-  `tasks(id, user_id)`. Recurrence (P4-05) will add a rule table. Both changes are additive.
+- Goal links landed in P4-03 (ADR-0042) as an additive `tasks.goal_id` column with a composite
+  key to `goals(id, user_id)`. Recurrence (P4-05) will add a rule table (additive).
 - The composite `SET NULL (category_id)` FK lives only in SQL, as for goals. Keep it when
   generating later migrations.
 - Interim choices for the owner are ROADMAP decision #30.

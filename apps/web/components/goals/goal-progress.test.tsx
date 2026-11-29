@@ -179,6 +179,10 @@ beforeEach(() => {
       return { data: [], page: { nextCursor: null, hasMore: false, limit: 100 } };
     }
     if (path === `/goals/${GOAL_ID}`) return one;
+    if (path === `/goals/${GOAL_ID}/links`) {
+      const none = { total: 0, completed: 0 };
+      return { goalId: GOAL_ID, habits: [], tasks: [], taskCounts: none, truncated: false };
+    }
     if (path === `/goals/${GOAL_ID}/progress`) return view;
     throw new Error(`unexpected GET ${path}`);
   });

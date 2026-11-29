@@ -662,9 +662,13 @@ export const HABIT_LIST_STATUS_VALUES = ['active', 'archived', 'deleted'] as con
 /** Most ids one reorder request may carry (habits or categories). */
 export const HABIT_ORDER_MAX_ITEMS = 1000;
 
-/** `goalId` is reserved for Phase 4 (goals): only `null` is accepted until goals exist. */
-const reservedGoalIdSchema = z.null().optional().meta({
-  description: 'Reserved for goals (Phase 4); only `null` is accepted until then.',
+/**
+ * The goal a habit contributes to (P4-03, ADR-0042): one of the user's goals that is not archived
+ * or deleted, or `null` for none. Another user's goal is refused exactly like a missing one.
+ */
+const habitGoalIdSchema = z.uuid().nullable().meta({
+  description:
+    'One of your goals (not archived, not deleted) this habit contributes to; `null` = none.',
 });
 
 const expectedVersionSchema = z.number().int().min(1);
@@ -690,7 +694,7 @@ export const habitCreateSchema = z
     preferredTime: habitPreferredTimeSchema.nullable().default(null),
     startsOn: habitDateSchema.optional(),
     endsOn: habitDateSchema.nullable().default(null),
-    goalId: reservedGoalIdSchema,
+    goalId: habitGoalIdSchema.default(null),
   })
   .superRefine((value, ctx) => {
     const unit = unitAllowedFor(value.type);
@@ -733,14 +737,12 @@ export const habitUpdateSchema = z
     preferredTime: habitPreferredTimeSchema.nullable().optional(),
     startsOn: habitDateSchema.optional(),
     endsOn: habitDateSchema.nullable().optional(),
-    goalId: reservedGoalIdSchema,
+    goalId: habitGoalIdSchema.optional(),
     expectedVersion: expectedVersionSchema.optional(),
   })
   .refine(
     (value) =>
-      Object.entries(value).some(
-        ([key, v]) => v !== undefined && key !== 'expectedVersion' && key !== 'goalId',
-      ),
+      Object.entries(value).some(([key, v]) => v !== undefined && key !== 'expectedVersion'),
     { message: 'Change at least one field' },
   )
   .refine(
@@ -756,13 +758,15 @@ export type HabitUpdateRequest = z.output<typeof habitUpdateSchema>;
 
 /**
  * Query of the habit list: `status` (default `active`), `categoryId` (a category id, or `none`
- * for uncategorised habits) and the shared `limit`/`cursor` pagination. Ordered by the user's
+ * for uncategorised habits), `goalId` (a goal id, or `none` for habits without a goal) and the
+ * shared `limit`/`cursor` pagination. Ordered by the user's
  * sort order (`position`, then id).
  */
 export const habitListQuerySchema = z.strictObject({
   ...paginationQuerySchema.shape,
   status: z.enum(HABIT_LIST_STATUS_VALUES).default('active'),
   categoryId: z.union([z.uuid(), z.literal('none')]).optional(),
+  goalId: z.union([z.uuid(), z.literal('none')]).optional(),
 });
 export type HabitListQuery = z.output<typeof habitListQuerySchema>;
 

@@ -11,6 +11,7 @@ import {
   type TaskTagList,
 } from '@habit/shared-types';
 import {
+  SUBTASK_GOAL_MESSAGE,
   taskRuleIssues,
   taskTagKey,
   type TaskChecklistItemCreateRequest,
@@ -23,7 +24,7 @@ import {
 } from '@habit/shared-validation';
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { Prisma, type Task as TaskRow } from '../../generated/prisma/client.js';
-import { toDbDate } from '../habits/index.js';
+import { assertLinkableGoal, toDbDate } from '../habits/index.js';
 import {
   NO_SUBTASKS,
   TASK_INCLUDE,
@@ -246,6 +247,9 @@ export class TaskService {
         ...(query.categoryId === undefined
           ? {}
           : { categoryId: query.categoryId === 'none' ? null : query.categoryId.toLowerCase() }),
+        ...(query.goalId === undefined
+          ? {}
+          : { goalId: query.goalId === 'none' ? null : query.goalId.toLowerCase() }),
         ...(query.parentId === undefined
           ? {}
           : { parentId: query.parentId === 'none' ? null : query.parentId.toLowerCase() }),
@@ -313,12 +317,18 @@ export class TaskService {
         }
         const categoryId = request.categoryId?.toLowerCase() ?? null;
         await assertCategory(tx, userId, categoryId);
+        const goalId = request.goalId?.toLowerCase() ?? null;
+        if (goalId !== null) {
+          if (parentId !== null) throw invalidInput('goalId', SUBTASK_GOAL_MESSAGE);
+          await assertLinkableGoal(tx, userId, goalId);
+        }
         const tagIds = await resolveTags(tx, userId, request.tags);
         const row = await tx.task.create({
           data: {
             userId,
             parentId,
             categoryId,
+            goalId,
             title: request.title,
             notes: request.notes,
             status: request.status,
@@ -372,6 +382,8 @@ export class TaskService {
             request.categoryId === undefined
               ? current.categoryId
               : (request.categoryId?.toLowerCase() ?? null),
+          goalId:
+            request.goalId === undefined ? current.goalId : (request.goalId?.toLowerCase() ?? null),
           status: request.status ?? current.status,
           priority: request.priority ?? current.priority,
           startDate: request.startDate === undefined ? current.startDate : request.startDate,
@@ -407,6 +419,10 @@ export class TaskService {
           });
         }
         if (changed.includes('categoryId')) await assertCategory(tx, userId, merged.categoryId);
+        if (changed.includes('goalId') && merged.goalId !== null) {
+          if (row.parentId !== null) throw invalidInput('goalId', SUBTASK_GOAL_MESSAGE);
+          await assertLinkableGoal(tx, userId, merged.goalId);
+        }
         if (tagsChanged) {
           await setTags(tx, userId, row.id, await resolveTags(tx, userId, request.tags!));
         }
@@ -417,6 +433,7 @@ export class TaskService {
             title: merged.title,
             notes: merged.notes,
             categoryId: merged.categoryId,
+            goalId: merged.goalId,
             status: status.status,
             completedAt: status.completedAt,
             priority: merged.priority,

@@ -20,6 +20,7 @@ import {
   taskUpdateSchema,
 } from '@habit/shared-validation';
 import { component, errorEnvelopeWith } from '../../openapi/index.js';
+import { goalRefSchema } from '../habits/index.js';
 
 /**
  * Schemas of the tasks routes (backlog P4-04, ADR-0040). Request rules come from
@@ -41,7 +42,9 @@ export const taskCreateBodySchema = taskCreateSchema.meta({
     '(local dates). Durations are whole minutes. `tags` are names (at most ' +
     `${TASK_TAGS_PER_TASK_MAX}, case-insensitive; new names create tags, at most ` +
     `${TASK_TAGS_PER_USER_MAX} per user). \`checklist\` at most ${TASK_CHECKLIST_MAX} items. ` +
-    'Defaults: status `todo`, priority `medium`.',
+    'Defaults: status `todo`, priority `medium`. `goalId` links a top-level task to one of your ' +
+    'goals that is not archived (409 `GOAL_ARCHIVED`) or deleted (404); subtasks count through ' +
+    'their parent and cannot carry one (400).',
 });
 
 export const taskUpdateBodySchema = taskUpdateSchema.meta({
@@ -49,7 +52,8 @@ export const taskUpdateBodySchema = taskUpdateSchema.meta({
     'Any non-empty subset of the fields; `null` clears an optional one; `tags` replaces the set. ' +
     'The due/start date rule is checked on the task after the edit. A status of `completed` sets ' +
     '`completedAt`; leaving it clears it. `expectedVersion` (optional): the task `version` you ' +
-    'last saw (409 `VERSION_CONFLICT` if it changed — unless the edit changes nothing).',
+    'last saw (409 `VERSION_CONFLICT` if it changed — unless the edit changes nothing). ' +
+    '`goalId` as on create; `null` unlinks (allowed while the goal is archived).',
 });
 
 export const taskListQueryParamsSchema = taskListQuerySchema;
@@ -80,6 +84,10 @@ export const taskSchema = component(
       .nullable()
       .meta({ description: 'The parent task of a subtask; `null` = top-level.' }),
     categoryId: z.uuid().nullable().meta({ description: 'One of your categories; `null` = none.' }),
+    goalId: z.uuid().nullable().meta({
+      description: 'The goal this top-level task contributes to; always `null` for a subtask.',
+    }),
+    goal: goalRefSchema.nullable().meta({ description: 'The linked goal; `null` = none.' }),
     title: z.string(),
     notes: z.string().nullable(),
     status: z.enum(TASK_STATUSES),
@@ -140,13 +148,20 @@ export const taskNotFoundErrorSchema = component(
   {
     id: 'TaskNotFoundError',
     description:
-      '404 `NOT_FOUND`: the task (or the parent, category, checklist item or tag given) is not one of yours — missing, deleted or someone else’s look the same.',
+      '404 `NOT_FOUND`: the task (or the parent, category, goal, checklist item or tag given) is not one of yours — missing, deleted or someone else’s look the same.',
   },
 );
 
 export const taskConflictErrorSchema = component(
   errorEnvelopeWith(
-    z.enum(['VERSION_CONFLICT', 'TASK_ARCHIVED', 'CONFLICT', 'ORDER_MISMATCH', 'TAG_NAME_TAKEN']),
+    z.enum([
+      'VERSION_CONFLICT',
+      'TASK_ARCHIVED',
+      'CONFLICT',
+      'ORDER_MISMATCH',
+      'TAG_NAME_TAKEN',
+      'GOAL_ARCHIVED',
+    ]),
     z
       .strictObject({
         currentVersion: z.int().min(1).optional(),
@@ -166,6 +181,6 @@ export const taskConflictErrorSchema = component(
   {
     id: 'TaskConflictError',
     description:
-      '409: `VERSION_CONFLICT` (the task is no longer `expectedVersion`; `details.currentVersion`), `TASK_ARCHIVED` (archived tasks are read-only; restore first), `CONFLICT` with `details.reason` (`subtask_limit`, `checklist_limit`, `tag_limit` with `details.limit`; `parent_archived` / `parent_deleted`: bring the parent back first), `ORDER_MISMATCH` (the order does not list exactly the current checklist items) or `TAG_NAME_TAKEN`.',
+      '409: `VERSION_CONFLICT` (the task is no longer `expectedVersion`; `details.currentVersion`), `TASK_ARCHIVED` (archived tasks are read-only; restore first), `CONFLICT` with `details.reason` (`subtask_limit`, `checklist_limit`, `tag_limit` with `details.limit`; `parent_archived` / `parent_deleted`: bring the parent back first), `ORDER_MISMATCH` (the order does not list exactly the current checklist items), `TAG_NAME_TAKEN` or `GOAL_ARCHIVED` (the `goalId` given is archived: restore the goal first).',
   },
 );

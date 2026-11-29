@@ -846,6 +846,11 @@
       "newCategory": "+ New category…",
       "newCategoryName": "New category name",
       "addCategory": "Add",
+      "goal": "Goal",
+      "noGoal": "No goal",
+      "goalHint": "The goal this habit contributes to.",
+      "goalCurrent": "Current goal",
+      "goalUnavailable": "Current goal (archived or deleted)",
       "color": "Colour",
       "icon": "Icon",
       "cancel": "Cancel",
@@ -863,6 +868,7 @@
         "timesPerPeriod": "Enter 1–7 times a week or 1–31 a month.",
         "startsOn": "Enter a date between 2000 and 2099.",
         "categoryId": "Choose a category or create it first.",
+        "goalId": "Choose one of your active goals.",
         "graceDays": "Enter 0 to 7 days.",
         "root": "Some values are not valid. Check the form.",
         "description": "Up to 2,000 characters, without control characters."
@@ -900,7 +906,11 @@
         "activity": "Recent activity"
       },
       "goal": {
-        "empty": "Goals arrive in a later update. You will be able to link this habit to a goal here."
+        "empty": "This habit does not contribute to a goal yet. Edit the habit to choose one.",
+        "states": {
+          "archived": "The goal is archived.",
+          "deleted": "The goal is deleted. It comes back if you undelete it."
+        }
       },
       "calendar": {
         "previous": "Previous month",
@@ -1222,8 +1232,7 @@
       "sections": {
         "about": "About this goal",
         "criteria": "Success criteria",
-        "dates": "Timeline",
-        "next": "Next steps"
+        "dates": "Timeline"
       },
       "fields": {
         "type": "Type",
@@ -1240,11 +1249,51 @@
       "noDescription": "No description.",
       "noCriteria": "No success criteria yet. Edit the goal to describe how you will know it is reached.",
       "none": "—",
-      "comingSoon": "Links to habits and tasks are coming soon.",
       "notFound": {
         "title": "Goal not found",
         "description": "It may have been deleted, or the link is wrong.",
         "back": "Back to goals"
+      }
+    },
+    "links": {
+      "loading": "Loading linked habits and tasks…",
+      "close": "Close",
+      "archived": "Archived",
+      "unlink": "Unlink “{name}” from this goal",
+      "pickerDescription": "Only items that do not contribute to a goal yet are listed.",
+      "habits": {
+        "title": "Linked habits",
+        "empty": "No habits contribute to this goal yet.",
+        "link": "Link a habit",
+        "pickerTitle": "Link a habit to “{goal}”",
+        "pickerEmpty": "Every active habit already contributes to a goal."
+      },
+      "tasks": {
+        "title": "Linked tasks",
+        "empty": "No tasks contribute to this goal yet.",
+        "link": "Link a task",
+        "pickerTitle": "Link a task to “{goal}”",
+        "pickerEmpty": "No tasks without a goal. Add one below.",
+        "count": "{completed, number} of {total, plural, one {# task} other {# tasks}} done",
+        "progressLabel": "Tasks done",
+        "done": "Mark “{title}” done",
+        "due": "Due {when}",
+        "subtasks": "{completed, number}/{total, number} subtasks",
+        "newLabel": "New task for this goal",
+        "add": "Add task",
+        "titleError": "Enter a title of 1 to 200 characters.",
+        "statuses": {
+          "todo": "To do",
+          "in_progress": "In progress",
+          "completed": "Completed",
+          "cancelled": "Cancelled"
+        }
+      },
+      "toast": {
+        "linked": "“{name}” now contributes to this goal.",
+        "unlinked": "“{name}” no longer contributes to this goal.",
+        "taskAdded": "Task “{name}” added.",
+        "failed": "The links could not be updated."
       }
     },
     "progress": {

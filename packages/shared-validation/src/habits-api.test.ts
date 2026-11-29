@@ -36,6 +36,7 @@ describe('habitCreateSchema', () => {
       color: null,
       preferredTime: null,
       endsOn: null,
+      goalId: null,
     });
   });
 
@@ -113,7 +114,7 @@ describe('habitCreateSchema', () => {
     ).toEqual(['endsOn']);
   });
 
-  it('only palette colours; goalId only null; no unknown fields', () => {
+  it('only palette colours; goalId a uuid or null; no unknown fields', () => {
     const base = { name: 'H', type: 'binary', schedule: { kind: 'daily' } };
     for (const color of HABIT_COLOR_TOKENS) {
       expect(habitColorTokenSchema.safeParse(color).success).toBe(true);
@@ -122,7 +123,9 @@ describe('habitCreateSchema', () => {
     expect(habitCreateSchema.safeParse({ ...base, color: 'chartreuse' }).success).toBe(false);
     expect(habitCreateSchema.safeParse({ ...base, color: '#ff0000' }).success).toBe(false);
     expect(habitCreateSchema.safeParse({ ...base, goalId: null }).success).toBe(true);
-    expect(habitCreateSchema.safeParse({ ...base, goalId: ID }).success).toBe(false);
+    expect(habitCreateSchema.safeParse({ ...base, goalId: ID }).success).toBe(true);
+    expect(habitCreateSchema.parse(base).goalId).toBeNull();
+    expect(habitCreateSchema.safeParse({ ...base, goalId: 'nope' }).success).toBe(false);
     expect(habitCreateSchema.safeParse({ ...base, position: 3 }).success).toBe(false);
   });
 });
@@ -135,7 +138,10 @@ describe('habitUpdateSchema', () => {
     });
     expect(habitUpdateSchema.safeParse({}).success).toBe(false);
     expect(habitUpdateSchema.safeParse({ expectedVersion: 2 }).success).toBe(false);
-    expect(habitUpdateSchema.safeParse({ goalId: null }).success).toBe(false);
+    // P4-03: linking or unlinking a goal is an edit on its own.
+    expect(habitUpdateSchema.safeParse({ goalId: null }).success).toBe(true);
+    expect(habitUpdateSchema.safeParse({ goalId: ID, expectedVersion: 1 }).success).toBe(true);
+    expect(habitUpdateSchema.safeParse({ goalId: 'nope' }).success).toBe(false);
     expect(habitUpdateSchema.safeParse({ name: '   ' }).success).toBe(false);
   });
 

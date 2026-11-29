@@ -68,6 +68,7 @@ export function habitRow(
     habit: {
       id,
       categoryId: null,
+      goalId: null,
       type,
       name,
       description: null,

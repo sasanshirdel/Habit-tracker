@@ -1,7 +1,11 @@
 /**
  * Goals (backlog P4-01, ADR-0039): the contracts of the goals API; milestones and measurable
- * progress with its append-only history (P4-02, ADR-0041). Links to habits and tasks are P4-03.
+ * progress with its append-only history (P4-02, ADR-0041); links from habits and tasks (P4-03,
+ * ADR-0042).
  */
+
+import type { HabitType } from './habits.js';
+import type { TaskPriority, TaskStatus } from './tasks.js';
 
 /** Goal types of PRD §3.2 (one per goal; changeable). `custom` carries its own label. */
 export const GOAL_TYPES = [
@@ -195,4 +199,69 @@ export interface GoalProgress {
   entries: GoalProgressEntry[];
   /** Cumulative totals by date, oldest first (empty without a target amount). */
   series: GoalProgressPoint[];
+}
+
+// ── Links to habits and tasks (backlog P4-03, ADR-0042) ─────────────────────────────────────────
+
+/** Most linked habits, and separately most linked tasks, one links answer lists. */
+export const GOAL_LINKS_MAX = 500;
+
+export const GOAL_LINK_STATES = ['active', 'archived', 'deleted'] as const;
+/**
+ * Where a linked goal stands as seen from a habit or task: `active`, `archived` (read-only: no new
+ * links) or `deleted` (in its restore window: the link is kept and comes back with the goal).
+ */
+export type GoalLinkState = (typeof GOAL_LINK_STATES)[number];
+
+/** The goal a habit or task contributes to, as habit and task reads carry it. */
+export interface GoalRef {
+  id: string;
+  title: string;
+  status: GoalStatus;
+  state: GoalLinkState;
+}
+
+/** A habit linked to a goal, as the goal page lists it. */
+export interface GoalLinkedHabit {
+  id: string;
+  name: string;
+  type: HabitType;
+  icon: string | null;
+  color: string | null;
+  /** Habit `version`, for `expectedVersion` when unlinking from the goal page. */
+  version: number;
+  /** When the habit was archived; `null` = active. Deleted habits are not listed. */
+  archivedAt: string | null;
+}
+
+/** A task linked to a goal, as the goal page lists it. */
+export interface GoalLinkedTask {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  dueDate: string | null;
+  /** Its non-deleted subtasks (they count through the parent). */
+  subtasks: { total: number; completed: number };
+  /** Task `version`, for `expectedVersion` when unlinking from the goal page. */
+  version: number;
+  /** When the task was archived; `null` = active. Deleted tasks are not listed. */
+  archivedAt: string | null;
+}
+
+/**
+ * What contributes to a goal: its linked habits and tasks (not deleted), active ones first, and
+ * the task completion count. Linking happens on the habit or task (`goalId`).
+ */
+export interface GoalLinks {
+  goalId: string;
+  habits: GoalLinkedHabit[];
+  tasks: GoalLinkedTask[];
+  /**
+   * Linked tasks that are neither archived nor cancelled (`total`) and how many of those are
+   * completed. Computed by the API, never by the client.
+   */
+  taskCounts: { total: number; completed: number };
+  /** More habits, or more tasks, are linked than {@link GOAL_LINKS_MAX}. */
+  truncated: boolean;
 }

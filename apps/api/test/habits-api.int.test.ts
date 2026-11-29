@@ -248,10 +248,14 @@ describe('habits API (whole API on PostgreSQL + Redis)', () => {
     expect(
       (
         await as(who, 'post', '/habits')
-          .send({ name: 'H', type: 'binary', schedule: { kind: 'daily' }, goalId: randomUUID() })
+          .send({ name: 'H', type: 'binary', schedule: { kind: 'daily' }, goalId: 'not-a-goal' })
           .expect(400)
       ).body.error.code,
     ).toBe('VALIDATION_FAILED');
+    // P4-03: a well-formed id that is not one of the user's goals is a 404 (goal-links.int).
+    await as(who, 'post', '/habits')
+      .send({ name: 'H', type: 'binary', schedule: { kind: 'daily' }, goalId: randomUUID() })
+      .expect(404);
   });
 
   it('lists active habits by default, filters by status and category, pages by cursor', async () => {

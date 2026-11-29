@@ -83,9 +83,15 @@ export function useArchivedHabits(enabled: boolean) {
   });
 }
 
-/** Refreshes every habits read (week, categories, archived) after a write. */
+/**
+ * Refreshes every habits read (week, categories, archived) after a write, and the goal links
+ * (P4-03): a habit edit may link or unlink a goal, and archive/delete change what a goal lists.
+ */
 function refreshHabits(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: habitsQueryKey });
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: habitsQueryKey }),
+    queryClient.invalidateQueries({ queryKey: ['goals', 'links'] }),
+  ]);
 }
 
 // ── Check-ins ───────────────────────────────────────────────────────────────────────────────────

@@ -24,6 +24,7 @@ import {
 import { readScheduleContext, recordScheduleChange } from './habit-schedule.service.js';
 import { lockHabitList, nextHabitPosition } from './habit-locks.js';
 import { snapshotOf } from './schedule-versioning.js';
+import { assertLinkableGoal } from './goal-link.js';
 
 /** A new habit, already validated with the shared schemas (habitDefinitionSchema and friends). */
 export interface NewHabit {
@@ -37,6 +38,8 @@ export interface NewHabit {
   icon: string | null;
   color: string | null;
   categoryId: string | null;
+  /** One of the owner's linkable goals (checked and share-locked here, P4-03); omitted = none. */
+  goalId?: string | null;
   /**
    * First local date; the first schedule version takes effect on it. Omitted = the user's today
    * in the profile time zone (P3-06).
@@ -101,6 +104,8 @@ export async function createHabitIn(
     ...input.definition,
     schedule: resolveScheduleRule(input.definition.schedule, startsOn),
   };
+  const goalId = input.goalId ?? null;
+  if (goalId !== null) await assertLinkableGoal(tx, userId, goalId);
   let position = input.position;
   if (position === undefined) {
     await lockHabitList(tx, userId);
@@ -110,6 +115,7 @@ export async function createHabitIn(
     data: {
       userId,
       categoryId: input.categoryId,
+      goalId,
       type: definition.type,
       name: input.name,
       description: input.description,

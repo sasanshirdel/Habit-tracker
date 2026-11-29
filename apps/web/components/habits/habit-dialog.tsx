@@ -31,6 +31,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { CalendarSystem } from '@habit/localization';
 import { useErrorMessage } from '@/lib/api/error-messages';
+import { DEFAULT_GOAL_FILTERS, useGoals } from '@/lib/goals/queries';
 import { applyServerFieldErrors } from '@/lib/forms/server-errors';
 import { colorClassesOf, longDate } from '@/lib/habits/format';
 import {
@@ -84,7 +85,7 @@ function sameRules(a: Pick<HabitCreateRequest, 'schedule' | 'target' | 'graceDay
 /**
  * Create / edit a habit (backlog P3-07, ADR-0035): name, type (fixed after creation), target and
  * unit, schedule (daily, chosen weekdays, every N days, N times per week or month), start date,
- * category (created inline), colour (16-token palette), icon and grace days. Validated with the
+ * category (created inline), the goal it contributes to (P4-03), colour (16-token palette), icon and grace days. Validated with the
  * shared `habitCreateSchema`; API field errors land on their fields. Editing sends the metadata
  * (`PATCH /habits/{id}`) and, when the rules changed, a schedule change from today (ADR-0030), each
  * with the habit version last seen.
@@ -163,6 +164,8 @@ function HabitForm({
   const changeSchedule = useChangeSchedule();
   const createCategory = useCreateCategory();
   const createFromTemplates = useCreateFromTemplates();
+  // P4-03: the goal select offers the user's active goals (archived ones take no new links).
+  const goals = useGoals(DEFAULT_GOAL_FILTERS);
   const [formError, setFormError] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState('');
   const initial = row
@@ -236,6 +239,7 @@ function HabitForm({
       if (body.description !== habit.description) changes.description = body.description;
       if (unitRule !== 'none' && body.unit !== habit.unit) changes.unit = body.unit;
       if (body.categoryId !== habit.categoryId) changes.categoryId = body.categoryId;
+      if (body.goalId !== habit.goalId) changes.goalId = body.goalId;
       if (body.icon !== habit.icon) changes.icon = body.icon;
       if (body.color !== habit.color) changes.color = body.color;
       if (body.startsOn && body.startsOn !== habit.startsOn) changes.startsOn = body.startsOn;
@@ -575,6 +579,34 @@ function HabitForm({
           </Button>
         </div>
       ) : null}
+
+      <Field
+        label={t('form.goal')}
+        hint={t('form.goalHint')}
+        error={fieldError('goalId')}
+        name="goalId"
+      >
+        {(props) => (
+          <NativeSelect {...props} {...register('goalId')} data-habit-goal-select="">
+            <option value="">{t('form.noGoal')}</option>
+            {initial.goalId ? (
+              // The linked goal keeps one stable option, so the selection survives the goal list
+              // loading; an archived or deleted goal is not in the active list.
+              <option key={initial.goalId} value={initial.goalId}>
+                {goals.data?.data.find((g) => g.id === initial.goalId)?.title ??
+                  (goals.isPending ? t('form.goalCurrent') : t('form.goalUnavailable'))}
+              </option>
+            ) : null}
+            {(goals.data?.data ?? [])
+              .filter((goal) => goal.id !== initial.goalId)
+              .map((goal) => (
+                <option key={goal.id} value={goal.id}>
+                  {goal.title}
+                </option>
+              ))}
+          </NativeSelect>
+        )}
+      </Field>
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium text-text-primary">{t('form.color')}</legend>
