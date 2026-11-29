@@ -37,8 +37,9 @@ conventions are those of habits (ADR-0032) and goals (ADR-0039).
 - `task_tag_links`: the join between tasks and tags.
 
 Children reference their task and tag through `(id, user_id)` composite keys. The database
-therefore refuses a link, item or parent that belongs to another user. Every table cascades from
-`users`. Each rule is enforced twice: by a shared zod schema in `@habit/shared-validation`
+therefore refuses a link, item or parent that belongs to another user. Every table also has its
+own `user_id → users` foreign key and cascades from `users`, which the privacy test requires of
+every user-owned table. Each rule is enforced twice: by a shared zod schema in `@habit/shared-validation`
 (`TASK_LIMITS`, `taskRuleIssues`) and by a CHECK constraint. The migration only adds two enum
 types and the four tables.
 
