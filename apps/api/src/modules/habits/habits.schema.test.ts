@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HABIT_TYPE_VALUES } from '@habit/shared-types';
 import {
+  HABIT_BATCH_MAX_ITEMS,
   HABIT_DATE_MAX,
   HABIT_DATE_MIN,
   HABIT_LIMITS,
@@ -235,13 +236,9 @@ const checkInSql = readFileSync(
 ).replace(/--.*$/gm, '');
 
 describe('check-in migration (P3-04, ADR-0031)', () => {
-  it('comes after schedule versioning and is the newest migration', () => {
+  it('comes after schedule versioning', () => {
     expect(checkInMigration).toBeDefined();
     expect(checkInMigration! > versioningMigration!).toBe(true);
-    const all = readdirSync(migrationsDir)
-      .filter((d) => /^\d{14}_/.test(d))
-      .sort();
-    expect(all.at(-1)).toBe(checkInMigration);
   });
 
   it('is additive only: a new enum and table, nothing dropped, no existing table changed', () => {
@@ -275,5 +272,36 @@ describe('check-in migration (P3-04, ADR-0031)', () => {
         .replace(/\s+/g, ' ');
     expect(typeRule(checkInSql)).toBeDefined();
     expect(typeRule(checkInSql)).toBe(typeRule(statements));
+  });
+});
+
+const batchMigration = readdirSync(migrationsDir).find((d) =>
+  d.endsWith('_habit_batch_operations'),
+);
+const batchSql = readFileSync(
+  resolve(migrationsDir, batchMigration ?? 'missing', 'migration.sql'),
+  'utf8',
+).replace(/--.*$/gm, '');
+
+describe('batch receipts migration (P3-10, ADR-0038)', () => {
+  it('is the newest migration and additive only', () => {
+    const all = readdirSync(migrationsDir)
+      .filter((d) => /^\d{14}_/.test(d))
+      .sort();
+    expect(all.at(-1)).toBe(batchMigration);
+    expect(batchSql).not.toMatch(/^\s*(DROP|TRUNCATE|DELETE|UPDATE)\b/im);
+    for (const altered of batchSql.matchAll(/ALTER TABLE "(\w+)"/g)) {
+      expect(altered[1]).toBe('habit_batch_operations');
+    }
+  });
+
+  it('keys receipts by user + operation id, deletes them with the user and bounds the batch', () => {
+    expect(batchSql).toMatch(
+      /CREATE UNIQUE INDEX "habit_batch_operations_user_id_operation_id_key" ON "habit_batch_operations"\("user_id", "operation_id"\)/,
+    );
+    expect(batchSql).toMatch(
+      /FOREIGN KEY \("user_id"\) REFERENCES "users"\("id"\) ON DELETE CASCADE/,
+    );
+    expect(batchSql).toContain(`cardinality("habit_ids") BETWEEN 1 AND ${HABIT_BATCH_MAX_ITEMS}`);
   });
 });

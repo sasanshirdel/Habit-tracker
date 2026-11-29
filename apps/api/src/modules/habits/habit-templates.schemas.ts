@@ -1,12 +1,45 @@
 import { z } from 'zod';
+import { HABIT_TYPE_VALUES } from '@habit/shared-types';
 import {
   HABIT_BATCH_MAX_ITEMS,
+  HABIT_COLOR_TOKENS,
   HABIT_TEMPLATES_VERSION,
+  HABIT_TEMPLATE_CATEGORY_IDS,
   habitBatchCreateSchema,
-  habitTemplateCategorySchema,
-  habitTemplateSchema,
 } from '@habit/shared-validation';
 import { component, errorEnvelopeWith } from '../../openapi/index.js';
+import { scheduleRuleSchema, targetSchema } from './habits.schemas.js';
+
+// Response shapes mirror `habitTemplateSchema` / `habitTemplateCategorySchema` of
+// `@habit/shared-validation` without their transforms (asserted in habit-templates.test.ts).
+const textSchema = z.strictObject({
+  name: z.string(),
+  description: z.string(),
+  unit: z.string().nullable(),
+});
+const bilingual = <S extends z.ZodType>(schema: S) => z.strictObject({ en: schema, fa: schema });
+
+const habitTemplateSchema = z.strictObject({
+  id: z.string().meta({ description: 'Stable id, `<category>.<slug>`.' }),
+  category: z.enum(HABIT_TEMPLATE_CATEGORY_IDS),
+  effort: z.int().min(1).max(3),
+  starter: z.boolean(),
+  type: z.enum(HABIT_TYPE_VALUES),
+  schedule: scheduleRuleSchema,
+  target: targetSchema.nullable(),
+  graceDays: z.int().min(0),
+  icon: z.string(),
+  color: z.enum(HABIT_COLOR_TOKENS),
+  preferredTime: z.string().nullable().meta({ description: 'Suggested local time, `HH:MM`.' }),
+  text: bilingual(textSchema),
+});
+
+const habitTemplateCategorySchema = z.strictObject({
+  id: z.enum(HABIT_TEMPLATE_CATEGORY_IDS),
+  icon: z.string(),
+  color: z.enum(HABIT_COLOR_TOKENS),
+  name: bilingual(z.string()),
+});
 
 /** Schemas of the template library routes (backlog P3-10, ADR-0038). */
 
