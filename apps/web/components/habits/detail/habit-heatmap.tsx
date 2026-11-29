@@ -40,7 +40,7 @@ export const HEAT_CLASSES: Record<string, string> = {
   skipped: 'bg-transparent border-dashed border-text-secondary',
   paused: 'bg-surface-secondary border-dotted border-text-secondary',
   none: 'bg-transparent border-border',
-  untracked: 'bg-transparent border-transparent',
+  untracked: 'bg-border/40 border-transparent',
 };
 
 export function HeatSwatch({ level, className }: { level: HeatLevel; className?: string }) {
@@ -84,7 +84,8 @@ export function HabitHeatmap({
     [data.from, data.to, options],
   );
   const weekdays = useMemo(
-    () => weekOf(data.to, options).map((d) => dayHeader(d, locale, options.calendar).weekday),
+    () =>
+      weekOf(data.to, options).map((d) => dayHeader(d, locale, options.calendar, 'narrow').weekday),
     [data.to, options, locale],
   );
   const summary = heatSummary(data.days);
@@ -143,7 +144,7 @@ export function HabitHeatmap({
               <span
                 role="rowheader"
                 className={cn(
-                  'w-8 shrink-0 truncate pe-1 text-[10px] leading-3 text-text-secondary',
+                  'w-5 shrink-0 pe-1 text-[10px] leading-3 text-text-secondary',
                   r % 2 === 1 && 'text-transparent',
                 )}
               >
@@ -197,7 +198,7 @@ export function HabitHeatmap({
           {t('detail.heatmap.more')}
           <span className="sr-only">{t('detail.heatmap.levelsHint')}</span>
         </span>
-        {(['missed', 'skipped', 'paused', 'none'] as const).map((l) => (
+        {(['missed', 'skipped', 'paused', 'none', 'untracked'] as const).map((l) => (
           <span key={l} className="inline-flex items-center gap-1">
             <HeatSwatch level={l} />
             {t(`detail.heatmap.legendItems.${l}`)}

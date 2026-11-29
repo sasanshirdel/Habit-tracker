@@ -911,7 +911,8 @@
           "missed": "Missed",
           "skipped": "Skipped",
           "paused": "Paused",
-          "none": "Not scheduled or upcoming"
+          "none": "Not scheduled or upcoming",
+          "untracked": "Before the start or after the end"
         },
         "counts": "{completed} completed · {missed} missed"
       },

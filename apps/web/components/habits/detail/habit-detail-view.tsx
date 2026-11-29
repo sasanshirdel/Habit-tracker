@@ -470,6 +470,8 @@ function targetText(
   }).trim();
 }
 
+const WEEK_START_ISO = { monday: 1, saturday: 6, sunday: 7 } as const;
+
 function ScheduleText({ version, locale }: { version: HabitScheduleVersion; locale: Locale }) {
   const t = useTranslations('habits.detail.schedule');
   const format = useFormatter();
@@ -482,7 +484,10 @@ function ScheduleText({ version, locale }: { version: HabitScheduleVersion; loca
     case 'daily':
       return <>{t('daily')}</>;
     case 'weekdays': {
-      const names = words.days.map((d) =>
+      // In the order of the version's week (Saturday first for a Saturday week).
+      const first = WEEK_START_ISO[version.weekStart];
+      const ordered = [...words.days].sort((a, b) => ((a - first + 7) % 7) - ((b - first + 7) % 7));
+      const names = ordered.map((d) =>
         new Intl.DateTimeFormat(getIntlLocale(locale), { weekday: 'long', timeZone: 'UTC' }).format(
           new Date(`${isoWeekdayDate(d)}T12:00:00Z`),
         ),

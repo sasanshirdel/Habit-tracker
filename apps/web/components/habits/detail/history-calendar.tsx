@@ -58,7 +58,11 @@ export function HistoryCalendar({
   const { start, end } = monthRange(anchor, options);
   const weeks = useMemo(() => monthGrid(anchor, options), [anchor, options]);
   const headers = useMemo(
-    () => weekOf(today, options).map((d) => dayHeader(d, locale, options.calendar).weekday),
+    () =>
+      weekOf(today, options).map((d) => ({
+        short: dayHeader(d, locale, options.calendar).weekday,
+        narrow: dayHeader(d, locale, options.calendar, 'narrow').weekday,
+      })),
     [today, options, locale],
   );
   const statuses = useHabitStatuses(row.habit.id, start, end);
@@ -112,7 +116,9 @@ export function HistoryCalendar({
           <tr>
             {headers.map((h, i) => (
               <th key={i} scope="col" className="text-xs font-medium text-text-secondary">
-                {h}
+                {/* Persian short weekdays are whole words: one letter on phones (as P3-08). */}
+                <span className="max-md:hidden">{h.short}</span>
+                <span className="md:hidden">{h.narrow}</span>
               </th>
             ))}
           </tr>
