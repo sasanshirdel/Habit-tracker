@@ -25,7 +25,9 @@ create/edit dialog (ADR-0035). Goals do not exist until Phase 4 (`goalId` is alw
 ### 1. Route and data: compose existing reads; add only notes and activity
 
 `/{locale}/habits/{habitId}` (inside the `(app)` group, below `AuthGate`; the server renders only
-the frame — ADR-0020 — and answers 404 for an id that cannot be a UUID). In the browser the page
+the frame — ADR-0020 — and renders the not-found page for an id that cannot be a UUID; it is
+`noindex`, but the HTTP status stays 200 because Next.js 16.4 has already streamed the app shell,
+the limitation noted on the catch-all page). In the browser the page
 reads, all under the TanStack key `['habits', 'detail', id, …]` so any habits write refreshes it:
 
 | Element                                | Source                                                           |
