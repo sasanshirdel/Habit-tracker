@@ -101,7 +101,11 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(rows.first().locator('[data-task-recurring]')).toContainText(t.repeat.badge);
 
     // Complete it: the next occurrence (a week later) appears, repeating too.
-    await written(page, () => rows.first().locator('[data-task-complete]').check());
+    // Address the row by id: once the next occurrence arrives, "first row" may be the new one.
+    const firstId = (await rows.first().getAttribute('data-task-row'))!;
+    const done = page.locator(`[data-task-row="${firstId}"] [data-task-complete]`);
+    await written(page, () => done.click());
+    await expect(done).toBeChecked();
     const next = page.locator(`[data-task-row]:has([data-task-due="${addDays(today, 7)}"])`);
     await expect(next.filter({ hasText: title })).toHaveCount(1);
     await expect(next.locator('[data-task-recurring]')).toBeVisible();
