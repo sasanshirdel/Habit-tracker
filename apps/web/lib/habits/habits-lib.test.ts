@@ -3,6 +3,7 @@ import { TODAY, habitRow, week } from '@/components/habits/test-fixtures';
 import {
   dayHeader,
   formatDuration,
+  longDate,
   normalizeDigits,
   parseAmount,
   parseDuration,
@@ -34,6 +35,8 @@ describe('format', () => {
     expect(dayHeader('2026-11-28', 'fa', 'solar_hijri').day).toBe('۷');
     expect(dayHeader('2026-11-28', 'en', 'gregorian')).toEqual({ weekday: 'Sat', day: '28' });
     expect(weekRangeLabel('2026-11-22', '2026-11-28', 'fa', 'solar_hijri')).toContain('آذر');
+    expect(longDate('2026-11-28', 'fa', 'solar_hijri')).toBe('شنبه ۷ آذر ۱۴۰۵');
+    expect(longDate('2026-11-23', 'en', 'gregorian')).toBe('Monday, November 23, 2026');
   });
 });
 
