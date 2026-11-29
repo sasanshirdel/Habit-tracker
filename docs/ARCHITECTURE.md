@@ -89,19 +89,19 @@ Change both together.
 
 Grouped by roadmap phase:
 
-| Area                  | Modules                                                                                                                            | Phase |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| Platform              | config, health, logging, errors, OpenAPI, rate limiting, mail (P2-04), data export (P2-10)                                         | 1–2   |
-| Identity              | identity (auth, users, profiles, preferences, sessions — one module for now, ADR-0017)                                             | 2     |
-| Habits                | habits (one module for now: tables since P3-01, ADR-0028), schedule engine, versioning, occurrences, templates, streaks            | 3     |
+| Area                  | Modules                                                                                                                                                   | Phase |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| Platform              | config, health, logging, errors, OpenAPI, rate limiting, mail (P2-04), data export (P2-10)                                                                | 1–2   |
+| Identity              | identity (auth, users, profiles, preferences, sessions — one module for now, ADR-0017)                                                                    | 2     |
+| Habits                | habits (one module for now: tables since P3-01, ADR-0028), schedule engine, versioning, occurrences, templates, streaks                                   | 3     |
 | Execution             | goals (since P4-01, ADR-0039; milestones/progress P4-02, ADR-0041; links P4-03, ADR-0042), tasks (since P4-04, ADR-0040; views P4-06, ADR-0043), planning | 4     |
-| Focus & journal       | focus, journal                                                                                                                     | 5     |
-| Intelligence          | analytics (deterministic metrics), insights, recommendations, experiments, reviews                                                 | 6     |
-| AI                    | ai-providers (abstraction), ai-coach (conversations, tools, confirmations, usage)                                                  | 7     |
-| Engagement            | notifications (in-app, web push, email), sync (offline ops)                                                                        | 8     |
-| Commerce              | plans, entitlements, subscriptions, payments (adapters), billing portal, coupons, refunds                                          | 9     |
-| Administration        | admin-auth, rbac, admin, support, audit-logs, feature-flags, system-health                                                         | 10    |
-| Social & integrations | accountability, integrations (Google Calendar/Tasks)                                                                               | 11    |
+| Focus & journal       | focus, journal                                                                                                                                            | 5     |
+| Intelligence          | analytics (deterministic metrics), insights, recommendations, experiments, reviews                                                                        | 6     |
+| AI                    | ai-providers (abstraction), ai-coach (conversations, tools, confirmations, usage)                                                                         | 7     |
+| Engagement            | notifications (in-app, web push, email), sync (offline ops)                                                                                               | 8     |
+| Commerce              | plans, entitlements, subscriptions, payments (adapters), billing portal, coupons, refunds                                                                 | 9     |
+| Administration        | admin-auth, rbac, admin, support, audit-logs, feature-flags, system-health                                                                                | 10    |
+| Social & integrations | accountability, integrations (Google Calendar/Tasks)                                                                                                      | 11    |
 
 Rules: a module owns its tables; cross-module calls only through exported services; side effects via domain events/queues. The import rules are enforced by the architecture check (§2.1). Every module with user-owned rows references `users(id)` with `ON DELETE CASCADE` and registers a `UserDataContributor` (its section of the data export, P2-10, ADR-0025) — an integration test fails for a table referencing `users` without both.
 
