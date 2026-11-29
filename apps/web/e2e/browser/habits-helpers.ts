@@ -32,7 +32,15 @@ export function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export async function signUpAndSignIn(page: Page, locale: Locale): Promise<void> {
+/**
+ * Signs a fresh account up and in. A new account lands on the onboarding questionnaire (P3-10);
+ * unless `keepOnboarding`, it is skipped so the journey starts from the empty habits screen.
+ */
+export async function signUpAndSignIn(
+  page: Page,
+  locale: Locale,
+  options: { keepOnboarding?: boolean } = {},
+): Promise<void> {
   const t = auth(locale);
   const email = uniqueEmail(locale);
   await page.goto(`/${locale}/auth/sign-up?next=%2Fhabits`);
@@ -44,6 +52,12 @@ export async function signUpAndSignIn(page: Page, locale: Locale): Promise<void>
   await page.getByLabel(t.fields!.password!, { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: t.signIn!.submit! }).click();
   await expect(page).toHaveURL(`/${locale}/habits`);
+  if (!options.keepOnboarding) {
+    const onboarding = messages(locale).habits as unknown as {
+      onboarding: { skip: string };
+    };
+    await page.getByRole('button', { name: onboarding.onboarding.skip }).click();
+  }
 }
 
 /** The user's today, as the API computes it (profile time zone). */

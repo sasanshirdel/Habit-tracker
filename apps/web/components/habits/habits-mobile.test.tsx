@@ -58,6 +58,8 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  // P3-10: these suites cover the screen after onboarding (skipped); onboarding.test.tsx covers it.
+  localStorage.setItem('habit:onboarding', 'skipped');
   wide = false;
   window.matchMedia = vi.fn((query: string) => ({
     matches: wide,

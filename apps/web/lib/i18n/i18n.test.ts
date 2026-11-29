@@ -72,6 +72,10 @@ const SAMPLE_VALUES = {
   when: 'Mar 21, 2026, 3:30 PM',
   done: '6,240',
   target: '8,000',
+  // Template library and onboarding (P3-10).
+  category: 'Health',
+  step: 1,
+  total: 4,
   // Habit matrix (P3-07).
   unit: 'pages',
   habit: 'Read',

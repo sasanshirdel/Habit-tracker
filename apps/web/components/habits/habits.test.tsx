@@ -38,6 +38,8 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  // P3-10: these suites cover the screen after onboarding (skipped); onboarding.test.tsx covers it.
+  localStorage.setItem('habit:onboarding', 'skipped');
   for (const fn of Object.values(http)) fn.mockReset();
   http.get.mockImplementation(async (path: string) => {
     if (path === '/habits/week') return current;

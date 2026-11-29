@@ -4,6 +4,8 @@ import { HABIT_TYPE_VALUES, type HabitCategory, type HabitWeekRow } from '@habit
 import {
   HABIT_COLOR_TOKENS,
   ISO_WEEKDAYS,
+  habitTemplateCategoryOf,
+  type HabitTemplate,
   unitAllowedFor,
   type HabitCreateRequest,
   type HabitScheduleChangeInput,
@@ -40,10 +42,12 @@ import {
   habitFormValuesOf,
   type HabitFormValues,
 } from '@/lib/habits/habit-form';
+import { TEMPLATE_CATEGORY, templateFormValues } from '@/lib/habits/templates';
 import { HABIT_ICON_TOKENS, HABIT_ICONS } from '@/lib/habits/icons';
 import {
   useChangeSchedule,
   useCreateCategory,
+  useCreateFromTemplates,
   useCreateHabit,
   useUpdateHabit,
 } from '@/lib/habits/queries';
@@ -51,7 +55,23 @@ import type { Locale } from '@/lib/i18n/config';
 
 const NEW_CATEGORY = '__new__';
 
-export type HabitDialogState = { mode: 'create' } | { mode: 'edit'; row: HabitWeekRow } | null;
+export type HabitDialogState =
+  | { mode: 'create' }
+  | { mode: 'edit'; row: HabitWeekRow }
+  /** P3-10: customise a library template before adding it (ADR-0038). */
+  | { mode: 'template'; template: HabitTemplate }
+  | null;
+
+/**
+ * The form resolver in template mode: "file under the template's category" is not a category id
+ * yet (the batch add creates it by name), so it validates as "no category".
+ */
+const templateFormResolver: typeof habitFormResolver = (values, context, options) =>
+  habitFormResolver(
+    values.categoryId === TEMPLATE_CATEGORY ? { ...values, categoryId: '' } : values,
+    context,
+    options,
+  );
 
 /** Same rules as stored (comparing the parts a schedule change sends). */
 function sameRules(a: Pick<HabitCreateRequest, 'schedule' | 'target' | 'graceDays'>, b: typeof a) {
@@ -84,6 +104,7 @@ export function HabitDialog({
 }) {
   const t = useTranslations('habits.form');
   const editing = state?.mode === 'edit' ? state.row : null;
+  const template = state?.mode === 'template' ? state.template : null;
   return (
     <Dialog open={state !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
       {state ? (
@@ -93,14 +114,21 @@ export function HabitDialog({
           data-habit-dialog=""
         >
           <DialogHeader>
-            <DialogTitle>{editing ? t('editTitle') : t('createTitle')}</DialogTitle>
+            <DialogTitle>
+              {editing ? t('editTitle') : template ? t('templateTitle') : t('createTitle')}
+            </DialogTitle>
             <DialogDescription>
-              {editing ? t('editDescription') : t('createDescription')}
+              {editing
+                ? t('editDescription')
+                : template
+                  ? t('templateDescription')
+                  : t('createDescription')}
             </DialogDescription>
           </DialogHeader>
           <HabitForm
-            key={editing?.habit.id ?? 'new'}
+            key={editing?.habit.id ?? template?.id ?? 'new'}
             row={editing}
+            template={template}
             today={today}
             calendar={calendar}
             categories={categories}
@@ -114,12 +142,14 @@ export function HabitDialog({
 
 function HabitForm({
   row,
+  template,
   today,
   calendar,
   categories,
   onDone,
 }: {
   row: HabitWeekRow | null;
+  template: HabitTemplate | null;
   today: string;
   calendar: CalendarSystem;
   categories: readonly HabitCategory[];
@@ -132,19 +162,26 @@ function HabitForm({
   const update = useUpdateHabit();
   const changeSchedule = useChangeSchedule();
   const createCategory = useCreateCategory();
+  const createFromTemplates = useCreateFromTemplates();
   const [formError, setFormError] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState('');
-  const initial = row ? habitFormValuesOf(row) : defaultHabitFormValues(today);
+  const initial = row
+    ? habitFormValuesOf(row)
+    : template
+      ? templateFormValues(template, locale, today, categories)
+      : defaultHabitFormValues(today);
+  const templateCategoryName = template ? habitTemplateCategoryOf(template).name[locale] : null;
   const {
     register,
     handleSubmit,
+    getValues,
     control,
     setValue,
     setError,
     setFocus,
     formState: { errors, isSubmitting },
   } = useForm<HabitFormValues, unknown, HabitCreateRequest>({
-    resolver: habitFormResolver,
+    resolver: template ? templateFormResolver : habitFormResolver,
     defaultValues: initial,
     mode: 'onSubmit',
     reValidateMode: 'onChange',
@@ -172,6 +209,20 @@ function HabitForm({
   const onSubmit = handleSubmit(async (body) => {
     setFormError(null);
     try {
+      if (template) {
+        // P3-10: one atomic, idempotent request that also files it under the category by name.
+        await createFromTemplates.mutateAsync([
+          {
+            habit: { ...body, preferredTime: template.preferredTime },
+            categoryName:
+              getValues('categoryId') === TEMPLATE_CATEGORY ? templateCategoryName : null,
+            templateId: template.id,
+          },
+        ]);
+        toast({ title: t('toast.created', { habit: body.name }), variant: 'success' });
+        onDone();
+        return;
+      }
       if (!row) {
         await create.mutateAsync(body);
         toast({ title: t('toast.created', { habit: body.name }), variant: 'success' });
@@ -483,6 +534,11 @@ function HabitForm({
         {(props) => (
           <NativeSelect {...props} {...register('categoryId')}>
             <option value="">{t('form.noCategory')}</option>
+            {initial.categoryId === TEMPLATE_CATEGORY && templateCategoryName ? (
+              <option value={TEMPLATE_CATEGORY}>
+                {t('templates.newCategoryOption', { category: templateCategoryName })}
+              </option>
+            ) : null}
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
