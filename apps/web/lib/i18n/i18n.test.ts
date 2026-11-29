@@ -92,6 +92,11 @@ const SAMPLE_VALUES = {
   judged: 6,
   period: 'week',
   title: 'Weekly consistency',
+  // Goals (P4-01).
+  goal: 'Run a marathon',
+  priority: 'High',
+  status: 'In progress',
+  due: 'Sat, Mar 21, 2026',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };
