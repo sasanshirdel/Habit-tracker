@@ -80,6 +80,14 @@ const SAMPLE_VALUES = {
   scheduled: 6,
   kind: 'week',
   day: 'Sat, Mar 21',
+  // Habit detail page (P3-09).
+  from: 'Sat, Mar 21',
+  to: 'Sun, Mar 22',
+  missed: 2,
+  skipped: 1,
+  judged: 6,
+  period: 'week',
+  title: 'Weekly consistency',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

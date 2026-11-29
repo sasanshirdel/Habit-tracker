@@ -20,6 +20,8 @@ export type FormScheduleKind =
 
 export interface HabitFormValues {
   name: string;
+  /** Free text (P3-09: shown on the detail page); blank = none. */
+  description: string;
   type: HabitType;
   unit: string;
   comparison: 'at_least' | 'at_most';
@@ -46,6 +48,7 @@ export interface HabitFormValues {
 /** Form fields in visual order (the first invalid one gets focus). */
 export const HABIT_FORM_FIELDS = [
   'name',
+  'description',
   'type',
   'targetValue',
   'unit',
@@ -86,6 +89,7 @@ export function comparisonFor(type: HabitType): 'at_least' | 'at_most' | 'either
 export function defaultHabitFormValues(today: string): HabitFormValues {
   return {
     name: '',
+    description: '',
     type: 'binary',
     unit: '',
     comparison: 'at_least',
@@ -112,6 +116,7 @@ export function habitFormValuesOf(row: HabitWeekRow): HabitFormValues {
     row.versions.find((v) => v.id === row.currentVersionId) ?? row.versions.at(-1) ?? null;
   const values = defaultHabitFormValues(habit.startsOn);
   values.name = habit.name;
+  values.description = habit.description ?? '';
   values.type = habit.type;
   values.unit = habit.unit ?? '';
   values.categoryId = habit.categoryId ?? '';
@@ -191,6 +196,7 @@ export function habitRequestOf(values: HabitFormValues): HabitCreateInput {
   const unit = unitRule === 'none' ? null : values.unit.trim() || null;
   return {
     name: values.name,
+    description: values.description,
     type,
     unit,
     schedule,
@@ -217,6 +223,7 @@ function fieldOfPath(path: readonly PropertyKey[]): HabitFormField | null {
       if (next === 'timesPerPeriod') return 'timesPerPeriod';
       return 'scheduleKind';
     case 'name':
+    case 'description':
     case 'type':
     case 'unit':
     case 'startsOn':
