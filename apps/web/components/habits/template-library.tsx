@@ -64,7 +64,7 @@ export function TemplateLibrary({
       {open ? (
         <DialogContent
           closeLabel={t('close')}
-          className="max-h-[90vh] overflow-y-auto sm:max-w-3xl max-md:inset-0 max-md:top-0 max-md:h-dvh max-md:max-h-none max-md:max-w-none! max-md:translate-y-0 max-md:content-start max-md:rounded-none max-md:border-0 max-md:pt-[calc(1.5rem+env(safe-area-inset-top))] max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom))] motion-reduce:animate-none"
+          className="max-h-[90vh] overflow-y-auto sm:max-w-3xl max-md:inset-0 max-md:top-0 max-md:h-dvh max-md:max-h-none max-md:max-w-none! max-md:translate-y-0 max-md:content-start max-md:rounded-none max-md:border-0 max-md:[&_button]:min-h-11 max-md:[&_button]:min-w-11 max-md:pt-[calc(1.5rem+env(safe-area-inset-top))] max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom))] motion-reduce:animate-none"
           data-template-library=""
         >
           <DialogHeader>

@@ -42,5 +42,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0035](0035-weekly-habit-matrix.md)                           | Weekly habit matrix (batched week read, optimistic, keyboard grid)             | Accepted          |
 | [0036](0036-mobile-habit-experience.md)                       | Mobile habit experience (layout switch, swipe week strip, 44 px targets)       | Accepted          |
 | [0037](0037-habit-detail-page.md)                             | Habit detail page (composed reads, notes and activity API, accessible heatmap) | Accepted          |
+| [0038](0038-habit-templates-and-onboarding.md)                | Habit templates and onboarding (static library, batch add, questionnaire)      | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

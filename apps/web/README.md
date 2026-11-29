@@ -85,6 +85,18 @@ Next.js 16 App Router frontend, bilingual from the first page:
   the matrix row name (pointer) and row menu "Open …" (keyboard), the phone card's name. Tests:
   `components/habits/detail/habit-detail.test.tsx`, Playwright `e2e/browser/habit-detail.spec.ts`
   (en and fa journey, heatmap keyboard, 360 px, unknown habit).
+- **Habit templates and onboarding** (P3-10, ADR-0038): the library is the static, versioned
+  `HABIT_TEMPLATES` of `@habit/shared-validation`, bundled (no fetch). "Browse templates" (habits
+  header, empty state, full width on phones) opens `components/habits/template-library.tsx`
+  (category chips, search with Persian letter folding); a card opens `HabitDialog` in `template`
+  mode, prefilled by `templateFormValues` (`lib/habits/templates.ts`) and saved through
+  `useCreateFromTemplates` → `POST /habits/from-templates` (category by name). While the user has
+  no active habits, `components/habits/onboarding.tsx` replaces the empty state: focus areas, time
+  per day, time of day, then an editable 3–5 habit starter routine added in one batch; "Skip for
+  now" on every step; skip/finish remembered in `localStorage` (`habit:onboarding`). Tests:
+  `components/habits/templates.test.tsx`, Playwright `e2e/browser/habit-templates.spec.ts` (en and
+  fa onboarding journey, skip → library → customise → add, 360 px fa); `signUpAndSignIn` skips
+  onboarding unless `keepOnboarding`.
 
 - **Application shell** (P1-11, ARCHITECTURE §7): pages in the `app/[locale]/(app)` route group
   (no URL segment) render inside `components/shell/app-shell.tsx`:
