@@ -242,7 +242,7 @@ function GoalCard({
             ) : (
               <Link
                 href={`/goals/${goal.id}`}
-                className="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50 hover:underline"
+                className="inline-flex min-h-11 items-center rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50 hover:underline"
               >
                 {goal.title}
               </Link>
