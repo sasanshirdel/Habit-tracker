@@ -149,3 +149,27 @@ export type {
   GoalType,
   GoalVisibility,
 } from './goals.js';
+export {
+  TASK_CHECKLIST_MAX,
+  TASK_DELETED_RESTORE_DAYS,
+  TASK_LIST_MAX,
+  TASK_LIST_STATES,
+  TASK_PRIORITIES,
+  TASK_SORTS,
+  TASK_STATUSES,
+  TASK_SUBTASKS_MAX,
+  TASK_TAGS_PER_TASK_MAX,
+  TASK_TAGS_PER_USER_MAX,
+} from './tasks.js';
+export type {
+  Task,
+  TaskChecklistItem,
+  TaskList,
+  TaskListState,
+  TaskPriority,
+  TaskSort,
+  TaskStatus,
+  TaskTag,
+  TaskTagList,
+  TaskTagRef,
+} from './tasks.js';

@@ -179,6 +179,8 @@ model User {
   habitPauses          HabitPause[]
   habitBatchOperations HabitBatchOperation[]
   goals                Goal[]
+  tasks                Task[]
+  taskTags             TaskTag[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -391,6 +393,7 @@ model HabitCategory {
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   habits Habit[]
   goals  Goal[]
+  tasks  Task[]
 
   @@unique([userId, name])
   /// Target of the habits' composite (category, owner) foreign key.
@@ -773,4 +776,129 @@ model Goal {
   @@index([categoryId, userId])
   @@index([deletedAt])
   @@map("goals")
+}
+
+// ── Tasks (backlog P4-04, ADR-0040) ─────────────────────────────────────────────────────────────
+
+/// PRD §3.3 statuses; "Archived" is the separate `archived_at` state.
+enum TaskStatus {
+  todo
+  in_progress
+  completed
+  cancelled
+
+  @@map("task_status")
+}
+
+/// Lowest first: PostgreSQL sorts an enum by this order.
+enum TaskPriority {
+  low
+  medium
+  high
+  critical
+
+  @@map("task_priority")
+}
+
+/// A task or (with `parentId`) a subtask, one level deep. Goal/habit links (P4-03) and recurrence
+/// (P4-05) come later.
+model Task {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  userId           String       @map("user_id") @db.Uuid
+  /// The owner's top-level parent task (composite FK, cascades); fixed after creation.
+  parentId         String?      @map("parent_id") @db.Uuid
+  /// One of the owner's habit categories. The composite FK is written in SQL with
+  /// `ON DELETE SET NULL (category_id)`; the relation below says `SetNull` (same action, no drift)
+  /// and `prisma validate` warns about the required user_id; the warning is expected (ADR-0039/40).
+  categoryId       String?      @map("category_id") @db.Uuid
+  /// 1..200 characters.
+  title            String
+  /// Up to 5000 characters.
+  notes            String?
+  status           TaskStatus   @default(todo)
+  priority         TaskPriority @default(medium)
+  /// Local dates; due never before start (CHECK).
+  startDate        DateTime?    @map("start_date") @db.Date
+  dueDate          DateTime?    @map("due_date") @db.Date
+  /// Whole minutes: estimate 1..100000, actual 0..100000 (CHECK).
+  estimatedMinutes Int?         @map("estimated_minutes")
+  actualMinutes    Int?         @map("actual_minutes")
+  /// Set while `status` is `completed` (CHECK), when it became completed.
+  completedAt      DateTime?    @map("completed_at") @db.Timestamptz(3)
+  /// Optimistic-concurrency version; checklist and tag changes bump it too.
+  version          Int          @default(1)
+  /// Archived tasks are read-only and leave the active list (restorable).
+  archivedAt       DateTime?    @map("archived_at") @db.Timestamptz(3)
+  /// Soft delete: restorable for 30 days, then purged by the daily job.
+  deletedAt        DateTime?    @map("deleted_at") @db.Timestamptz(3)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    Task?               @relation("TaskSubtasks", fields: [parentId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
+  subtasks  Task[]              @relation("TaskSubtasks")
+  category  HabitCategory?      @relation(fields: [categoryId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
+  checklist TaskChecklistItem[]
+  tagLinks  TaskTagLink[]
+
+  /// Target of the children's composite (task, owner) foreign keys.
+  @@unique([id, userId])
+  @@index([userId, archivedAt, deletedAt])
+  @@index([parentId, userId])
+  @@index([categoryId, userId])
+  @@index([deletedAt])
+  @@map("tasks")
+}
+
+/// One item of a task's checklist (at most 100 per task), ordered by `position`.
+model TaskChecklistItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  taskId    String   @map("task_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// 1..200 characters.
+  title     String
+  done      Boolean  @default(false)
+  /// 0-based order within the task.
+  position  Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  task Task @relation(fields: [taskId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([taskId, userId])
+  @@map("task_checklist_items")
+}
+
+/// A user's tag; names are unique per user case-insensitively (`name_key` = lower-cased name).
+model TaskTag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// 1..40 characters, the spelling first used (or the last rename).
+  name      String
+  nameKey   String   @map("name_key")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  links TaskTagLink[]
+
+  @@unique([id, userId])
+  @@unique([userId, nameKey])
+  @@map("task_tags")
+}
+
+/// A tag on a task (both the owner's: composite keys).
+model TaskTagLink {
+  taskId    String   @map("task_id") @db.Uuid
+  tagId     String   @map("tag_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task Task    @relation(fields: [taskId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
+  tag  TaskTag @relation(fields: [tagId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([taskId, tagId])
+  @@index([tagId, userId])
+  @@index([taskId, userId])
+  @@map("task_tag_links")
 }
