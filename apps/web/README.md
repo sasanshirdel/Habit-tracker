@@ -63,6 +63,12 @@ Next.js 16 App Router frontend, bilingual from the first page:
   is `goal-dialog.tsx` on react-hook-form with `lib/goals/goal-form.ts` (shared `goalCreateSchema`,
   API field errors on their fields). Data: `lib/goals/queries.ts`. Categories are the habit
   categories. Dates use the account's calendar (Solar Hijri + Persian digits for fa).
+  Since P4-02 (ADR-0041) the goal page also shows progress (`goal-progress.tsx`: summary bar,
+  plain-SVG cumulative chart with a data table, record form, append-only history with correct /
+  void) and milestones (`goal-milestones.tsx`: tick, move up/down, add/edit dialog, delete). Data:
+  `lib/goals/progress-queries.ts` (one cache entry per goal, keeps the goal's version current);
+  input parsing and chart layout: `lib/goals/progress.ts`. Tests: `goal-progress.test.tsx`,
+  Playwright `e2e/browser/goal-progress.spec.ts` (en, fa, 360 px).
 
 - **Habits on phones** (P3-08, ADR-0036): below `md` (768 px) `HabitsView` renders
   `habits-mobile.tsx` instead of the matrix (`use-wide-layout.ts`: `matchMedia` through

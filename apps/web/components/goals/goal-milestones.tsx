@@ -24,7 +24,14 @@ import {
   cn,
   toast,
 } from '@habit/ui';
-import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  CheckIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useErrorMessage } from '@/lib/api/error-messages';
@@ -101,7 +108,7 @@ export function GoalMilestones({
               first={index === 0}
               last={index === milestones.length - 1}
               onToggle={(done) =>
-                void run(
+                run(
                   {
                     action: 'updateMilestone',
                     milestoneId: milestone.id,
@@ -197,41 +204,50 @@ function MilestoneItem({
   busy: boolean;
   first: boolean;
   last: boolean;
-  onToggle: (done: boolean) => void;
+  onToggle: (done: boolean) => Promise<boolean>;
   onMove: (delta: -1 | 1) => void;
   onDelete: () => Promise<boolean>;
   editDialog: ReactNode;
 }) {
   const t = useTranslations('goals.milestones');
   const [confirm, setConfirm] = useState(false);
+  // The box follows the click at once; the server's answer (or a failure) then settles it.
+  const [optimistic, setOptimistic] = useState<boolean | null>(null);
   const checkId = useId();
+  const done = optimistic ?? milestone.done;
   const dateOf = (date: string) => longDate(date, display.locale, display.calendar);
   return (
     <li
-      className="flex items-start gap-1 rounded-md border border-border p-1"
+      className="flex flex-wrap items-start gap-1 rounded-md border border-border p-1"
       data-milestone={milestone.id}
-      data-done={milestone.done ? 'true' : 'false'}
+      data-done={done ? 'true' : 'false'}
     >
-      <label
-        htmlFor={checkId}
-        className="flex size-11 shrink-0 cursor-pointer items-center justify-center"
-      >
+      <span className="relative flex size-11 shrink-0 items-center justify-center">
         <input
           id={checkId}
           type="checkbox"
-          className="size-5 accent-accent"
-          checked={milestone.done}
+          className="peer absolute inset-0 size-11 cursor-pointer appearance-none rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50 disabled:cursor-default"
+          checked={done}
           disabled={display.readOnly || busy}
           aria-label={t('done', { title: milestone.title })}
-          onChange={(event) => onToggle(event.target.checked)}
+          onChange={(event) => {
+            setOptimistic(event.target.checked);
+            void onToggle(event.target.checked).finally(() => setOptimistic(null));
+          }}
           data-milestone-toggle=""
         />
-      </label>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 py-2.5">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none flex size-5 items-center justify-center rounded border border-border-strong text-accent-foreground peer-checked:border-accent peer-checked:bg-accent peer-checked:[&>svg]:opacity-100 peer-disabled:opacity-60"
+        >
+          <CheckIcon className="size-3.5 opacity-0" strokeWidth={3} />
+        </span>
+      </span>
+      <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1 py-2.5">
         <span
           className={cn(
             'text-sm font-medium break-words',
-            milestone.done ? 'text-text-secondary line-through' : 'text-text-primary',
+            done ? 'text-text-secondary line-through' : 'text-text-primary',
           )}
           dir="auto"
         >
@@ -255,7 +271,7 @@ function MilestoneItem({
         </span>
       </div>
       {display.readOnly ? null : (
-        <div className="flex shrink-0 flex-wrap justify-end max-sm:w-11 max-sm:flex-col">
+        <div className="flex shrink-0 justify-end max-sm:w-full" data-milestone-actions="">
           <Button
             variant="ghost"
             size="icon"

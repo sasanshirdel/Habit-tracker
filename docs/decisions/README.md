@@ -45,5 +45,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0038](0038-habit-templates-and-onboarding.md)                | Habit templates and onboarding (static library, batch add, questionnaire)      | Accepted          |
 | [0039](0039-goals.md)                                         | Goals (model, CRUD, types, priority, status, archiving)                        | Accepted          |
 | [0040](0040-tasks.md)                                         | Tasks (model, subtasks, checklists, tags, API — backend)                       | Accepted          |
+| [0041](0041-goal-milestones-and-progress.md)                  | Goal milestones, measurable progress and append-only progress history          | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.
