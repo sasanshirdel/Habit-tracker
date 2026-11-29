@@ -70,7 +70,7 @@ import { HistoryCalendar } from './history-calendar';
 /**
  * The habit detail page (backlog P3-09, ADR-0037, PRD §3.1 "Habit History and Details"): the
  * habit's description and schedule, current and longest streak, completion %, history calendar,
- * heatmap, trends, private notes, the related goal (placeholder until goals, Phase 4) and recent
+ * heatmap, trends, private notes, the goal it contributes to (P4-03, ADR-0042) and recent
  * activity. Rendered below `AuthGate`; every value comes from the API (another user's or a
  * deleted habit answers 404 → the not-found state).
  */
@@ -229,13 +229,7 @@ function DetailBody({
             <AboutHabit detail={detail} locale={locale} calendar={options.calendar} />
           </Section>
           <Section title={t('detail.sections.goal')} id="goal">
-            <div
-              className="flex items-start gap-3 text-sm text-text-secondary"
-              data-related-goal=""
-            >
-              <TargetIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-              <p>{t('detail.goal.empty')}</p>
-            </div>
+            <RelatedGoal goal={detail.goal} />
           </Section>
         </div>
       </div>
@@ -665,5 +659,44 @@ function StatTiles({
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The goal this habit contributes to (P4-03, ADR-0042); chosen in the habit dialog. */
+function RelatedGoal({ goal }: { goal: HabitDetail['goal'] }) {
+  const t = useTranslations('habits.detail.goal');
+  if (!goal) {
+    return (
+      <div className="flex items-start gap-3 text-sm text-text-secondary" data-related-goal="none">
+        <TargetIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        <p>{t('empty')}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 text-sm" data-related-goal={goal.id}>
+      <div className="flex items-start gap-3">
+        <TargetIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-text-secondary" />
+        <div className="flex min-w-0 flex-col gap-1">
+          {goal.state === 'deleted' ? (
+            <span className="font-medium break-words text-text-primary" dir="auto">
+              {goal.title}
+            </span>
+          ) : (
+            <Link
+              href={`/goals/${goal.id}`}
+              className="inline-flex min-h-11 items-center rounded-md font-medium break-words text-text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-accent/50"
+              dir="auto"
+              data-related-goal-link=""
+            >
+              {goal.title}
+            </Link>
+          )}
+          {goal.state === 'active' ? null : (
+            <span className="text-xs text-text-secondary">{t(`states.${goal.state}`)}</span>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

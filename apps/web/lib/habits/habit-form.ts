@@ -40,6 +40,8 @@ export interface HabitFormValues {
   startsOn: string;
   /** `''` = uncategorised. */
   categoryId: string;
+  /** The goal it contributes to (P4-03); `''` = none. */
+  goalId: string;
   color: string;
   icon: string;
   graceDays: string;
@@ -58,6 +60,7 @@ export const HABIT_FORM_FIELDS = [
   'timesPerPeriod',
   'startsOn',
   'categoryId',
+  'goalId',
   'graceDays',
 ] as const satisfies readonly (keyof HabitFormValues)[];
 export type HabitFormField = (typeof HABIT_FORM_FIELDS)[number];
@@ -103,6 +106,7 @@ export function defaultHabitFormValues(today: string): HabitFormValues {
     anchorDate: null,
     startsOn: today,
     categoryId: '',
+    goalId: '',
     color: 'teal',
     icon: 'check',
     graceDays: '0',
@@ -120,6 +124,7 @@ export function habitFormValuesOf(row: HabitWeekRow): HabitFormValues {
   values.type = habit.type;
   values.unit = habit.unit ?? '';
   values.categoryId = habit.categoryId ?? '';
+  values.goalId = habit.goalId ?? '';
   values.color = habit.color ?? 'teal';
   values.icon = habit.icon ?? 'check';
   if (!version) return values;
@@ -203,6 +208,7 @@ export function habitRequestOf(values: HabitFormValues): HabitCreateInput {
     target,
     graceDays: int(values.graceDays),
     categoryId: values.categoryId || null,
+    goalId: values.goalId || null,
     icon: values.icon || null,
     color: (HABIT_COLOR_TOKENS as readonly string[]).includes(values.color)
       ? (values.color as HabitCreateInput['color'])
@@ -228,6 +234,7 @@ function fieldOfPath(path: readonly PropertyKey[]): HabitFormField | null {
     case 'unit':
     case 'startsOn':
     case 'categoryId':
+    case 'goalId':
     case 'graceDays':
       return head;
     case 'endsOn':

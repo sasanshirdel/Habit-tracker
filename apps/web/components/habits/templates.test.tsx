@@ -57,6 +57,7 @@ beforeEach(() => {
     if (path === '/habits/week') return current;
     if (path === '/habit-categories')
       return { data: [], page: { nextCursor: null, hasMore: false, limit: 100 } };
+    if (path === '/goals') return { data: [], truncated: false };
     throw new Error(`unexpected GET ${path}`);
   });
   http.post.mockResolvedValue({ habitIds: ['a'], categoriesCreated: 1, replayed: false });

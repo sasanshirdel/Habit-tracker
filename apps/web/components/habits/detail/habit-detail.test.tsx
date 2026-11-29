@@ -57,6 +57,7 @@ const detail: HabitDetail = {
   habit: {
     id: HABIT_ID,
     categoryId: null,
+    goalId: null,
     type: 'binary',
     name: 'Stretch',
     description: 'Ten minutes after waking up.',
@@ -87,6 +88,7 @@ const detail: HabitDetail = {
     },
   ],
   currentVersionId: 'v-1',
+  goal: null,
 };
 
 let prefs: UserPreferences;
@@ -204,6 +206,7 @@ beforeEach(() => {
       if (path === `/habits/${HABIT_ID}/metrics`) return metrics(q.from!, q.to!);
       if (path === `/habits/${HABIT_ID}/notes`) return page(notes);
       if (path === `/habits/${HABIT_ID}/activity`) return page(activity);
+      if (path === '/goals') return { data: [], truncated: false };
       throw new Error(`unexpected GET ${path}`);
     },
   );

@@ -133,6 +133,7 @@ export class HabitBatchService {
           icon: habit.icon,
           color: habit.color,
           categoryId,
+          goalId: habit.goalId === null ? null : habit.goalId.toLowerCase(),
           ...(habit.startsOn === undefined ? {} : { startsOn: habit.startsOn }),
           endsOn: habit.endsOn,
           preferredTime: habit.preferredTime,
