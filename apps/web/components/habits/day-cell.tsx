@@ -28,7 +28,7 @@ export function cellLookOf(day: HabitDayStatus): CellLook {
   return day.status;
 }
 
-const LOOK_CLASSES: Record<CellLook, string> = {
+export const LOOK_CLASSES: Record<CellLook, string> = {
   completed: 'border-accent bg-accent text-accent-foreground',
   progress: 'border-accent/70 bg-accent/15 text-text-primary',
   missed: 'border-danger/70 bg-danger/10 text-danger',
@@ -40,7 +40,7 @@ const LOOK_CLASSES: Record<CellLook, string> = {
   untracked: 'border-transparent bg-transparent text-text-secondary/50',
 };
 
-function LookIcon({ look }: { look: CellLook }) {
+export function LookIcon({ look }: { look: CellLook }) {
   const props = { 'aria-hidden': true, className: 'size-4' } as const;
   switch (look) {
     case 'completed':
@@ -228,22 +228,26 @@ export function valueLabel(
 }
 
 /**
- * The popover form of an amount habit's day: the value (h:mm for durations, localized digits
+ * The form of an amount habit's day (the matrix's popover; the bottom sheet on phones, P3-08): the value (h:mm for durations, localized digits
  * accepted), the target as a hint, Save, Skip (scheduled days only) and Clear (when recorded).
  */
-function ValueEditor({
+export function ValueEditor({
   row,
   day,
   locale,
   dateLabel,
   onDone,
+  touch = false,
 }: {
   row: HabitWeekRow;
   day: HabitDayStatus;
   locale: Locale;
   dateLabel: string;
   onDone: (change: CellChange | null) => void;
+  /** Phone sheet: 44 px controls (WCAG 2.5.5) instead of the popover's compact ones. */
+  touch?: boolean;
 }) {
+  const size = touch ? 'lg' : 'sm';
   const t = useTranslations('habits');
   const id = useId();
   const duration = row.habit.type === 'duration';
@@ -292,7 +296,7 @@ function ValueEditor({
           autoFocus
           inputMode={duration ? 'text' : 'decimal'}
           dir="ltr"
-          className="text-start"
+          className={cn('text-start', touch && 'h-11')}
           value={text}
           placeholder={duration ? 'h:mm' : undefined}
           aria-invalid={error ? true : undefined}
@@ -319,14 +323,14 @@ function ValueEditor({
           </p>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm">
+      <div className={cn('flex flex-wrap gap-2', touch && '[&>button]:flex-1')}>
+        <Button type="submit" size={size}>
           {t('editor.save')}
         </Button>
         {canSkip ? (
           <Button
             type="button"
-            size="sm"
+            size={size}
             variant="outline"
             onClick={() => onDone({ ...base, action: 'skip' })}
           >
@@ -336,7 +340,7 @@ function ValueEditor({
         {day.record ? (
           <Button
             type="button"
-            size="sm"
+            size={size}
             variant="ghost"
             onClick={() => onDone({ ...base, action: 'clear' })}
           >

@@ -682,6 +682,22 @@
       "keyboardHint": "Keyboard: arrow keys move between days, Enter or Space records, S skips, Delete clears, Escape closes.",
       "truncated": "Only your first 500 habits are shown."
     },
+    "mobile": {
+      "days": "Days of the week",
+      "dayLabel": "{day}: {completed} of {scheduled} done",
+      "dayNothing": "{day}: nothing scheduled",
+      "swipeHint": "Swipe the days sideways to change the week.",
+      "dayProgress": "{completed} of {scheduled} done",
+      "nothingScheduled": "Nothing scheduled",
+      "cards": "Habits on {day}",
+      "markDone": "Mark {habit} done",
+      "record": "Record {habit}",
+      "options": "More for {habit}",
+      "skip": "Skip this day",
+      "clear": "Clear this day",
+      "notToday": "Upcoming — record it on the day.",
+      "untracked": "Not tracked on this day."
+    },
     "stats": {
       "streakLabel": "Current streak:",
       "streakDays": "{count, plural, one {# day} other {# days}}",

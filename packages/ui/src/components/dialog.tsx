@@ -64,7 +64,7 @@ export function DialogContent({ className, children, closeLabel, ...props }: Dia
         {closeLabel ? (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute end-3 top-3 inline-flex size-10 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:ring-[3px] focus-visible:ring-accent/50 focus-visible:outline-none [&_svg]:pointer-events-none [&_svg]:size-4"
+            className="absolute end-3 top-3 inline-flex size-11 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:ring-[3px] focus-visible:ring-accent/50 focus-visible:outline-none [&_svg]:pointer-events-none [&_svg]:size-4"
           >
             <XIcon aria-hidden="true" />
             <span className="sr-only">{closeLabel}</span>

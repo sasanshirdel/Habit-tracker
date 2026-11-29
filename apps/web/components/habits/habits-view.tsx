@@ -34,6 +34,8 @@ import type { Locale } from '@/lib/i18n/config';
 import { HabitDialog, type HabitDialogState } from './habit-dialog';
 import { HabitMatrix } from './habit-matrix';
 import type { RowAction } from './habit-row';
+import { HabitsMobile } from './habits-mobile';
+import { useWideLayout } from './use-wide-layout';
 
 const ALL = '';
 const UNCATEGORISED = 'none';
@@ -41,7 +43,9 @@ const UNCATEGORISED = 'none';
 /**
  * The habits screen (backlog P3-07, ADR-0035): week navigation, category filter, the week summary,
  * the weekly matrix, the create/edit dialog, archive/delete from each row's menu and the archived
- * habits with Restore. Rendered only below `AuthGate`; every value comes from the API.
+ * habits with Restore. Below `md` the matrix gives way to the phone layout — week strip and habit
+ * cards (P3-08, ADR-0036) — over the same data, check-ins and dialogs. Rendered only below
+ * `AuthGate`; every value comes from the API.
  */
 export function HabitsView() {
   const t = useTranslations('habits');
@@ -61,6 +65,7 @@ export function HabitsView() {
   const archived = useArchivedHabits(showArchived);
   const { mutateAsync: changeLifecycle } = useHabitLifecycle();
   const { checkIn } = useCheckIn(queryKey);
+  const wide = useWideLayout();
 
   const runLifecycle = useCallback(
     async (
@@ -90,7 +95,7 @@ export function HabitsView() {
     [runLifecycle],
   );
 
-  if (week.isPending) {
+  if (week.isPending || wide === null) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
         <span className="sr-only">{t('loading')}</span>
@@ -111,144 +116,178 @@ export function HabitsView() {
   const summary = data.summary;
   const PrevIcon = locale === 'fa' ? ChevronRightIcon : ChevronLeftIcon;
   const NextIcon = locale === 'fa' ? ChevronLeftIcon : ChevronRightIcon;
+  const canGoNext = data.to < data.today;
+
+  const filter = (
+    <>
+      <label className="sr-only" htmlFor="habit-category-filter">
+        {t('filter.label')}
+      </label>
+      <div className={wide ? 'w-48' : 'w-full'}>
+        <NativeSelect
+          id="habit-category-filter"
+          className={wide ? 'w-48' : 'h-11 w-full'}
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+          data-category-filter=""
+        >
+          <option value={ALL}>{t('filter.all')}</option>
+          <option value={UNCATEGORISED}>{t('filter.uncategorised')}</option>
+          {(categories.data ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
+    </>
+  );
+  const empty =
+    data.habits.length === 0 ? (
+      <EmptyState
+        icon={<ListChecksIcon />}
+        title={filtered ? t('empty.filteredTitle') : t('empty.title')}
+        description={filtered ? t('empty.filteredDescription') : t('empty.description')}
+        action={
+          filtered ? undefined : (
+            <Button
+              size={wide ? 'default' : 'lg'}
+              onClick={() => setDialog({ mode: 'create' })}
+              data-create-first=""
+            >
+              <PlusIcon aria-hidden="true" />
+              {t('empty.action')}
+            </Button>
+          )
+        }
+      />
+    ) : null;
 
   return (
-    <div className="flex flex-col gap-5" data-habits-view="">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role="group"
-          aria-label={t('week.navigation')}
-        >
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t('week.previous')}
-            data-week-nav="previous"
-            onClick={() => setStart(addDays(data.from, -7))}
-          >
-            <PrevIcon aria-hidden="true" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            data-week-nav="today"
-            disabled={isCurrentWeek}
-            onClick={() => setStart(null)}
-          >
-            {t('week.thisWeek')}
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label={t('week.next')}
-            data-week-nav="next"
-            disabled={data.to >= data.today}
-            onClick={() => setStart(addDays(data.from, 7))}
-          >
-            <NextIcon aria-hidden="true" />
-          </Button>
-          <h2
-            id={titleId}
-            className="ms-1 text-lg font-semibold text-text-primary"
-            aria-live="polite"
-            data-week-range={data.from}
-          >
-            {rangeLabel}
-          </h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="habit-category-filter">
-            {t('filter.label')}
-          </label>
-          <div className="w-48">
-            <NativeSelect
-              id="habit-category-filter"
-              className="w-48"
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-              data-category-filter=""
-            >
-              <option value={ALL}>{t('filter.all')}</option>
-              <option value={UNCATEGORISED}>{t('filter.uncategorised')}</option>
-              {(categories.data ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <Button onClick={() => setDialog({ mode: 'create' })} data-new-habit="">
-            <PlusIcon aria-hidden="true" />
-            {t('newHabit')}
-          </Button>
-        </div>
-      </div>
-
-      {data.habits.length === 0 ? (
-        <EmptyState
-          icon={<ListChecksIcon />}
-          title={filtered ? t('empty.filteredTitle') : t('empty.title')}
-          description={filtered ? t('empty.filteredDescription') : t('empty.description')}
-          action={
-            filtered ? undefined : (
-              <Button onClick={() => setDialog({ mode: 'create' })} data-create-first="">
-                <PlusIcon aria-hidden="true" />
-                {t('empty.action')}
-              </Button>
-            )
-          }
+    <div className="flex flex-col gap-5" data-habits-view={wide ? 'matrix' : 'cards'}>
+      {wide ? null : (
+        <HabitsMobile
+          week={data}
+          calendar={calendar}
+          titleId={titleId}
+          rangeLabel={rangeLabel}
+          isCurrentWeek={isCurrentWeek}
+          canGoNext={canGoNext}
+          filter={filter}
+          empty={empty}
+          onStep={(step) => setStart(addDays(data.from, step === 'next' ? 7 : -7))}
+          onThisWeek={() => setStart(null)}
+          onCreate={() => setDialog({ mode: 'create' })}
+          onCheckIn={checkIn}
+          onAction={onAction}
         />
-      ) : (
-        <>
-          <section
-            aria-label={t('summary.label')}
-            className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
-            data-week-summary={summary.rate ?? ''}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm text-text-secondary">
-                {t('summary.text', {
-                  completed: format.number(summary.completed),
-                  scheduled: format.number(summary.scheduled),
-                })}
-              </p>
-              <p className="text-2xl font-semibold text-text-primary tabular-nums">
-                {summary.rate === null ? '—' : format.number(summary.rate, 'percent')}
-              </p>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={t('summary.label')}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round((summary.rate ?? 0) * 100)}
-              className="h-2 overflow-hidden rounded-full bg-surface-secondary"
-            >
-              <div
-                className="h-full rounded-full bg-accent transition-[inline-size]"
-                style={{ inlineSize: `${Math.round((summary.rate ?? 0) * 100)}%` }}
-              />
-            </div>
-          </section>
-          <HabitMatrix
-            week={data}
-            calendar={calendar}
-            labelledBy={titleId}
-            onCheckIn={checkIn}
-            onAction={onAction}
-          />
-          <p className="text-xs text-text-secondary">{t('matrix.keyboardHint')}</p>
-          {data.truncated ? (
-            <p className="text-sm text-text-secondary">{t('matrix.truncated')}</p>
-          ) : null}
-        </>
       )}
+      {wide ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              className="flex flex-wrap items-center gap-2"
+              role="group"
+              aria-label={t('week.navigation')}
+            >
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={t('week.previous')}
+                data-week-nav="previous"
+                onClick={() => setStart(addDays(data.from, -7))}
+              >
+                <PrevIcon aria-hidden="true" />
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                data-week-nav="today"
+                disabled={isCurrentWeek}
+                onClick={() => setStart(null)}
+              >
+                {t('week.thisWeek')}
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={t('week.next')}
+                data-week-nav="next"
+                disabled={!canGoNext}
+                onClick={() => setStart(addDays(data.from, 7))}
+              >
+                <NextIcon aria-hidden="true" />
+              </Button>
+              <h2
+                id={titleId}
+                className="ms-1 text-lg font-semibold text-text-primary"
+                aria-live="polite"
+                data-week-range={data.from}
+              >
+                {rangeLabel}
+              </h2>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {filter}
+              <Button onClick={() => setDialog({ mode: 'create' })} data-new-habit="">
+                <PlusIcon aria-hidden="true" />
+                {t('newHabit')}
+              </Button>
+            </div>
+          </div>
+
+          {empty ?? (
+            <>
+              <section
+                aria-label={t('summary.label')}
+                className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-4"
+                data-week-summary={summary.rate ?? ''}
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-sm text-text-secondary">
+                    {t('summary.text', {
+                      completed: format.number(summary.completed),
+                      scheduled: format.number(summary.scheduled),
+                    })}
+                  </p>
+                  <p className="text-2xl font-semibold text-text-primary tabular-nums">
+                    {summary.rate === null ? '—' : format.number(summary.rate, 'percent')}
+                  </p>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label={t('summary.label')}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round((summary.rate ?? 0) * 100)}
+                  className="h-2 overflow-hidden rounded-full bg-surface-secondary"
+                >
+                  <div
+                    className="h-full rounded-full bg-accent transition-[inline-size]"
+                    style={{ inlineSize: `${Math.round((summary.rate ?? 0) * 100)}%` }}
+                  />
+                </div>
+              </section>
+              <HabitMatrix
+                week={data}
+                calendar={calendar}
+                labelledBy={titleId}
+                onCheckIn={checkIn}
+                onAction={onAction}
+              />
+              <p className="text-xs text-text-secondary">{t('matrix.keyboardHint')}</p>
+              {data.truncated ? (
+                <p className="text-sm text-text-secondary">{t('matrix.truncated')}</p>
+              ) : null}
+            </>
+          )}
+        </>
+      ) : null}
 
       <section className="flex flex-col gap-3">
         <Button
           variant="ghost"
-          size="sm"
+          size={wide ? 'sm' : 'lg'}
           className="self-start"
           aria-expanded={showArchived}
           aria-controls="archived-habits"
@@ -275,7 +314,7 @@ export function HabitsView() {
                     <span className="truncate text-sm text-text-primary">{detail.habit.name}</span>
                     <Button
                       variant="outline"
-                      size="sm"
+                      size={wide ? 'sm' : 'lg'}
                       onClick={() => void runLifecycle(detail, 'restore')}
                       aria-label={t('archived.restoreLabel', { habit: detail.habit.name })}
                     >
