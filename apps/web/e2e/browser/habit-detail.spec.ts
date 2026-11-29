@@ -88,7 +88,10 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(day).toHaveAttribute('data-status', 'missed');
       await day.click();
       const saved = checkIn(page);
-      await page.getByRole('button', { name: d.calendar.markDone! }).click();
+      await page
+        .locator('[data-yes-no-editor]')
+        .getByRole('button', { name: d.calendar.markDone!, exact: true })
+        .click();
       expect((await saved).status()).toBe(200);
       await expect(day).toHaveAttribute('data-status', 'completed');
     }

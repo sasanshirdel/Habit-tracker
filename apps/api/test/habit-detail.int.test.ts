@@ -74,12 +74,13 @@ describe('habit notes and activity routes (whole API on PostgreSQL + Redis)', ()
     if (who) req.set('Cookie', who.cookie);
     return req;
   };
-  const write = (who: Signed, method: 'post' | 'patch' | 'delete', path: string) =>
-    http()
-      [method](`/api/v1${path}`)
+  const write = (who: Signed, method: 'post' | 'patch' | 'delete', path: string) => {
+    const agent = http();
+    return agent[method](`/api/v1${path}`)
       .set('Cookie', who.cookie)
       .set('Origin', ORIGIN)
       .set('X-CSRF-Token', who.csrf);
+  };
   const checkIn = (who: Signed, habitId: string, localDate: string, value = 1) =>
     write(who, 'post', `/habits/${habitId}/check-ins`)
       .send({ operationId: randomUUID(), localDate, action: 'set', value })
