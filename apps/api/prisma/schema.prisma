@@ -412,6 +412,10 @@ model Habit {
   userId               String    @map("user_id") @db.Uuid
   /// Must be one of the owner's categories (composite key); null = uncategorised.
   categoryId           String?   @map("category_id") @db.Uuid
+  /// The goal this habit contributes to (P4-03, ADR-0042): one of the owner's goals. The composite
+  /// FK is written in SQL with `ON DELETE SET NULL (goal_id)`; the relation below says `SetNull`
+  /// (same action, no drift) and `prisma validate` warns about the required user_id (expected).
+  goalId               String?   @map("goal_id") @db.Uuid
   type                 HabitType
   /// 1..100 characters.
   name                 String
@@ -440,6 +444,7 @@ model Habit {
 
   user             User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   category         HabitCategory?         @relation(fields: [categoryId, userId], references: [id, userId], onDelete: NoAction, onUpdate: NoAction)
+  goal             Goal?                  @relation(fields: [goalId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
   scheduleVersions HabitScheduleVersion[]
   occurrences      HabitOccurrence[]
   checkIns         HabitCheckIn[]
@@ -452,6 +457,7 @@ model Habit {
   @@unique([id, userId, type])
   @@index([userId, position])
   @@index([categoryId, userId])
+  @@index([goalId, userId])
   @@index([deletedAt])
   @@map("habits")
 }
@@ -730,7 +736,7 @@ enum GoalVisibility {
   @@map("goal_visibility")
 }
 
-/// A goal. Milestones and progress history (P4-02) and habit/task links (P4-03) come later.
+/// A goal, with milestones and progress history (P4-02) and linked habits and tasks (P4-03).
 model Goal {
   id              String         @id @default(uuid(7)) @db.Uuid
   userId          String         @map("user_id") @db.Uuid
@@ -775,6 +781,8 @@ model Goal {
   category        HabitCategory?      @relation(fields: [categoryId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
   milestones      GoalMilestone[]
   progressEntries GoalProgressEntry[]
+  habits          Habit[]
+  tasks           Task[]
 
   /// Target for P4-02/P4-03 children's composite (goal, owner) foreign keys.
   @@unique([id, userId])
@@ -877,8 +885,7 @@ enum TaskPriority {
   @@map("task_priority")
 }
 
-/// A task or (with `parentId`) a subtask, one level deep. Goal/habit links (P4-03) and recurrence
-/// (P4-05) come later.
+/// A task or (with `parentId`) a subtask, one level deep. Recurrence (P4-05) comes later.
 model Task {
   id               String       @id @default(uuid(7)) @db.Uuid
   userId           String       @map("user_id") @db.Uuid
@@ -888,6 +895,9 @@ model Task {
   /// `ON DELETE SET NULL (category_id)`; the relation below says `SetNull` (same action, no drift)
   /// and `prisma validate` warns about the required user_id; the warning is expected (ADR-0039/40).
   categoryId       String?      @map("category_id") @db.Uuid
+  /// The goal this top-level task contributes to (P4-03, ADR-0042); always null for a subtask
+  /// (it counts through its parent). Composite FK `ON DELETE SET NULL (goal_id)` in SQL, as above.
+  goalId           String?      @map("goal_id") @db.Uuid
   /// 1..200 characters.
   title            String
   /// Up to 5000 characters.
@@ -915,6 +925,7 @@ model Task {
   parent    Task?               @relation("TaskSubtasks", fields: [parentId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
   subtasks  Task[]              @relation("TaskSubtasks")
   category  HabitCategory?      @relation(fields: [categoryId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
+  goal      Goal?               @relation(fields: [goalId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
   checklist TaskChecklistItem[]
   tagLinks  TaskTagLink[]
 
@@ -923,6 +934,7 @@ model Task {
   @@index([userId, archivedAt, deletedAt])
   @@index([parentId, userId])
   @@index([categoryId, userId])
+  @@index([goalId, userId])
   @@index([deletedAt])
   @@map("tasks")
 }

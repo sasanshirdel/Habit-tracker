@@ -1,9 +1,10 @@
 import type { Task, TaskStatus } from '@habit/shared-types';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { fromDbDate } from '../habits/index.js';
+import { GOAL_REF_SELECT, fromDbDate, toGoalRef } from '../habits/index.js';
 
-/** What a task read loads with each row (tags and checklist). */
+/** What a task read loads with each row (tags, checklist and the linked goal). */
 export const TASK_INCLUDE = {
+  goal: { select: GOAL_REF_SELECT },
   tagLinks: { include: { tag: { select: { id: true, name: true, nameKey: true } } } },
   checklist: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] },
 } as const satisfies Prisma.TaskInclude;
@@ -39,6 +40,8 @@ export function toTask(row: TaskRowWithRelations, subtasks: SubtaskCounts = NO_S
     id: row.id,
     parentId: row.parentId,
     categoryId: row.categoryId,
+    goalId: row.goalId,
+    goal: toGoalRef(row.goal),
     title: row.title,
     notes: row.notes,
     status: row.status,

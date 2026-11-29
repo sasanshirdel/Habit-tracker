@@ -195,6 +195,7 @@ export function toHabit(row: HabitRow): Habit {
   return {
     id: row.id,
     categoryId: row.categoryId,
+    goalId: row.goalId,
     type: row.type,
     name: row.name,
     description: row.description,

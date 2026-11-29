@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { ApiException } from '../../common/errors/api-exception.js';
+import { GoalLinkError } from '../habits/index.js';
 import { TaskNotFoundError, TaskWriteError } from './task.service.js';
 
 const NOT_FOUND_MESSAGES: Record<TaskNotFoundError['what'], string> = {
@@ -17,6 +18,11 @@ const NOT_FOUND_MESSAGES: Record<TaskNotFoundError['what'], string> = {
 export function toTasksApiError(error: unknown): unknown {
   if (error instanceof TaskNotFoundError) {
     return new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', NOT_FOUND_MESSAGES[error.what]);
+  }
+  if (error instanceof GoalLinkError) {
+    return error.reason === 'archived'
+      ? new ApiException(HttpStatus.CONFLICT, 'GOAL_ARCHIVED', 'The goal is archived.')
+      : new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Goal not found.');
   }
   if (error instanceof TaskWriteError) {
     if (error.code === 'INVALID_INPUT') {

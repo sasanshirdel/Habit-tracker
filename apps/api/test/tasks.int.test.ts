@@ -250,7 +250,8 @@ describe('tasks API (whole API on PostgreSQL + Redis)', () => {
     await bad({ title: 'X', estimatedMinutes: 0 }, 'estimatedMinutes');
     await bad({ title: 'X', actualMinutes: 2.5 }, 'actualMinutes');
     await bad({ title: 'X', notes: 'x'.repeat(5001) }, 'notes');
-    await bad({ title: 'X', goalId: randomUUID() }, 'goalId');
+    await bad({ title: 'X', goalId: 'not-a-goal' }, 'goalId');
+    await bad({ title: 'X', parentId: randomUUID(), goalId: randomUUID() }, 'goalId');
     await bad({ title: 'X', tags: Array.from({ length: 51 }, (_, i) => `t${i}`) }, 'tags');
     expect(await db.task.count({ where: { userId: who.id } })).toBe(2);
   });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   GOAL_DELETED_RESTORE_DAYS,
+  GOAL_LINKS_MAX,
   GOAL_LIST_MAX,
   GOAL_MILESTONE_MAX,
   GOAL_PRIORITIES,
@@ -10,6 +11,8 @@ import {
   GOAL_STATUSES,
   GOAL_TYPES,
   GOAL_VISIBILITIES,
+  HABIT_TYPE_VALUES,
+  TASK_STATUSES,
 } from '@habit/shared-types';
 import {
   goalCreateSchema,
@@ -238,6 +241,56 @@ export const goalProgressSchema = component(
     id: 'GoalProgress',
     description: 'A goal’s milestones, progress history, summary and cumulative series.',
   },
+);
+
+// ── Links (backlog P4-03, ADR-0042) ─────────────────────────────────────────────────────────────
+
+export const goalLinkedHabitSchema = component(
+  z.strictObject({
+    id: z.uuid(),
+    name: z.string(),
+    type: z.enum(HABIT_TYPE_VALUES),
+    icon: z.string().nullable(),
+    color: z.string().nullable(),
+    version: z.int().min(1).meta({ description: 'Send as `expectedVersion` when unlinking.' }),
+    archivedAt: instant('When the habit was archived; `null` = active.').nullable(),
+  }),
+  { id: 'GoalLinkedHabit', description: 'A habit that contributes to the goal.' },
+);
+
+export const goalLinkedTaskSchema = component(
+  z.strictObject({
+    id: z.uuid(),
+    title: z.string(),
+    status: z.enum(TASK_STATUSES),
+    priority: z.enum(GOAL_PRIORITIES),
+    dueDate: localDate('Local due date; `null` = none.').nullable(),
+    subtasks: z
+      .strictObject({ total: z.int().min(0), completed: z.int().min(0) })
+      .meta({ description: 'Its non-deleted subtasks (they count through the parent).' }),
+    version: z.int().min(1).meta({ description: 'Send as `expectedVersion` when unlinking.' }),
+    archivedAt: instant('When the task was archived; `null` = active.').nullable(),
+  }),
+  { id: 'GoalLinkedTask', description: 'A top-level task that contributes to the goal.' },
+);
+
+export const goalLinksSchema = component(
+  z.strictObject({
+    goalId: z.uuid(),
+    habits: z
+      .array(goalLinkedHabitSchema)
+      .meta({ description: 'Active first, then archived; in your habit order.' }),
+    tasks: z
+      .array(goalLinkedTaskSchema)
+      .meta({ description: 'Active first, then archived; soonest due first.' }),
+    taskCounts: z
+      .strictObject({ total: z.int().min(0), completed: z.int().min(0) })
+      .meta({ description: 'Linked tasks neither archived nor cancelled, and how many are done.' }),
+    truncated: z
+      .boolean()
+      .meta({ description: `More than ${GOAL_LINKS_MAX} habits or tasks are linked.` }),
+  }),
+  { id: 'GoalLinks', description: 'The habits and tasks linked to a goal.' },
 );
 
 export const goalChildNotFoundErrorSchema = component(

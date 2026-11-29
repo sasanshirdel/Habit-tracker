@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { HABIT_DELETED_RESTORE_DAYS, HABIT_TYPE_VALUES } from '@habit/shared-types';
+import {
+  GOAL_LINK_STATES,
+  GOAL_STATUSES,
+  HABIT_DELETED_RESTORE_DAYS,
+  HABIT_TYPE_VALUES,
+} from '@habit/shared-types';
 import {
   HABIT_COLOR_TOKENS,
   HABIT_SCHEDULE_PERIODS,
@@ -36,7 +41,8 @@ export const habitCreateBodySchema = habitCreateSchema.meta({
     'zone); an interval schedule without `anchorDate` counts from `startsOn`. Targets: none for ' +
     'binary and frequency, "at least" for numeric and duration (seconds), "at most" lapses for ' +
     `negative, either for custom; \`unit\` required for custom, optional for numeric and negative. Colour: ${PALETTE} ` +
-    '`goalId` is reserved for goals (Phase 4) and accepts only `null`.',
+    '`goalId` (optional) links the habit to one of your goals that is not archived (409 ' +
+    '`GOAL_ARCHIVED`) or deleted (404, like someone else’s goal).',
 });
 
 export const habitUpdateBodySchema = habitUpdateSchema.meta({
@@ -47,7 +53,9 @@ export const habitUpdateBodySchema = habitUpdateSchema.meta({
     'or `endsOn` earlier, is refused with 409 `HABIT_DATES_CONFLICT` if recorded days would fall ' +
     'outside the dates. `expectedVersion` (optional): the habit `version` you last saw; the edit ' +
     'is refused with 409 `VERSION_CONFLICT` if the habit changed meanwhile — unless it changes ' +
-    `nothing (then the habit is returned as is). Colour: ${PALETTE}`,
+    'nothing (then the habit is returned as is). `goalId` links one of your goals that is not ' +
+    'archived (409 `GOAL_ARCHIVED`) or deleted (404); `null` unlinks (allowed while the goal is ' +
+    `archived). Colour: ${PALETTE}`,
 });
 
 export const habitListQueryParamsSchema = habitListQuerySchema;
@@ -136,10 +144,28 @@ export const habitScheduleVersionSchema = component(
   },
 );
 
+/** The linked goal as habit and task reads carry it (P4-03, ADR-0042). Shared with tasks. */
+export const goalRefSchema = component(
+  z.strictObject({
+    id: z.uuid(),
+    title: z.string(),
+    status: z.enum(GOAL_STATUSES),
+    state: z.enum(GOAL_LINK_STATES).meta({
+      description:
+        '`active`, `archived` (read-only: no new links) or `deleted` (restorable; the link comes back with it).',
+    }),
+  }),
+  { id: 'GoalRef', description: 'The goal a habit or task contributes to.' },
+);
+
 export const habitSchema = component(
   z.strictObject({
     id: z.uuid(),
     categoryId: z.uuid().nullable(),
+    goalId: z
+      .uuid()
+      .nullable()
+      .meta({ description: 'The goal this habit contributes to; `null` = none.' }),
     type: z.enum(HABIT_TYPE_VALUES),
     name: z.string(),
     description: z.string().nullable(),
@@ -171,6 +197,7 @@ export const habitDetailSchema = component(
       description:
         'The version in effect on your today; before the habit starts its first, after the last version ends the last.',
     }),
+    goal: goalRefSchema.nullable().meta({ description: 'The linked goal; `null` = none.' }),
   }),
   { id: 'HabitDetail', description: 'A habit with all its schedule versions.' },
 );
@@ -246,7 +273,7 @@ export const habitCategoryOrderSchema = component(
 
 export const habitConflictErrorSchema = component(
   errorEnvelopeWith(
-    z.enum(['VERSION_CONFLICT', 'ORDER_MISMATCH', 'HABIT_DATES_CONFLICT']),
+    z.enum(['VERSION_CONFLICT', 'ORDER_MISMATCH', 'HABIT_DATES_CONFLICT', 'GOAL_ARCHIVED']),
     z
       .strictObject({
         currentVersion: z.int().min(1).optional(),
@@ -260,7 +287,7 @@ export const habitConflictErrorSchema = component(
   {
     id: 'HabitConflictError',
     description:
-      '409: `VERSION_CONFLICT` (the habit is no longer `expectedVersion`; `details.currentVersion`), `ORDER_MISMATCH` (the order does not list exactly your active habits; read them again) or `HABIT_DATES_CONFLICT` (recorded days or a later schedule version would fall outside the new dates; `details.reason`).',
+      '409: `VERSION_CONFLICT` (the habit is no longer `expectedVersion`; `details.currentVersion`), `ORDER_MISMATCH` (the order does not list exactly your active habits; read them again) `HABIT_DATES_CONFLICT` (recorded days or a later schedule version would fall outside the new dates; `details.reason`) or `GOAL_ARCHIVED` (the `goalId` given is archived: restore the goal first).',
   },
 );
 
@@ -287,7 +314,7 @@ export const habitOrCategoryNotFoundErrorSchema = component(
   {
     id: 'HabitOrCategoryNotFoundError',
     description:
-      '404 `NOT_FOUND`: the habit, or the `categoryId` given, is not one of yours (missing, deleted or someone else’s look the same).',
+      '404 `NOT_FOUND`: the habit, or the `categoryId` or `goalId` given, is not one of yours (missing, deleted or someone else’s look the same).',
   },
 );
 

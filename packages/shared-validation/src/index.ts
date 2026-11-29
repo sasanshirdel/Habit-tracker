@@ -236,6 +236,7 @@ export {
   type GoalUpdateRequest,
 } from './goals.js';
 export {
+  SUBTASK_GOAL_MESSAGE,
   TASK_LIMITS,
   TASK_LIST_STATE_VALUES,
   TASK_PRIORITY_VALUES,

@@ -22,6 +22,7 @@ describe('task schemas (P4-04, ADR-0040)', () => {
       notes: null,
       parentId: null,
       categoryId: null,
+      goalId: null,
       status: 'todo',
       priority: 'medium',
       startDate: null,
@@ -62,7 +63,12 @@ describe('task schemas (P4-04, ADR-0040)', () => {
     bad({ estimatedMinutes: TASK_LIMITS.minutesMax + 1 });
     bad({ actualMinutes: -1 });
     bad({ parentId: 'nope' });
-    bad({ goalId: ID });
+    bad({ goalId: 'nope' });
+    // P4-03: a subtask counts through its parent, so it cannot carry a goal of its own.
+    bad({ parentId: ID, goalId: ID });
+    expect(taskCreateSchema.safeParse({ title: 'T', goalId: ID }).success).toBe(true);
+    expect(taskUpdateSchema.safeParse({ goalId: null }).success).toBe(true);
+    expect(taskListQuerySchema.safeParse({ goalId: 'none' }).success).toBe(true);
     bad({ recurrence: 'daily' });
     const ok = taskCreateSchema.parse({
       title: 'T',

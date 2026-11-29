@@ -8,6 +8,8 @@
  * Dates are ISO `YYYY-MM-DD` local calendar dates (Gregorian); instants are ISO 8601 UTC strings.
  */
 
+import type { GoalRef } from './goals.js';
+
 export const HABIT_TYPE_VALUES = [
   'binary',
   'numeric',
@@ -106,6 +108,8 @@ export interface HabitCategory {
 export interface Habit {
   id: string;
   categoryId: string | null;
+  /** The goal this habit contributes to (P4-03, ADR-0042); `null` = none. */
+  goalId: string | null;
   type: HabitType;
   name: string;
   description: string | null;
@@ -151,6 +155,8 @@ export interface HabitDetail {
    * first version, after its last version ends the last one. `null` only without versions.
    */
   currentVersionId: string | null;
+  /** The linked goal (P4-03): title and state, also while it is archived or deleted. */
+  goal: GoalRef | null;
 }
 
 /** Answer to a schedule change (P3-03 rules over HTTP): what happened and the habit now. */

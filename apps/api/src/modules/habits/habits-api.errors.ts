@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { ApiException } from '../../common/errors/api-exception.js';
+import { GoalLinkError } from './goal-link.js';
 import { HabitCategoryNotFoundError, HabitDatesInvalidError } from './habit.repository.js';
 import { HabitNotFoundError } from './habit-schedule.service.js';
 import { HabitWriteError } from './habit.service.js';
@@ -26,6 +27,11 @@ export function toHabitsApiError(error: unknown): unknown {
   }
   if (error instanceof HabitCategoryNotFoundError) {
     return new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Habit category not found.');
+  }
+  if (error instanceof GoalLinkError) {
+    return error.reason === 'archived'
+      ? new ApiException(HttpStatus.CONFLICT, 'GOAL_ARCHIVED', 'The goal is archived.')
+      : new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Goal not found.');
   }
   if (error instanceof HabitDatesInvalidError) {
     return fieldIssue('endsOn', 'Must not end before it starts');

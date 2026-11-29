@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { GoalLinksController } from './goal-links.controller.js';
+import { GoalLinksService } from './goal-links.service.js';
 import { GoalProgressController } from './goal-progress.controller.js';
 import { GoalProgressService } from './goal-progress.service.js';
 import { GoalPurgeHandler, GoalPurgeService } from './goal-purge.js';
@@ -10,11 +12,12 @@ import { GoalsDataExportContributor } from './goals-data-export.contributor.js';
  * Goals feature module (backlog P4-01, ADR-0039): the `goals` table, its API under `/goals` and
  * its data-export section. Categories are the user's habit categories (one list of life areas).
  * Milestones and the append-only progress history (P4-02, ADR-0041) live under
- * `/goals/{goalId}/…`; links to habits and tasks are P4-03.
+ * `/goals/{goalId}/…`; the habits and tasks linked to a goal (P4-03, ADR-0042) are read at
+ * `/goals/{goalId}/links` and written on the habit or task.
  */
 @Module({
-  controllers: [GoalsController, GoalProgressController],
-  providers: [GoalService, GoalProgressService, GoalsDataExportContributor],
+  controllers: [GoalsController, GoalProgressController, GoalLinksController],
+  providers: [GoalService, GoalProgressService, GoalLinksService, GoalsDataExportContributor],
   exports: [GoalService, GoalProgressService],
 })
 export class GoalsModule {}
