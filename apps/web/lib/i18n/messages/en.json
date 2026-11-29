@@ -316,6 +316,7 @@
     "CATEGORY_NAME_TAKEN": "You already have a category with this name.",
     "ORDER_MISMATCH": "Your list changed in the meantime. Reload and try again.",
     "HABIT_DATES_CONFLICT": "Some recorded days would fall outside these dates. Choose other dates or clear those days first.",
+    "GOAL_ARCHIVED": "This goal is archived. Restore it to change it.",
     "PAYLOAD_TOO_LARGE": "That's too large to upload.",
     "UNSUPPORTED_MEDIA_TYPE": "That file type isn't supported.",
     "RATE_LIMITED": "Too many requests. {seconds, plural, =0 {Try again in a moment.} one {Try again in # second.} other {Try again in # seconds.}}",

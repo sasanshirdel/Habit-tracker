@@ -129,3 +129,23 @@ export type {
   HabitActivityItem,
   HabitActivityKind,
 } from './habits.js';
+export {
+  GOAL_DELETED_RESTORE_DAYS,
+  GOAL_LIST_MAX,
+  GOAL_LIST_STATES,
+  GOAL_PRIORITIES,
+  GOAL_SORTS,
+  GOAL_STATUSES,
+  GOAL_TYPES,
+  GOAL_VISIBILITIES,
+} from './goals.js';
+export type {
+  Goal,
+  GoalList,
+  GoalListState,
+  GoalPriority,
+  GoalSort,
+  GoalStatus,
+  GoalType,
+  GoalVisibility,
+} from './goals.js';

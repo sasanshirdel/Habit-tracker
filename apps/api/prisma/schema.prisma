@@ -178,6 +178,7 @@ model User {
   habitNotes           HabitNote[]
   habitPauses          HabitPause[]
   habitBatchOperations HabitBatchOperation[]
+  goals                Goal[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -675,4 +676,98 @@ model HabitBatchOperation {
 
   @@unique([userId, operationId])
   @@map("habit_batch_operations")
+}
+
+// ── Goals (backlog P4-01, ADR-0039) ─────────────────────────────────────────────────────────────
+
+/// Goal types of PRD §3.2.
+enum GoalType {
+  personal
+  professional
+  financial
+  health
+  learning
+  outcome
+  process
+  numeric
+  custom
+
+  @@map("goal_type")
+}
+
+/// Lowest first: PostgreSQL sorts an enum by this order.
+enum GoalPriority {
+  low
+  medium
+  high
+  critical
+
+  @@map("goal_priority")
+}
+
+enum GoalStatus {
+  not_started
+  in_progress
+  on_hold
+  completed
+  abandoned
+
+  @@map("goal_status")
+}
+
+/// Only `private` until sharing exists (Phase 9 adds values; additive `ALTER TYPE … ADD VALUE`).
+enum GoalVisibility {
+  private
+
+  @@map("goal_visibility")
+}
+
+/// A goal. Milestones and progress history (P4-02) and habit/task links (P4-03) come later.
+model Goal {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  userId          String         @map("user_id") @db.Uuid
+  /// One of the owner's habit categories (shared "life areas"). The composite foreign key
+  /// (category_id, user_id) → habit_categories(id, user_id) is written in SQL with
+  /// `ON DELETE SET NULL (category_id)` — Prisma cannot express a column-list SET NULL, so the
+  /// relation is not declared here (ADR-0039).
+  categoryId      String?        @map("category_id") @db.Uuid
+  type            GoalType
+  /// The user's label when `type` is `custom` (1..40 characters); null otherwise (CHECK).
+  customType      String?        @map("custom_type")
+  /// 1..200 characters.
+  title           String
+  /// Up to 2000 characters.
+  description     String?
+  /// Up to 1000 characters: how the user will know the goal is reached.
+  successCriteria String?        @map("success_criteria")
+  /// Measurable target amount, 0..999,999,999,999.999; required for numeric goals (CHECK).
+  targetValue     Decimal?       @map("target_value") @db.Decimal(15, 3)
+  /// Unit of the target amount; only with an amount (CHECK).
+  targetUnit      String?        @map("target_unit")
+  /// First local date (inclusive).
+  startDate       DateTime       @map("start_date") @db.Date
+  /// Local date the user aims for; never before `start_date` (CHECK).
+  targetDate      DateTime?      @map("target_date") @db.Date
+  priority        GoalPriority   @default(medium)
+  status          GoalStatus     @default(not_started)
+  visibility      GoalVisibility @default(private)
+  /// Set while `status` is `completed` (CHECK), when it became completed.
+  completedAt     DateTime?      @map("completed_at") @db.Timestamptz(3)
+  /// Optimistic-concurrency version (ADR-0006).
+  version         Int            @default(1)
+  /// Archived goals are read-only and leave the active list (restorable).
+  archivedAt      DateTime?      @map("archived_at") @db.Timestamptz(3)
+  /// Soft delete: restorable for 30 days, then purged by the daily job.
+  deletedAt       DateTime?      @map("deleted_at") @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Target for P4-02/P4-03 children's composite (goal, owner) foreign keys.
+  @@unique([id, userId])
+  @@index([userId, archivedAt, deletedAt])
+  @@index([categoryId, userId])
+  @@index([deletedAt])
+  @@map("goals")
 }

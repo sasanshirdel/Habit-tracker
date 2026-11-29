@@ -100,6 +100,7 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
 
     const schedulers = await system().getJobSchedulers(0, -1);
     expect(schedulers.map((s) => s.key).sort()).toEqual([
+      'goals.deleted-purge-daily',
       'habits.deleted-purge-daily',
       'identity.account-purge-daily',
       'identity.retention-cleanup-daily',

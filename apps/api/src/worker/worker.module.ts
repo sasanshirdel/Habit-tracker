@@ -12,6 +12,7 @@ import {
   PasswordResetEmailHandler,
   VerificationEmailHandler,
 } from '../modules/identity/index.js';
+import { GOAL_SCHEDULES, GoalPurgeHandler, GoalsJobsModule } from '../modules/goals/index.js';
 import { HABIT_SCHEDULES, HabitPurgeHandler, HabitsJobsModule } from '../modules/habits/index.js';
 import { QueueModule } from '../queue/queue.module.js';
 import { JOB_HANDLERS, type JobHandler } from './job-handler.js';
@@ -40,6 +41,8 @@ import { WorkerHost } from './worker-host.service.js';
     IdentityJobsModule,
     // P3-06: daily purge of deleted habits.
     HabitsJobsModule,
+    // P4-01: daily purge of deleted goals.
+    GoalsJobsModule,
   ],
   providers: [
     SystemNoopJobHandler,
@@ -54,6 +57,7 @@ import { WorkerHost } from './worker-host.service.js';
         accountPurge: AccountPurgeHandler,
         identityRetention: IdentityRetentionHandler,
         habitPurge: HabitPurgeHandler,
+        goalPurge: GoalPurgeHandler,
       ): JobHandler[] => [
         noop,
         verificationEmail,
@@ -63,6 +67,7 @@ import { WorkerHost } from './worker-host.service.js';
         accountPurge,
         identityRetention,
         habitPurge,
+        goalPurge,
       ],
       inject: [
         SystemNoopJobHandler,
@@ -73,10 +78,14 @@ import { WorkerHost } from './worker-host.service.js';
         AccountPurgeHandler,
         IdentityRetentionHandler,
         HabitPurgeHandler,
+        GoalPurgeHandler,
       ],
     },
     // Recurring jobs (ADR-0026): feature modules declare them next to their jobs.
-    { provide: JOB_SCHEDULES, useValue: [...IDENTITY_SCHEDULES, ...HABIT_SCHEDULES] },
+    {
+      provide: JOB_SCHEDULES,
+      useValue: [...IDENTITY_SCHEDULES, ...HABIT_SCHEDULES, ...GOAL_SCHEDULES],
+    },
     JobScheduleRegistrar,
     WorkerHost,
   ],

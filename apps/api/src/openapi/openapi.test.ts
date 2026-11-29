@@ -103,6 +103,11 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/auth/session',
       '/auth/verification/confirm',
       '/auth/verification/resend',
+      '/goals',
+      '/goals/{goalId}',
+      '/goals/{goalId}/archive',
+      '/goals/{goalId}/restore',
+      '/goals/{goalId}/undelete',
       '/habit-categories',
       '/habit-categories/{categoryId}',
       '/habit-categories/order',
@@ -130,6 +135,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
     expect(doc.tags.map((t) => t.name)).toEqual([
       'Account',
       'Auth',
+      'Goals',
       'Habit categories',
       'Habit check-ins',
       'Habit metrics',
@@ -180,7 +186,18 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/habit-categories/{categoryId}', 'patch', 'updateHabitCategory'],
       ['/habit-categories/{categoryId}', 'delete', 'deleteHabitCategory'],
     ];
-    for (const [path, method, operationId] of habitOps) {
+    // P4-01: the goals API (ADR-0039).
+    const goalOps: [string, 'get' | 'post' | 'patch' | 'delete', string][] = [
+      ['/goals', 'get', 'listGoals'],
+      ['/goals', 'post', 'createGoal'],
+      ['/goals/{goalId}', 'get', 'getGoal'],
+      ['/goals/{goalId}', 'patch', 'updateGoal'],
+      ['/goals/{goalId}', 'delete', 'deleteGoal'],
+      ['/goals/{goalId}/archive', 'post', 'archiveGoal'],
+      ['/goals/{goalId}/restore', 'post', 'restoreGoal'],
+      ['/goals/{goalId}/undelete', 'post', 'undeleteGoal'],
+    ];
+    for (const [path, method, operationId] of [...habitOps, ...goalOps]) {
       expect(op(doc, path, method).operationId).toBe(operationId);
     }
   });
@@ -207,6 +224,10 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'CsrfFailedError',
       'DependencyStatus',
       'EmailVerifiedResponse',
+      'Goal',
+      'GoalConflictError',
+      'GoalList',
+      'GoalNotFoundError',
       'Habit',
       'HabitActivityItem',
       'HabitActivityList',
