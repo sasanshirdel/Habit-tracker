@@ -413,7 +413,8 @@ function DetailHeader({
             {version ? (
               <p className="text-sm text-text-primary" data-schedule-summary="">
                 <ScheduleText version={version} locale={locale} />
-                {' · '}
+                {/* No-break space: when the line wraps, the separator stays with the schedule. */}
+                {'\u00a0· '}
                 <span className="text-text-secondary">
                   {t('detail.since', { day: longDate(habit.startsOn, locale, calendar) })}
                 </span>
