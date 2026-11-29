@@ -445,3 +445,36 @@ export interface HabitWeek {
   /** More than {@link HABIT_WEEK_MAX_HABITS} active habits matched: only the first ones are here. */
   truncated: boolean;
 }
+
+// ── Habit detail: notes and activity (P3-09, ADR-0037) ──────────────────────────────────────────
+
+export const HABIT_ACTIVITY_KINDS = ['created', 'check_in', 'schedule_change', 'note'] as const;
+/** What an activity entry is about. */
+export type HabitActivityKind = (typeof HABIT_ACTIVITY_KINDS)[number];
+
+/**
+ * One entry of a habit's activity log (P3-09, `GET /habits/{id}/activity`), read from the
+ * existing tables: the habit's creation, check-ins that changed a day (repeats are left out),
+ * schedule changes (ADR-0030) and notes (by creation; a deleted note leaves the log). `id` is the
+ * source row's id; `at` (ISO instant) orders the log, newest first, then by id.
+ */
+export type HabitActivityItem =
+  | { id: string; at: string; kind: 'created'; startsOn: string }
+  | {
+      id: string;
+      at: string;
+      kind: 'check_in';
+      localDate: string;
+      action: HabitCheckInAction;
+      value: number | null;
+    }
+  | {
+      id: string;
+      at: string;
+      kind: 'schedule_change';
+      operation: HabitScheduleOperation;
+      effectiveFrom: string;
+      isCorrection: boolean;
+      reason: string | null;
+    }
+  | { id: string; at: string; kind: 'note'; localDate: string | null; body: string };

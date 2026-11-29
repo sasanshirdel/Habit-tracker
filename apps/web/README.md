@@ -71,6 +71,20 @@ Next.js 16 App Router frontend, bilingual from the first page:
   `components/habits/habits-mobile.test.tsx`, Playwright `e2e/browser/habits-mobile.spec.ts`
   (360×740 and 390×844, en and fa: journey, no page overflow, touch-target sizes); shared steps in
   `e2e/browser/habits-helpers.ts`.
+- **Habit detail page** (P3-09, ADR-0037): `/{locale}/habits/{habitId}` renders
+  `components/habits/detail/habit-detail-view.tsx` below the `AuthGate` (the server page only
+  checks the id's shape). Data: `lib/habits/detail-queries.ts` (habit, statuses, metrics, notes,
+  activity, the calendar check-in and note writes; keys under `['habits', 'detail', id]`, 404 →
+  not-found state); pure helpers in `lib/habits/detail.ts` (month grids and month shifts in the
+  user's calendar and week start, heatmap columns and levels, stats windows, schedule in words,
+  `editorRowOf` to reuse the matrix's `ValueEditor` and dialog). Parts: `history-calendar.tsx`
+  (month view; Done/Skip/Clear or the value editor in a popover for today and past days),
+  `habit-heatmap.tsx` (ARIA grid, roving tab stop, arrows mirrored in RTL, hatched/dashed/dotted
+  patterns, legend, summary), `habit-trends.tsx` (SVG bars + data table), `habit-notes.tsx`
+  (private notes, shared `habitNoteBodySchema` for feedback), `habit-activity.tsx`. Entry points:
+  the matrix row name (pointer) and row menu "Open …" (keyboard), the phone card's name. Tests:
+  `components/habits/detail/habit-detail.test.tsx`, Playwright `e2e/browser/habit-detail.spec.ts`
+  (en and fa journey, heatmap keyboard, 360 px, unknown habit).
 
 - **Application shell** (P1-11, ARCHITECTURE §7): pages in the `app/[locale]/(app)` route group
   (no URL segment) render inside `components/shell/app-shell.tsx`:

@@ -811,3 +811,40 @@ export type HabitCategoryUpdateRequest = z.output<typeof habitCategoryUpdateSche
 /** A new order of all the user's categories: every one exactly once, first = top. */
 export const habitCategoryReorderSchema = z.strictObject({ categoryIds: orderedIdsSchema });
 export type HabitCategoryReorderRequest = z.output<typeof habitCategoryReorderSchema>;
+
+// ── Habit detail: notes and activity (P3-09, ADR-0037) ──────────────────────────────────────────
+
+/** Notes a habit may hold (bounds a user's storage; interim, ROADMAP #27). */
+export const HABIT_NOTES_MAX_PER_HABIT = 1000;
+
+/**
+ * A new private note on a habit (P3-09): the text (1..5000 characters, line breaks kept) and,
+ * optionally, the local day it is about (not after the user's today; checked by the API).
+ */
+export const habitNoteCreateSchema = z.strictObject({
+  body: habitNoteBodySchema,
+  localDate: habitDateSchema.nullable().default(null),
+});
+export type HabitNoteCreateInput = z.input<typeof habitNoteCreateSchema>;
+export type HabitNoteCreateRequest = z.output<typeof habitNoteCreateSchema>;
+
+/** Edit a note: new text and/or day; optional `expectedVersion` (→ 409 `VERSION_CONFLICT`). */
+export const habitNoteUpdateSchema = z
+  .strictObject({
+    body: habitNoteBodySchema.optional(),
+    localDate: habitDateSchema.nullable().optional(),
+    expectedVersion: expectedVersionSchema.optional(),
+  })
+  .refine((value) => value.body !== undefined || value.localDate !== undefined, {
+    message: 'Change at least one field',
+  });
+export type HabitNoteUpdateInput = z.input<typeof habitNoteUpdateSchema>;
+export type HabitNoteUpdateRequest = z.output<typeof habitNoteUpdateSchema>;
+
+/** A page of a habit's notes (newest first): the shared `limit`/`cursor`. */
+export const habitNoteListQuerySchema = z.strictObject({ ...paginationQuerySchema.shape });
+export type HabitNoteListQuery = z.output<typeof habitNoteListQuerySchema>;
+
+/** A page of a habit's activity (newest first): the shared `limit`/`cursor`. */
+export const habitActivityQuerySchema = z.strictObject({ ...paginationQuerySchema.shape });
+export type HabitActivityQuery = z.output<typeof habitActivityQuerySchema>;

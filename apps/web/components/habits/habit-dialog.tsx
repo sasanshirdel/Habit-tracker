@@ -182,6 +182,7 @@ function HabitForm({
       let version = habit.version;
       const changes: HabitUpdateInput = {};
       if (body.name !== habit.name) changes.name = body.name;
+      if (body.description !== habit.description) changes.description = body.description;
       if (unitRule !== 'none' && body.unit !== habit.unit) changes.unit = body.unit;
       if (body.categoryId !== habit.categoryId) changes.categoryId = body.categoryId;
       if (body.icon !== habit.icon) changes.icon = body.icon;
@@ -257,6 +258,23 @@ function HabitForm({
 
       <Field label={t('form.name')} error={fieldError('name')} name="name">
         {(props) => <Input {...props} autoComplete="off" {...register('name')} />}
+      </Field>
+
+      <Field
+        label={t('form.description')}
+        hint={t('form.descriptionHint')}
+        error={fieldError('description')}
+        name="description"
+      >
+        {(props) => (
+          <textarea
+            {...props}
+            dir="auto"
+            rows={2}
+            className="min-h-16 w-full rounded-md border border-border-strong bg-transparent px-3 py-2 text-base text-text-primary outline-none placeholder:text-text-secondary focus-visible:ring-[3px] focus-visible:ring-accent/50 aria-invalid:border-danger md:text-sm"
+            {...register('description')}
+          />
+        )}
       </Field>
 
       <Field

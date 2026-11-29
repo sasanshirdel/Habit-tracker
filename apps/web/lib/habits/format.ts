@@ -50,12 +50,18 @@ export function dayHeader(
 
 /** A full date for labels: "Monday, 23 November 2026" / "دوشنبه ۳ آذر ۱۴۰۵". */
 export function longDate(date: string, locale: Locale, calendar: CalendarSystem): string {
-  return dateFormatter(locale, calendar, {
+  const formatter = dateFormatter(locale, calendar, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(instantOf(date));
+  });
+  if (locale !== 'fa') return formatter.format(instantOf(date));
+  // ICU's Persian full-date pattern is "y MMMM d, EEEE" ("۱۴۰۵ آذر ۷, شنبه", with a Latin comma);
+  // Persian prose reads weekday, day, month, year.
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    formatter.formatToParts(instantOf(date)).find((p) => p.type === type)?.value ?? '';
+  return `${part('weekday')} ${part('day')} ${part('month')} ${part('year')}`;
 }
 
 /** The week's range as a title: "23 – 29 Nov 2026" / "۲ تا ۸ آذر ۱۴۰۵". */

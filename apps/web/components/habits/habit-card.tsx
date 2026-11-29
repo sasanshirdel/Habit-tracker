@@ -28,6 +28,7 @@ import { habitIconOf } from '@/lib/habits/icons';
 import { periodOfDay } from '@/lib/habits/mobile';
 import { isEditableDay, toggleChange, type CellChange } from '@/lib/habits/optimistic';
 import type { Locale } from '@/lib/i18n/config';
+import { Link } from '@/lib/i18n/navigation';
 import { cellLookOf, isYesNo, LOOK_CLASSES, LookIcon, ValueEditor, valueLabel } from './day-cell';
 import type { RowAction } from './habit-row';
 
@@ -113,8 +114,15 @@ export const HabitCard = memo(function HabitCard({
           <Icon className="size-5 text-text-primary" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-base font-medium text-text-primary" title={habit.name}>
-            {habit.name}
+          <h3 className="text-base font-medium text-text-primary" title={habit.name}>
+            {/* The name opens the detail page (P3-09); 44 px tall like every control here. */}
+            <Link
+              href={`/habits/${habit.id}`}
+              data-habit-link={habit.id}
+              className="-my-2.5 flex min-h-11 items-center underline-offset-4 hover:underline"
+            >
+              <span className="truncate">{habit.name}</span>
+            </Link>
           </h3>
           <p
             id={`card-status-${habit.id}`}

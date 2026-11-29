@@ -9,13 +9,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@habit/ui';
-import { ArchiveIcon, EllipsisIcon, FlameIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import {
+  ArchiveIcon,
+  EllipsisIcon,
+  ExternalLinkIcon,
+  FlameIcon,
+  PencilIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { memo } from 'react';
 import { colorClassesOf } from '@/lib/habits/format';
 import { habitIconOf } from '@/lib/habits/icons';
 import type { CellChange } from '@/lib/habits/optimistic';
 import type { Locale } from '@/lib/i18n/config';
+import { Link } from '@/lib/i18n/navigation';
 import { DayCell } from './day-cell';
 
 export type RowAction = 'edit' | 'archive' | 'delete';
@@ -74,12 +82,17 @@ export const HabitRow = memo(function HabitRow({
             <Icon className="size-4 text-text-primary" />
           </span>
           <span className="min-w-0 flex-1">
-            <span
-              className="block truncate text-sm font-medium text-text-primary"
+            {/* Mouse/touch shortcut to the detail page; keyboard users open it from the row's
+                menu, so the grid keeps one tab stop (P3-09). */}
+            <Link
+              href={`/habits/${habit.id}`}
+              tabIndex={-1}
+              data-habit-link={habit.id}
+              className="block truncate text-sm font-medium text-text-primary hover:underline"
               title={habit.name}
             >
               {habit.name}
-            </span>
+            </Link>
             <span className="block truncate text-xs text-text-secondary">
               {t(`types.${habit.type}`)}
             </span>
@@ -94,6 +107,12 @@ export const HabitRow = memo(function HabitRow({
               <EllipsisIcon aria-hidden="true" className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
+              <DropdownMenuItem asChild>
+                <Link href={`/habits/${habit.id}`} data-habit-open={habit.id}>
+                  <ExternalLinkIcon aria-hidden="true" />
+                  {t('row.open', { habit: habit.name })}
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onAction('edit', row)}>
                 <PencilIcon aria-hidden="true" />
                 {t('row.edit')}

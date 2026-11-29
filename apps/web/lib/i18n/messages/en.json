@@ -710,7 +710,8 @@
       "actions": "Actions for {habit}",
       "edit": "Edit",
       "archive": "Archive",
-      "delete": "Delete"
+      "delete": "Delete",
+      "open": "Open {habit}"
     },
     "empty": {
       "title": "No habits yet",
@@ -854,7 +855,158 @@
         "startsOn": "Enter a date between 2000 and 2099.",
         "categoryId": "Choose a category or create it first.",
         "graceDays": "Enter 0 to 7 days.",
-        "root": "Some values are not valid. Check the form."
+        "root": "Some values are not valid. Check the form.",
+        "description": "Up to 2,000 characters, without control characters."
+      },
+      "description": "Description",
+      "descriptionHint": "Optional: why this habit matters, or how you do it."
+    },
+    "detail": {
+      "loading": "Loading the habit…",
+      "back": "All habits",
+      "noCategory": "No category",
+      "since": "since {day}",
+      "state": {
+        "active": "Active",
+        "archived": "Archived"
+      },
+      "actions": {
+        "label": "Habit actions"
+      },
+      "notFound": {
+        "title": "Habit not found",
+        "description": "It may have been deleted, or the link is wrong.",
+        "back": "Back to habits"
+      },
+      "sections": {
+        "stats": "Overview",
+        "calendar": "History",
+        "about": "About this habit",
+        "goal": "Related goal",
+        "heatmap": "Last 12 months",
+        "trends": "Trends",
+        "notes": "Notes",
+        "activity": "Recent activity"
+      },
+      "goal": {
+        "empty": "Goals arrive in a later update. You will be able to link this habit to a goal here."
+      },
+      "calendar": {
+        "previous": "Previous month",
+        "next": "Next month",
+        "current": "This month",
+        "editHint": "Choose today or a past day to change it. Upcoming days can’t be changed yet.",
+        "archivedHint": "This habit is archived: restore it to change its days.",
+        "saving": "saving",
+        "markDone": "Mark done"
+      },
+      "heatmap": {
+        "summary": "From {from} to {to}: {completed, plural, one {# day completed} other {# days completed}}, {missed, plural, one {# missed} other {# missed}}, {skipped, plural, one {# skipped} other {# skipped}}.",
+        "label": "Daily history of {habit} over the last 12 months",
+        "legend": "Legend",
+        "less": "Less",
+        "more": "More",
+        "levelsHint": "Darker squares mean more progress; a full square is a completed day.",
+        "legendItems": {
+          "missed": "Missed",
+          "skipped": "Skipped",
+          "paused": "Paused",
+          "none": "Not scheduled or upcoming",
+          "untracked": "Before the start or after the end"
+        },
+        "counts": "{completed} completed · {missed} missed"
+      },
+      "trends": {
+        "weekly": "Weekly consistency",
+        "monthly": "Monthly consistency",
+        "noData": "No judged days yet",
+        "average": "Average {rate}",
+        "chartHint": "Bar chart of the completion rate per period, oldest to newest. The same numbers are in the table below.",
+        "showTable": "Show as a table",
+        "tableCaption": "{title} as a table",
+        "period": "Period",
+        "completed": "Completed",
+        "rate": "Completion",
+        "partial": "(partial)",
+        "ofJudged": "{completed} of {judged}"
+      },
+      "notes": {
+        "private": "Notes are private: only you can see them.",
+        "label": "New note",
+        "placeholder": "What helped, what got in the way…",
+        "aboutDay": "About a day (optional)",
+        "add": "Add note",
+        "saving": "Saving…",
+        "loading": "Loading notes…",
+        "empty": "No notes yet.",
+        "listLabel": "Your notes",
+        "more": "Show more notes",
+        "saved": "Note saved",
+        "deleted": "Note deleted",
+        "failed": "That didn’t work",
+        "forDay": "About {day}",
+        "general": "About the habit",
+        "edited": "edited",
+        "editLabel": "Edit note",
+        "save": "Save",
+        "cancel": "Cancel",
+        "confirmDelete": "Delete this note for good?",
+        "delete": "Delete",
+        "keep": "Keep",
+        "edit": "Edit",
+        "errors": {
+          "required": "Write something first.",
+          "tooLong": "Notes can be up to {max, number} characters.",
+          "invalid": "This text contains characters that can’t be saved.",
+          "future": "Choose today or an earlier day."
+        }
+      },
+      "activity": {
+        "created": "Habit created, starting {day}",
+        "skipped": "Skipped {day}",
+        "cleared": "Cleared {day}",
+        "done": "Marked {day} done",
+        "notDone": "Marked {day} not done",
+        "recorded": "Recorded {value} for {day}",
+        "correction": "Schedule corrected from {day}",
+        "schedule": "Schedule changed from {day}",
+        "noteForDay": "Note added about {day}",
+        "note": "Note added",
+        "loading": "Loading activity…",
+        "listLabel": "Activity, newest first",
+        "more": "Show more activity"
+      },
+      "schedule": {
+        "daily": "Every day",
+        "weekdays": "Every {days}",
+        "interval": "{count, plural, one {Every day} other {Every # days}}",
+        "timesPerPeriod": "{count, plural, one {# time} other {# times}} {period, select, week {a week} other {a month}}",
+        "monthlyDays": "On day {days} of each month",
+        "lastDay": "the last day"
+      },
+      "about": {
+        "description": "Description",
+        "noDescription": "No description yet — add one with Edit.",
+        "schedule": "Schedule",
+        "grace": "{count, plural, one {# grace day} other {# grace days}}",
+        "dates": "Dates",
+        "range": "{from} to {to}",
+        "from": "From {from}, no end date",
+        "versions": "Schedule versions"
+      },
+      "stats": {
+        "window": "Time window",
+        "windows": {
+          "30": "30 days",
+          "90": "90 days",
+          "365": "1 year"
+        },
+        "current": "Current streak",
+        "longest": "Longest streak",
+        "rate": "Completion",
+        "noRate": "No data yet",
+        "rateHint": "{completed} of {judged} judged",
+        "total": "Completions"
       }
     }
   }

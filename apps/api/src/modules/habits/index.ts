@@ -61,6 +61,11 @@ export {
   type SchedulePlan,
 } from './schedule-versioning.js';
 export { HabitMetricsService } from './habit-metrics.service.js';
+export {
+  HabitDetailService,
+  HabitNoteError,
+  HabitNoteNotFoundError,
+} from './habit-detail.service.js';
 export { HabitWeekService, summarizeWeek } from './habit-week.service.js';
 export { HabitsDataExportContributor } from './habits-data-export.contributor.js';
 export { HabitsJobsModule, HabitsModule } from './habits.module.js';

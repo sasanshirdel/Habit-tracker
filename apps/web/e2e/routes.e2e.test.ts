@@ -342,7 +342,18 @@ describe('application shell (P1-11)', () => {
   });
 
   it('unknown pages below a section still 404', async () => {
-    expect((await get('/en/habits/does-not-exist')).status).toBe(404);
+    expect((await get('/en/habits/does-not-exist/extra')).status).toBe(404);
+    expect((await get('/en/journal/does-not-exist')).status).toBe(404);
+  });
+
+  it('a habit detail URL whose id cannot be a habit id renders the not-found page (P3-09)', async () => {
+    // `/{locale}/habits/{habitId}` is a real route now. Its `notFound()` runs after Next has
+    // streamed the app shell, so the status stays 200 (same Next.js 16.4 limitation as the
+    // catch-all page); the response is `noindex` and carries the 404 fallback.
+    const res = await get('/en/habits/does-not-exist');
+    const html = await res.text();
+    expect(html).toContain('NEXT_HTTP_ERROR_FALLBACK;404');
+    expect(html).toMatch(/<meta name="robots" content="[^"]*noindex/);
   });
 
   it('the landing page links to sign-up and sign-in (ROADMAP decision #10 interim, P2-09)', async () => {
