@@ -776,7 +776,11 @@
       "sun": "Sun",
       "coffee": "Coffee",
       "bike": "Bike",
-      "smile": "Smile"
+      "smile": "Smile",
+      "list": "List",
+      "timer": "Timer",
+      "wallet": "Wallet",
+      "users": "People"
     },
     "form": {
       "createTitle": "New habit",
@@ -859,7 +863,9 @@
         "description": "Up to 2,000 characters, without control characters."
       },
       "description": "Description",
-      "descriptionHint": "Optional: why this habit matters, or how you do it."
+      "descriptionHint": "Optional: why this habit matters, or how you do it.",
+      "templateTitle": "Customise template",
+      "templateDescription": "Everything is editable: change the name, target or schedule before adding it."
     },
     "detail": {
       "loading": "Loading the habit…",
@@ -1007,6 +1013,60 @@
         "noRate": "No data yet",
         "rateHint": "{completed} of {judged} judged",
         "total": "Completions"
+      }
+    },
+    "templates": {
+      "browse": "Browse templates",
+      "title": "Habit templates",
+      "description": "Pick a template, adjust it to fit your life, then add it.",
+      "close": "Close",
+      "search": "Search templates",
+      "searchPlaceholder": "Search, e.g. water or reading",
+      "categories": "Template categories",
+      "allCategories": "All",
+      "count": "{count, plural, =0 {No templates} one {# template} other {# templates}}",
+      "noResults": "No templates match. Try another word or category.",
+      "customizeLabel": "Customise “{habit}”",
+      "listSeparator": ", ",
+      "newCategoryOption": "{category} (new category)",
+      "timesPerWeek": "{count} times a week",
+      "timesPerMonth": "{count} times a month"
+    },
+    "onboarding": {
+      "title": "Let’s set up a starter routine",
+      "description": "Answer three quick questions and we’ll suggest a few small habits. You can change or skip anything.",
+      "progress": "Step {step} of {total}",
+      "skip": "Skip for now",
+      "back": "Back",
+      "next": "Next",
+      "create": "{count, plural, =0 {Add habits} one {Add # habit} other {Add # habits}}",
+      "created": "{count, plural, one {# habit added} other {# habits added}}",
+      "focus": {
+        "question": "What would you like to focus on?",
+        "hint": "Choose one or more areas."
+      },
+      "budget": {
+        "question": "How much time can you give each day?",
+        "hint": "Starting small makes habits stick.",
+        "light": "A few minutes",
+        "lightHint": "About 5 minutes a day — 3 easy habits.",
+        "moderate": "Around 15 minutes",
+        "moderateHint": "4 habits, a little more effort.",
+        "ambitious": "Half an hour or more",
+        "ambitiousHint": "5 habits, including bigger ones."
+      },
+      "time": {
+        "question": "When do you usually have time?",
+        "hint": "We’ll suggest that time for habits without their own.",
+        "morning": "In the morning",
+        "evening": "In the evening",
+        "anytime": "It varies"
+      },
+      "review": {
+        "question": "Your starter routine",
+        "hint": "Untick anything you don’t want and rename habits as you like.",
+        "include": "Include “{habit}”",
+        "name": "Habit name"
       }
     }
   }

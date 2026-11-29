@@ -45,7 +45,9 @@ export type HabitWriteErrorCode =
   /** Another category of the user already has this name (case-insensitively). */
   | 'CATEGORY_NAME_TAKEN'
   /** Input that only the stored state can reject (field-level, see `details.issues`). */
-  | 'INVALID_INPUT';
+  | 'INVALID_INPUT'
+  /** A batch `operationId` was already used for a different request (P3-10). */
+  | 'IDEMPOTENCY_KEY_REUSED';
 
 export class HabitWriteError extends Error {
   override readonly name = 'HabitWriteError';

@@ -32,6 +32,11 @@ export class HabitsDataExportContributor implements UserDataContributor, OnModul
     habit_check_ins: 'included',
     habit_notes: 'included',
     habit_pauses: 'included',
+    // P3-10 (ADR-0038): idempotency receipts of batch adds — request ids and hashes, no content;
+    // the habits they created are exported above.
+    habit_batch_operations: {
+      excluded: 'Idempotency receipts of batch adds (ids and a request hash only, no user content)',
+    },
   } as const;
 
   constructor(private readonly registry: UserDataExportRegistry) {}

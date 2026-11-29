@@ -9,6 +9,7 @@ import type {
   Paginated,
 } from '@habit/shared-types';
 import type {
+  HabitBatchCreateInput,
   HabitCategoryCreateRequest,
   HabitCreateInput,
   HabitScheduleChangeInput,
@@ -240,5 +241,29 @@ export function useCreateCategory() {
     mutationFn: (body: Partial<HabitCategoryCreateRequest> & { name: string }) =>
       api.post<HabitCategory>('/habit-categories', body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: categoriesQueryKey }),
+  });
+}
+
+/** What `POST /habits/from-templates` answers (P3-10, ADR-0038). */
+export interface HabitBatchOutcome {
+  habitIds: string[];
+  categoriesCreated: number;
+  replayed: boolean;
+}
+
+/**
+ * Adds customised templates (the library's "add", the onboarding starter routine) in one atomic,
+ * idempotent request. The operation id is made once per call of `mutate`, so a retry of the same
+ * user action never adds the habits twice.
+ */
+export function useCreateFromTemplates() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (items: HabitBatchCreateInput['items']) =>
+      api.post<HabitBatchOutcome>('/habits/from-templates', {
+        operationId: newOperationId(),
+        items,
+      }),
+    onSuccess: () => refreshHabits(queryClient),
   });
 }

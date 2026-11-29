@@ -10,11 +10,15 @@ import {
   FootprintsIcon,
   HeartIcon,
   LeafIcon,
+  ListTodoIcon,
   MoonIcon,
   MusicIcon,
   PenLineIcon,
   SmileIcon,
   SunIcon,
+  TimerIcon,
+  UsersIcon,
+  WalletIcon,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -39,6 +43,11 @@ export const HABIT_ICONS = {
   coffee: CoffeeIcon,
   bike: BikeIcon,
   smile: SmileIcon,
+  // P3-10: icons of the template library (ADR-0038).
+  list: ListTodoIcon,
+  timer: TimerIcon,
+  wallet: WalletIcon,
+  users: UsersIcon,
 } as const satisfies Record<string, LucideIcon>;
 
 export type HabitIconToken = keyof typeof HABIT_ICONS;

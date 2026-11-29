@@ -16,7 +16,13 @@ import {
   Skeleton,
   toast,
 } from '@habit/ui';
-import { ChevronLeftIcon, ChevronRightIcon, ListChecksIcon, PlusIcon } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  LayoutGridIcon,
+  ListChecksIcon,
+  PlusIcon,
+} from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useCallback, useId, useState } from 'react';
 import { QueryError } from '@/components/status/query-error';
@@ -30,11 +36,14 @@ import {
   useHabitWeek,
   weekQueryKey,
 } from '@/lib/habits/queries';
+import { onboardingDismissed } from '@/lib/habits/templates';
 import type { Locale } from '@/lib/i18n/config';
 import { HabitDialog, type HabitDialogState } from './habit-dialog';
 import { HabitMatrix } from './habit-matrix';
 import type { RowAction } from './habit-row';
 import { HabitsMobile } from './habits-mobile';
+import { Onboarding } from './onboarding';
+import { TemplateLibrary } from './template-library';
 import { useWideLayout } from './use-wide-layout';
 
 const ALL = '';
@@ -58,6 +67,9 @@ export function HabitsView() {
   const [dialog, setDialog] = useState<HabitDialogState>(null);
   const [toDelete, setToDelete] = useState<HabitWeekRow | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  // P3-10: offered while the user has no habits, until skipped or finished (ADR-0038).
+  const [onboarding, setOnboarding] = useState(() => !onboardingDismissed());
   const categoryId = category === ALL ? null : category;
   const queryKey = weekQueryKey(start, categoryId);
   const week = useHabitWeek(start, categoryId);
@@ -118,6 +130,17 @@ export function HabitsView() {
   const NextIcon = locale === 'fa' ? ChevronLeftIcon : ChevronRightIcon;
   const canGoNext = data.to < data.today;
 
+  const browseTemplates = (
+    <Button
+      variant="outline"
+      size={wide ? 'default' : 'lg'}
+      onClick={() => setLibraryOpen(true)}
+      data-browse-templates=""
+    >
+      <LayoutGridIcon aria-hidden="true" />
+      {t('templates.browse')}
+    </Button>
+  );
   const filter = (
     <>
       <label className="sr-only" htmlFor="habit-category-filter">
@@ -140,27 +163,35 @@ export function HabitsView() {
           ))}
         </NativeSelect>
       </div>
+      {wide ? null : <div className="w-full [&>button]:w-full">{browseTemplates}</div>}
     </>
   );
   const empty =
     data.habits.length === 0 ? (
-      <EmptyState
-        icon={<ListChecksIcon />}
-        title={filtered ? t('empty.filteredTitle') : t('empty.title')}
-        description={filtered ? t('empty.filteredDescription') : t('empty.description')}
-        action={
-          filtered ? undefined : (
-            <Button
-              size={wide ? 'default' : 'lg'}
-              onClick={() => setDialog({ mode: 'create' })}
-              data-create-first=""
-            >
-              <PlusIcon aria-hidden="true" />
-              {t('empty.action')}
-            </Button>
-          )
-        }
-      />
+      !filtered && onboarding ? (
+        <Onboarding onFinish={() => setOnboarding(false)} />
+      ) : (
+        <EmptyState
+          icon={<ListChecksIcon />}
+          title={filtered ? t('empty.filteredTitle') : t('empty.title')}
+          description={filtered ? t('empty.filteredDescription') : t('empty.description')}
+          action={
+            filtered ? undefined : (
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button
+                  size={wide ? 'default' : 'lg'}
+                  onClick={() => setDialog({ mode: 'create' })}
+                  data-create-first=""
+                >
+                  <PlusIcon aria-hidden="true" />
+                  {t('empty.action')}
+                </Button>
+                {browseTemplates}
+              </div>
+            )
+          }
+        />
+      )
     ) : null;
 
   return (
@@ -229,6 +260,7 @@ export function HabitsView() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {filter}
+              {browseTemplates}
               <Button onClick={() => setDialog({ mode: 'create' })} data-new-habit="">
                 <PlusIcon aria-hidden="true" />
                 {t('newHabit')}
@@ -327,6 +359,15 @@ export function HabitsView() {
           </div>
         ) : null}
       </section>
+
+      <TemplateLibrary
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onPick={(template) => {
+          setLibraryOpen(false);
+          setDialog({ mode: 'template', template });
+        }}
+      />
 
       <HabitDialog
         state={dialog}

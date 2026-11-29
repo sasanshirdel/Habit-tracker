@@ -89,7 +89,7 @@ export const categoryReorderBodySchema = habitCategoryReorderSchema.meta({
 const localDate = (description: string) => z.iso.date().meta({ description });
 const instant = (description: string) => z.iso.datetime().meta({ description });
 
-const scheduleRuleSchema = z.discriminatedUnion('kind', [
+export const scheduleRuleSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('daily') }),
   z.strictObject({
     kind: z.literal('weekdays'),
@@ -111,7 +111,7 @@ const scheduleRuleSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-const targetSchema = z.strictObject({
+export const targetSchema = z.strictObject({
   comparison: z.enum(HABIT_TARGET_COMPARISONS),
   value: z.number(),
 });

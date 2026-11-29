@@ -11,7 +11,7 @@ import {
   type HabitDefinition,
   type HabitScheduleRuleDraft,
 } from '@habit/shared-validation';
-import { PrismaService } from '../../database/index.js';
+import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import {
   toDbDate,
@@ -83,6 +83,72 @@ const FOREIGN_KEY_VIOLATION = 'P2003';
  * are invisible here except to the data export. The habits API is `HabitService` (P3-06);
  * schedule changes are `HabitScheduleService` (P3-03); check-ins are `HabitCheckInService` (P3-04).
  */
+/**
+ * {@link HabitRepository.createHabit} inside a caller's transaction (P3-10: a batch adds several
+ * habits atomically). Without `input.position` it takes the user's habit-list lock itself.
+ */
+export async function createHabitIn(
+  tx: DatabaseTransaction,
+  userId: string,
+  input: NewHabit,
+  now: Date,
+): Promise<HabitWithSchedule> {
+  // The first version snapshots the user's week start and calendar (ADR-0030).
+  const context = await readScheduleContext(tx, userId, now);
+  const startsOn = input.startsOn ?? context.today;
+  if (input.endsOn !== null && input.endsOn < startsOn) throw new HabitDatesInvalidError();
+  const definition = {
+    ...input.definition,
+    schedule: resolveScheduleRule(input.definition.schedule, startsOn),
+  };
+  let position = input.position;
+  if (position === undefined) {
+    await lockHabitList(tx, userId);
+    position = await nextHabitPosition(tx, userId);
+  }
+  const habit = await tx.habit.create({
+    data: {
+      userId,
+      categoryId: input.categoryId,
+      type: definition.type,
+      name: input.name,
+      description: input.description,
+      unit: definition.unit,
+      icon: input.icon,
+      color: input.color,
+      startsOn: toDbDate(startsOn),
+      endsOn: input.endsOn === null ? null : toDbDate(input.endsOn),
+      preferredTimeMinutes:
+        input.preferredTime === null ? null : preferredTimeToMinutes(input.preferredTime),
+      position,
+    },
+  });
+  const version = await tx.habitScheduleVersion.create({
+    data: {
+      userId,
+      habitId: habit.id,
+      habitType: habit.type,
+      effectiveFrom: habit.startsOn,
+      ...versionRuleColumns(definition, context),
+    },
+  });
+  const first = toScheduleVersion(version);
+  await recordScheduleChange(tx, {
+    userId,
+    habitId: habit.id,
+    versionId: first.id,
+    operation: 'create',
+    effectiveFrom: first.effectiveFrom,
+    localToday: context.today,
+    isCorrection: false,
+    reason: null,
+    affectedRecordedDays: 0,
+    before: null,
+    after: [snapshotOf(first)],
+  });
+  return { habit: toHabit(habit), scheduleVersions: [first] };
+}
+
 @Injectable()
 export class HabitRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -100,62 +166,7 @@ export class HabitRepository {
   ): Promise<HabitWithSchedule> {
     const now = options.now ?? new Date();
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        // The first version snapshots the user's week start and calendar (ADR-0030).
-        const context = await readScheduleContext(tx, userId, now);
-        const startsOn = input.startsOn ?? context.today;
-        if (input.endsOn !== null && input.endsOn < startsOn) throw new HabitDatesInvalidError();
-        const definition = {
-          ...input.definition,
-          schedule: resolveScheduleRule(input.definition.schedule, startsOn),
-        };
-        let position = input.position;
-        if (position === undefined) {
-          await lockHabitList(tx, userId);
-          position = await nextHabitPosition(tx, userId);
-        }
-        const habit = await tx.habit.create({
-          data: {
-            userId,
-            categoryId: input.categoryId,
-            type: definition.type,
-            name: input.name,
-            description: input.description,
-            unit: definition.unit,
-            icon: input.icon,
-            color: input.color,
-            startsOn: toDbDate(startsOn),
-            endsOn: input.endsOn === null ? null : toDbDate(input.endsOn),
-            preferredTimeMinutes:
-              input.preferredTime === null ? null : preferredTimeToMinutes(input.preferredTime),
-            position,
-          },
-        });
-        const version = await tx.habitScheduleVersion.create({
-          data: {
-            userId,
-            habitId: habit.id,
-            habitType: habit.type,
-            effectiveFrom: habit.startsOn,
-            ...versionRuleColumns(definition, context),
-          },
-        });
-        const first = toScheduleVersion(version);
-        await recordScheduleChange(tx, {
-          userId,
-          habitId: habit.id,
-          versionId: first.id,
-          operation: 'create',
-          effectiveFrom: first.effectiveFrom,
-          localToday: context.today,
-          isCorrection: false,
-          reason: null,
-          affectedRecordedDays: 0,
-          before: null,
-          after: [snapshotOf(first)],
-        });
-        return { habit: toHabit(habit), scheduleVersions: [first] };
-      });
+      return await this.prisma.$transaction((tx) => createHabitIn(tx, userId, input, now));
     } catch (error) {
       if (
         input.categoryId !== null &&
