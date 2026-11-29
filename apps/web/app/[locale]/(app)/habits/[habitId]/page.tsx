@@ -15,8 +15,9 @@ export const generateMetadata: (props: PageProps) => Promise<Metadata> = section
  * `/{locale}/habits/{habitId}` — the habit detail page (backlog P3-09, ADR-0037). The server
  * renders only the frame (ADR-0020: no user data in server HTML, so the habit's name is not in
  * the title either); the page loads in the browser after the `AuthGate` confirmed the session. An
- * id that cannot be a habit id is a 404 here; an unknown, deleted or another user's habit is the
- * page's not-found state (the API answers 404).
+ * id that cannot be a habit id renders the not-found page here (`noindex`; the HTTP status stays
+ * 200 because Next.js 16.4 has already streamed the app shell — see `[...rest]/page.tsx`); an
+ * unknown, deleted or another user's habit is the page's not-found state (the API answers 404).
  */
 export default async function HabitDetailPage({ params }: PageProps) {
   const { locale: raw, habitId } = await params;
