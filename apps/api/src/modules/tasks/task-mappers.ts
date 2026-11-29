@@ -1,10 +1,12 @@
 import type { Task, TaskStatus } from '@habit/shared-types';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { GOAL_REF_SELECT, fromDbDate, toGoalRef } from '../habits/index.js';
+import { storedReminders, toTaskRecurrence } from './task-recurrence.js';
 
 /** What a task read loads with each row (tags, checklist and the linked goal). */
 export const TASK_INCLUDE = {
   goal: { select: GOAL_REF_SELECT },
+  recurrenceSeries: true,
   tagLinks: { include: { tag: { select: { id: true, name: true, nameKey: true } } } },
   checklist: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] },
 } as const satisfies Prisma.TaskInclude;
@@ -56,6 +58,8 @@ export function toTask(row: TaskRowWithRelations, subtasks: SubtaskCounts = NO_S
       .sort((a, b) => (a.nameKey < b.nameKey ? -1 : a.nameKey > b.nameKey ? 1 : 0))
       .map((tag) => ({ id: tag.id, name: tag.name })),
     checklist: row.checklist.map((item) => ({ id: item.id, title: item.title, done: item.done })),
+    recurrence: toTaskRecurrence(row.recurrenceSeries, row.recurrenceDate),
+    reminders: storedReminders(row.reminders),
     subtasks: { total: subtasks.total, completed: subtasks.completed },
     version: row.version,
     archivedAt: row.archivedAt?.toISOString() ?? null,

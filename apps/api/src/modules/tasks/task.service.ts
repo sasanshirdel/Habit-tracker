@@ -12,6 +12,7 @@ import {
 } from '@habit/shared-types';
 import {
   SUBTASK_GOAL_MESSAGE,
+  SUBTASK_RECURRENCE_MESSAGE,
   taskRuleIssues,
   taskTagKey,
   type TaskChecklistItemCreateRequest,
@@ -25,6 +26,7 @@ import {
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { Prisma, type Task as TaskRow } from '../../generated/prisma/client.js';
 import { assertLinkableGoal, toDbDate } from '../habits/index.js';
+import { createSeries, handOver, sameRule, stopSeries } from './task-recurrence.js';
 import {
   NO_SUBTASKS,
   TASK_INCLUDE,
@@ -102,6 +104,19 @@ async function assertCategory(
   if (categoryId === null) return;
   const found = await tx.habitCategory.count({ where: { id: categoryId, userId } });
   if (found === 0) throw new TaskNotFoundError('category');
+}
+
+const OPEN_STATUSES: ReadonlySet<string> = new Set(['todo', 'in_progress']);
+
+/** True while the series is not stopped. */
+async function seriesIsOpen(
+  tx: DatabaseTransaction,
+  userId: string,
+  seriesId: string,
+): Promise<boolean> {
+  return (
+    (await tx.taskRecurrenceSeries.count({ where: { id: seriesId, userId, stoppedAt: null } })) > 0
+  );
 }
 
 /** Locks one of the user's tasks (`FOR UPDATE`) and returns it, or `null`. */
@@ -323,6 +338,15 @@ export class TaskService {
           await assertLinkableGoal(tx, userId, goalId);
         }
         const tagIds = await resolveTags(tx, userId, request.tags);
+        let series: { id: string; anchorDate: string } | null = null;
+        if (request.recurrence !== null) {
+          if (parentId !== null) throw invalidInput('recurrence', SUBTASK_RECURRENCE_MESSAGE);
+          const anchorDate = request.dueDate ?? request.startDate;
+          if (anchorDate === null)
+            throw invalidInput('recurrence', 'A repeating task needs a date');
+          const created = await createSeries(tx, userId, request.recurrence, anchorDate);
+          series = { id: created.id, anchorDate };
+        }
         const row = await tx.task.create({
           data: {
             userId,
@@ -338,6 +362,9 @@ export class TaskService {
             estimatedMinutes: request.estimatedMinutes,
             actualMinutes: request.actualMinutes,
             completedAt: request.status === 'completed' ? now : null,
+            recurrenceSeriesId: series?.id ?? null,
+            recurrenceDate: series === null ? null : toDbDate(series.anchorDate),
+            reminders: request.reminders as unknown as Prisma.InputJsonValue,
           },
         });
         if (request.checklist.length > 0) {
@@ -398,17 +425,49 @@ export class TaskService {
         const changed = (Object.keys(merged) as (keyof typeof merged)[]).filter(
           (key) => merged[key] !== current[key],
         );
+        const remindersChanged =
+          request.reminders !== undefined &&
+          JSON.stringify(request.reminders) !== JSON.stringify(current.reminders);
+        const seriesOpen =
+          current.recurrence !== null &&
+          (await seriesIsOpen(tx, userId, current.recurrence.seriesId));
+        // `recurrence`: a rule (re)starts the series from this occurrence on; `null` stops it.
+        let recurrenceChange: 'none' | 'stop' | 'replace' = 'none';
+        if (request.recurrence === null) {
+          if (current.recurrence !== null && seriesOpen) recurrenceChange = 'stop';
+        } else if (request.recurrence !== undefined) {
+          if (
+            current.recurrence === null ||
+            !seriesOpen ||
+            !sameRule(current.recurrence.rule, request.recurrence)
+          ) {
+            recurrenceChange = 'replace';
+          }
+        }
         const currentKeys = current.tags.map((t) => taskTagKey(t.name)).sort();
         const nextKeys = request.tags?.map(taskTagKey).sort();
         const tagsChanged =
           nextKeys !== undefined &&
           (nextKeys.length !== currentKeys.length || nextKeys.some((k, i) => k !== currentKeys[i]));
-        if (changed.length === 0 && !tagsChanged) return current;
+        if (
+          changed.length === 0 &&
+          !tagsChanged &&
+          !remindersChanged &&
+          recurrenceChange === 'none'
+        ) {
+          return current;
+        }
         if (row.archivedAt !== null) throw archived();
         if (request.expectedVersion !== undefined && request.expectedVersion !== row.version) {
           throw versionConflict(row.version);
         }
-        const issues = taskRuleIssues(merged);
+        const repeating =
+          recurrenceChange === 'replace' || (recurrenceChange === 'none' && seriesOpen);
+        const issues = taskRuleIssues({
+          ...merged,
+          recurrence: repeating ? true : null,
+          reminders: request.reminders ?? current.reminders,
+        });
         if (issues.length > 0) {
           throw new TaskWriteError('INVALID_INPUT', 'The task would break its rules', {
             issues: issues.map((issue) => ({
@@ -426,10 +485,29 @@ export class TaskService {
         if (tagsChanged) {
           await setTags(tx, userId, row.id, await resolveTags(tx, userId, request.tags!));
         }
+        if (recurrenceChange === 'replace' && row.parentId !== null) {
+          throw invalidInput('recurrence', SUBTASK_RECURRENCE_MESSAGE);
+        }
+        let seriesFields: { recurrenceSeriesId: string; recurrenceDate: Date } | undefined;
+        if (recurrenceChange === 'stop' && current.recurrence !== null) {
+          await stopSeries(tx, userId, current.recurrence.seriesId, now);
+        } else if (recurrenceChange === 'replace') {
+          // "This and future": a new series from this occurrence on; the old one stops here.
+          if (current.recurrence !== null) {
+            await stopSeries(tx, userId, current.recurrence.seriesId, now);
+          }
+          const anchorDate = (merged.dueDate ?? merged.startDate)!;
+          const created = await createSeries(tx, userId, request.recurrence!, anchorDate);
+          seriesFields = { recurrenceSeriesId: created.id, recurrenceDate: toDbDate(anchorDate) };
+        }
         const status = applyTaskStatus(row, merged.status, now);
         await tx.task.update({
           where: { id: row.id },
           data: {
+            ...seriesFields,
+            ...(remindersChanged
+              ? { reminders: request.reminders as unknown as Prisma.InputJsonValue }
+              : {}),
             title: merged.title,
             notes: merged.notes,
             categoryId: merged.categoryId,
@@ -444,6 +522,11 @@ export class TaskService {
             version: { increment: 1 },
           },
         });
+        // Closing an occurrence of a series creates the next one (once; ADR-0044).
+        if (OPEN_STATUSES.has(row.status) && !OPEN_STATUSES.has(status.status)) {
+          const updated = await tx.task.findUniqueOrThrow({ where: { id: row.id } });
+          await handOver(tx, userId, updated, now);
+        }
         return readTask(tx, userId, row.id);
       });
     } catch (error) {
