@@ -143,6 +143,7 @@ describe('habit data model (real PostgreSQL)', () => {
       WHERE table_schema = current_schema() AND table_name LIKE 'habit%'`;
     const tables = new Set(rows.map((r) => r.table_name));
     expect([...tables].sort()).toEqual([
+      'habit_batch_operations',
       'habit_categories',
       'habit_check_ins',
       'habit_notes',

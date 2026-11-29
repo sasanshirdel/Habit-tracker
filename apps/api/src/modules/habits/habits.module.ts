@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { HabitBatchService } from './habit-batch.service.js';
 import { HabitCategoriesController } from './habit-categories.controller.js';
 import { HabitCategoryService } from './habit-category.service.js';
 import { HabitCheckInController } from './habit-check-in.controller.js';
@@ -11,6 +12,7 @@ import { HabitPurgeHandler, HabitPurgeService } from './habit-purge.js';
 import { HabitRepository } from './habit.repository.js';
 import { HabitScheduleService } from './habit-schedule.service.js';
 import { HabitService } from './habit.service.js';
+import { HabitTemplatesController } from './habit-templates.controller.js';
 import { HabitWeekService } from './habit-week.service.js';
 import { HabitsController } from './habits.controller.js';
 import { HabitsDataExportContributor } from './habits-data-export.contributor.js';
@@ -23,7 +25,8 @@ import { HabitsDataExportContributor } from './habits-data-export.contributor.js
  * ADR-0031), the habits and categories API P3-06 (`HabitService`, `HabitCategoryService`,
  * ADR-0032), streaks and consistency P3-05 (`HabitMetricsService`, ADR-0034), the weekly matrix read P3-07
  * (`HabitWeekService`, ADR-0035), notes and activity of the habit detail page P3-09
- * (`HabitDetailService`, ADR-0037).
+ * (`HabitDetailService`, ADR-0037), the template library and batch add P3-10
+ * (`HabitTemplatesController`, `HabitBatchService`, ADR-0038).
  */
 @Module({
   controllers: [
@@ -32,6 +35,7 @@ import { HabitsDataExportContributor } from './habits-data-export.contributor.js
     HabitCheckInController,
     HabitMetricsController,
     HabitDetailController,
+    HabitTemplatesController,
   ],
   providers: [
     HabitRepository,
@@ -42,6 +46,7 @@ import { HabitsDataExportContributor } from './habits-data-export.contributor.js
     HabitCategoryService,
     HabitWeekService,
     HabitDetailService,
+    HabitBatchService,
     HabitsDataExportContributor,
   ],
   exports: [

@@ -177,6 +177,7 @@ model User {
   habitCheckIns        HabitCheckIn[]
   habitNotes           HabitNote[]
   habitPauses          HabitPause[]
+  habitBatchOperations HabitBatchOperation[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -656,4 +657,22 @@ model HabitPause {
   @@index([userId, startsOn])
   @@index([habitId])
   @@map("habit_pauses")
+}
+
+/// Idempotency receipt of one accepted `POST /habits/from-templates` batch (P3-10, ADR-0038):
+/// a retry with the same `operation_id` answers these ids instead of adding the habits again.
+/// Ids and a SHA-256 of the request only; deleted with the user.
+model HabitBatchOperation {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  operationId       String   @map("operation_id") @db.Uuid
+  requestHash       String   @map("request_hash") @db.Char(64)
+  habitIds          String[] @map("habit_ids") @db.Uuid
+  categoriesCreated Int      @map("categories_created")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, operationId])
+  @@map("habit_batch_operations")
 }
