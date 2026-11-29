@@ -257,6 +257,7 @@ export function TasksView() {
         state={dialog}
         onClose={() => setDialog(null)}
         calendar={calendar}
+        today={today}
         categories={categories.data ?? []}
         goals={goals.data?.data ?? []}
         tags={tags.data ?? []}

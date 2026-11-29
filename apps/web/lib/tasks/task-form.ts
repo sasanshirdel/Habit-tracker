@@ -1,4 +1,10 @@
-import type { Task, TaskPriority, TaskStatus } from '@habit/shared-types';
+import type {
+  RecurrenceRule,
+  Task,
+  TaskPriority,
+  TaskReminder,
+  TaskStatus,
+} from '@habit/shared-types';
 import {
   taskCreateSchema,
   type TaskCreateInput,
@@ -7,6 +13,7 @@ import {
 } from '@habit/shared-validation';
 import type { FieldErrors, Resolver } from 'react-hook-form';
 import { normalizeDigits } from '@/lib/habits/format';
+import { sameRule } from '@/lib/tasks/recurrence';
 
 /**
  * The create/edit task form (backlog P4-06, ADR-0043): flat fields as the inputs hold them, turned
@@ -31,6 +38,10 @@ export interface TaskFormValues {
   tags: string[];
   /** Checklist of a new task (an existing task edits its checklist live). */
   checklist: { title: string; done: boolean }[];
+  /** The repeat rule (P4-05); `null` = does not repeat. */
+  recurrence: RecurrenceRule | null;
+  /** Reminder definitions (P4-05). */
+  reminders: TaskReminder[];
 }
 
 /** Form fields in visual order (the first invalid one gets focus). */
@@ -46,6 +57,8 @@ export const TASK_FORM_FIELDS = [
   'categoryId',
   'goalId',
   'tags',
+  'recurrence',
+  'reminders',
 ] as const satisfies readonly (keyof TaskFormValues)[];
 export type TaskFormField = (typeof TASK_FORM_FIELDS)[number];
 
@@ -65,6 +78,8 @@ export function defaultTaskFormValues(
     goalId: '',
     tags: [],
     checklist: [],
+    recurrence: null,
+    reminders: [],
     ...over,
   };
 }
@@ -83,6 +98,8 @@ export function taskFormValuesOf(task: Task): TaskFormValues {
     goalId: task.goalId ?? '',
     tags: task.tags.map((tag) => tag.name),
     checklist: [],
+    recurrence: task.recurrence?.rule ?? null,
+    reminders: task.reminders,
   };
 }
 
@@ -109,6 +126,8 @@ export function taskRequestOf(values: TaskFormValues, parentId: string | null): 
     goalId: parentId === null ? values.goalId || null : null,
     tags: values.tags,
     checklist: values.checklist,
+    recurrence: parentId === null ? values.recurrence : null,
+    reminders: values.reminders,
   };
 }
 
@@ -143,6 +162,12 @@ export function taskChanges(task: Task, next: TaskCreateRequest): TaskUpdateInpu
     )
   ) {
     set('tags', next.tags);
+  }
+  if (task.parentId === null && !sameRule(task.recurrence?.rule ?? null, next.recurrence)) {
+    set('recurrence', next.recurrence);
+  }
+  if (JSON.stringify(next.reminders) !== JSON.stringify(task.reminders)) {
+    set('reminders', next.reminders);
   }
   return changes;
 }

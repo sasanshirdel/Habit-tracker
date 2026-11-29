@@ -103,6 +103,15 @@ const SAMPLE_VALUES = {
   percent: '25%',
   // Goal links (P4-03): the linked habit or task's name.
   name: 'Morning run',
+  // Task recurrence and reminders (P4-05).
+  interval: 2,
+  list: 'Monday and Thursday',
+  monthDay: 15,
+  ordinal: 'second',
+  weekday: 'Monday',
+  month: 'March',
+  text: 'Every week on Monday',
+  until: 'Sat, Mar 21',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };
