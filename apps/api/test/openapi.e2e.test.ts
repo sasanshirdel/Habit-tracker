@@ -105,6 +105,16 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/habits/week',
       '/health',
       '/health/ready',
+      '/task-tags',
+      '/task-tags/{tagId}',
+      '/tasks',
+      '/tasks/{taskId}',
+      '/tasks/{taskId}/archive',
+      '/tasks/{taskId}/checklist',
+      '/tasks/{taskId}/checklist/{itemId}',
+      '/tasks/{taskId}/checklist/order',
+      '/tasks/{taskId}/restore',
+      '/tasks/{taskId}/undelete',
     ]);
   });
 
