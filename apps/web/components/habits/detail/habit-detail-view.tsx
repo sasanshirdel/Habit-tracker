@@ -32,7 +32,7 @@ import {
   PercentIcon,
 } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { createElement, useId, useMemo, useState, type ReactNode } from 'react';
 import { QueryError } from '@/components/status/query-error';
 import { usePreferences } from '@/lib/account/preferences';
 import { useErrorMessage } from '@/lib/api/error-messages';
@@ -365,7 +365,6 @@ function DetailHeader({
 }) {
   const t = useTranslations('habits');
   const { habit } = detail;
-  const Icon = habitIconOf(habit.icon);
   const color = colorClassesOf(habit.color);
   const archived = habit.archivedAt !== null;
   const version = currentVersionOf(detail);
@@ -387,7 +386,7 @@ function DetailHeader({
               color.border,
             )}
           >
-            <Icon className="size-6 text-text-primary" />
+            {createElement(habitIconOf(habit.icon), { className: 'size-6 text-text-primary' })}
           </span>
           <div className="flex min-w-0 flex-col gap-1">
             <h1 className="text-2xl font-semibold break-words text-text-primary md:text-3xl">
