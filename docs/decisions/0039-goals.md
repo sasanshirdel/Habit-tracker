@@ -50,9 +50,12 @@ deleted.
 `goals.category_id` references `habit_categories` through the composite key `(category_id,
 user_id)`, so another user's category is refused by the database as well as by the service (404).
 Deleting a category leaves its goals uncategorised: the foreign key is `ON DELETE SET NULL
-(category_id)` (PostgreSQL 15+ column list). Prisma cannot express a column-list `SET NULL` on a
-composite key, so the relation is written in SQL only and `categoryId` is a plain scalar in
-`schema.prisma` (documented there). The habit-category delete rules (refused while active or
+(category_id)` (PostgreSQL 15+ column list), written by hand in the migration. Prisma cannot
+express the column list, so `schema.prisma` declares the relation with `onDelete: SetNull`: the
+referential action Prisma compares is the same, so `prisma migrate diff` reports no drift (a
+relation left out would be reported as a removed foreign key), and `prisma validate` prints an
+expected warning that `user_id` is required. Prisma Client does not emulate the action (foreign-key
+relation mode), so only `category_id` is ever cleared, by the database. The habit-category delete rules (refused while active or
 archived _habits_ use it) are unchanged. Rejected: a separate `goal_categories` table — a second
 category list and CRUD UI for the same "life areas" (Health, Work, Finance…) the user already keeps;
 the owner may still prefer it (ROADMAP #29).

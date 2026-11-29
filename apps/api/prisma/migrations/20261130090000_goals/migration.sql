@@ -76,5 +76,6 @@ ALTER TABLE "goals" ADD CONSTRAINT "goals_user_id_fkey" FOREIGN KEY ("user_id") 
 
 -- AddForeignKey: the category must be one of the owner's (composite key). Deleting the category
 -- clears only category_id (PostgreSQL 15+ column list), so the goal stays and becomes
--- uncategorised. Not declared in schema.prisma (Prisma cannot express it), see ADR-0039.
+-- uncategorised. schema.prisma declares it as onDelete: SetNull (it cannot express the column
+-- list), see ADR-0039.
 ALTER TABLE "goals" ADD CONSTRAINT "goals_category_id_user_id_fkey" FOREIGN KEY ("category_id", "user_id") REFERENCES "habit_categories"("id", "user_id") ON DELETE SET NULL ("category_id") ON UPDATE NO ACTION;

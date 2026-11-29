@@ -390,6 +390,7 @@ model HabitCategory {
 
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   habits Habit[]
+  goals  Goal[]
 
   @@unique([userId, name])
   /// Target of the habits' composite (category, owner) foreign key.
@@ -728,8 +729,9 @@ model Goal {
   userId          String         @map("user_id") @db.Uuid
   /// One of the owner's habit categories (shared "life areas"). The composite foreign key
   /// (category_id, user_id) → habit_categories(id, user_id) is written in SQL with
-  /// `ON DELETE SET NULL (category_id)` — Prisma cannot express a column-list SET NULL, so the
-  /// relation is not declared here (ADR-0039).
+  /// `ON DELETE SET NULL (category_id)`: only category_id is cleared, never user_id. Prisma cannot
+  /// express the column list, so the relation below says `SetNull` (same action, no drift) and
+  /// `prisma validate` warns about the required user_id; the warning is expected (ADR-0039).
   categoryId      String?        @map("category_id") @db.Uuid
   type            GoalType
   /// The user's label when `type` is `custom` (1..40 characters); null otherwise (CHECK).
@@ -762,7 +764,8 @@ model Goal {
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category HabitCategory? @relation(fields: [categoryId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
 
   /// Target for P4-02/P4-03 children's composite (goal, owner) foreign keys.
   @@unique([id, userId])

@@ -177,8 +177,9 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         version: 1,
         exportedAt: expect.any(String),
       });
-      // One section per registered module, sorted (P3-01 added `habits`, ADR-0028).
-      expect(Object.keys(doc.sections)).toEqual(['account', 'habits']);
+      // One section per registered module, sorted (P3-01 added `habits`, ADR-0028; P4-01 `goals`, ADR-0039).
+      expect(Object.keys(doc.sections)).toEqual(['account', 'goals', 'habits']);
+      expect(doc.sections.goals).toEqual({ goals: [] });
       expect(doc.sections.habits).toEqual({
         categories: [],
         habits: [],
