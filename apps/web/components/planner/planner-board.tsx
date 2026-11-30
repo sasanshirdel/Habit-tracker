@@ -727,7 +727,7 @@ function BlockCard({
     >
       <button
         type="button"
-        className="hidden w-6 shrink-0 cursor-grab touch-none items-start justify-center pt-3 text-text-secondary outline-none hover:bg-surface-secondary focus-visible:ring-[3px] focus-visible:ring-accent/50 md:flex md:min-w-11"
+        className="hidden w-5 shrink-0 cursor-grab touch-none items-start justify-center pt-1.5 text-text-secondary outline-none hover:bg-surface-secondary focus-visible:ring-[3px] focus-visible:ring-accent/50 md:flex"
         aria-label={t('block.handle', { title })}
         aria-describedby={hintId}
         aria-pressed={held}
@@ -741,7 +741,7 @@ function BlockCard({
       </button>
       <button
         type="button"
-        className="flex min-h-11 min-w-0 flex-1 flex-col items-start gap-0.5 p-1 text-start outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50"
+        className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-start gap-0.5 overflow-hidden p-1 text-start outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50"
         aria-label={[
           t('block.edit', { title, start: time(block.startMinute), end: time(block.endMinute) }),
           ...types.map((type) => t(`conflicts.${type}`)),
