@@ -115,6 +115,8 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/planner/availability',
       '/planner/blocks',
       '/planner/blocks/{blockId}',
+      '/planner/suggestions',
+      '/planner/suggestions/apply',
       '/reviews',
       '/reviews/{reviewId}',
       '/reviews/{reviewId}/complete',

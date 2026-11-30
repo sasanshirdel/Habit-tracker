@@ -3,6 +3,10 @@ import {
   PLANNER_BLOCK_KINDS,
   PLANNER_CONFLICT_TYPES,
   PLANNER_LIMITS,
+  PLANNER_SUGGESTION_DURATION_SOURCES,
+  PLANNER_SUGGESTION_PROBLEMS,
+  PLANNER_SUGGESTION_REASONS,
+  PLANNER_SUGGESTION_UNFIT_REASONS,
   TASK_STATUSES,
 } from '@habit/shared-types';
 import {
@@ -11,6 +15,8 @@ import {
   plannerBlockUpdateSchema,
   plannerExpectedVersionQuerySchema,
   plannerRangeQuerySchema,
+  plannerSuggestionsApplySchema,
+  plannerSuggestionsQuerySchema,
 } from '@habit/shared-validation';
 import { component, errorEnvelopeWith } from '../../openapi/index.js';
 
@@ -165,5 +171,98 @@ export const plannerConflictErrorSchema = component(
     id: 'PlannerConflictError',
     description:
       '409: `VERSION_CONFLICT` (the block is no longer `expectedVersion`; `details.currentVersion`), `TASK_ARCHIVED` (restore the task before planning it), `CONFLICT` with `details.reason` `block_limit` (the date has the most blocks, `details.limit`).',
+  },
+);
+
+export const plannerSuggestionsParamsSchema = plannerSuggestionsQuerySchema;
+
+export const plannerSuggestionsApplyBodySchema = plannerSuggestionsApplySchema.meta({
+  description:
+    'The suggested blocks you confirmed for `date` — all, some, or with edited times: each a task ' +
+    'of yours at most once, `startMinute`/`endMinute` on the 15-minute grid (minutes since local ' +
+    'midnight, ending by midnight), buffers 0..240. Re-checked against your current plan; all are ' +
+    'created or none.',
+});
+
+const suggestionReasons = z.array(z.enum(PLANNER_SUGGESTION_REASONS)).meta({
+  description:
+    'Why the task ranks where it does, most important first: `overdue`, `due_today`, `do_first` (urgent and important), `due_soon` (within 3 days), `important`, `high_priority` (high or critical), `in_progress`.',
+});
+
+export const plannerSuggestionsSchema = component(
+  z.strictObject({
+    date: localDate('The day proposed for.'),
+    today: localDate('Today in your profile time zone.'),
+    timeZone: z.string(),
+    startMinute: z.int().min(0).max(1440).nullable(),
+    endMinute: z.int().min(0).max(1440).nullable(),
+    earliestStartMinute: z.int().min(0).max(1440).nullable().meta({
+      description: 'Nothing is proposed before this minute (now, rounded up, on today).',
+    }),
+    historyFactor: z.number().min(0.5).max(2).nullable().meta({
+      description:
+        'Actual ÷ estimated minutes of your recent completed tasks, applied to estimates; `null` = fewer than 3 such tasks.',
+    }),
+    blocks: z.array(
+      z.strictObject({
+        taskId: z.uuid(),
+        title: z.string(),
+        startMinute: z.int().min(0).max(1439),
+        endMinute: z.int().min(1).max(1440),
+        bufferBeforeMinutes: z.int().min(0).max(PLANNER_LIMITS.bufferMaxMinutes),
+        bufferAfterMinutes: z.int().min(0).max(PLANNER_LIMITS.bufferMaxMinutes),
+        durationMinutes: z.int().min(15),
+        durationSource: z.enum(PLANNER_SUGGESTION_DURATION_SOURCES),
+        reasons: suggestionReasons,
+      }),
+    ),
+    unfit: z.array(
+      z.strictObject({
+        taskId: z.uuid(),
+        title: z.string(),
+        durationMinutes: z.int().min(15),
+        reason: z.enum(PLANNER_SUGGESTION_UNFIT_REASONS),
+        reasons: suggestionReasons,
+      }),
+    ),
+    totals: z.strictObject({
+      availableMinutes: z.int().min(0),
+      existingPlannedMinutes: z.int().min(0),
+      suggestedMinutes: z.int().min(0),
+      freeMinutesAfter: z.int().min(0),
+      consideredTasks: z.int().min(0),
+      alreadyPlannedTasks: z.int().min(0),
+    }),
+  }),
+  {
+    id: 'PlannerSuggestions',
+    description:
+      'A proposed schedule for one day (deterministic heuristic; nothing was saved): your open top-level tasks placed in free available time, existing blocks untouched, never overbooked. `unfit` lists ranked tasks that did not fit with a `reason` (`day_unavailable`, `day_past`, `block_limit`, `too_long`, `no_room`).',
+  },
+);
+
+export const plannerSuggestionsAppliedSchema = component(
+  z.strictObject({ date: localDate('The day.'), blocks: z.array(plannerBlockSchema) }),
+  { id: 'PlannerSuggestionsApplied', description: 'The blocks created from your confirmation.' },
+);
+
+export const plannerSuggestionConflictErrorSchema = component(
+  errorEnvelopeWith(
+    z.enum(['SUGGESTION_CONFLICT', 'TASK_ARCHIVED']),
+    z
+      .strictObject({
+        problems: z.array(
+          z.strictObject({
+            kind: z.enum(PLANNER_SUGGESTION_PROBLEMS),
+            index: z.int().min(0).optional(),
+          }),
+        ),
+      })
+      .optional(),
+  ),
+  {
+    id: 'PlannerSuggestionConflictError',
+    description:
+      '409: `SUGGESTION_CONFLICT` — the confirmed blocks no longer fit your current plan; `details.problems` lists each (`index` = position in `blocks`): `past`, `outside_availability`, `overlap` (with a block, a buffer or another listed block), `already_planned`, `task_not_open`, `over_capacity`, `block_limit`. Nothing was created. `TASK_ARCHIVED`: restore the task first.',
   },
 );

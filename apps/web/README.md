@@ -98,6 +98,14 @@ Next.js 16 App Router frontend, bilingual from the first page:
   or the dialogs (`block-dialog.tsx`: "Schedule…" and edit/move; `availability-dialog.tsx`).
   Optimistic moves with rollback (`lib/planner/queries.ts`); pure helpers `lib/planner/grid.ts`.
   Tests: `planner.test.tsx`, Playwright `e2e/browser/planner.spec.ts` (en, fa, 360 px).
+- **Schedule suggestions** (P4-10, ADR-0048): "Suggest a schedule" on the planner toolbar opens
+  `components/planner/suggestions-dialog.tsx` for the selected date over `GET /planner/suggestions`
+  (fetched fresh on each opening, never cached). Proposals are dashed "Suggestion" preview blocks
+  with their reasons in words; untick, re-time (15-minute selects in the locale's digits) or
+  remove; edits are re-checked with the engine's `checkSuggestionApply`. Only "Apply N blocks"
+  writes (`POST /planner/suggestions/apply`, all or none); a 409 `SUGGESTION_CONFLICT` offers new
+  suggestions. Live region, 44 px targets, RTL. Tests: `suggestions.test.tsx`, Playwright
+  `e2e/browser/planner-suggestions.spec.ts` (en, fa, 360 px).
 - **Reviews** (P4-09, ADR-0047): `/{locale}/reviews` renders `components/reviews/reviews-view.tsx`
   (`?kind=daily|weekly&date=`, prev / today / next) over `GET /reviews/preview`. `review-flow.tsx`
   is the four-step guided review (summary, reflect with a 1–5 rating, next focus, finish) keyed by

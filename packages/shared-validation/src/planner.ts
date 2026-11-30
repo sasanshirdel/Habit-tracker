@@ -169,3 +169,64 @@ export const plannerAvailabilityUpdateSchema = z
     }
   });
 export type PlannerAvailabilityUpdateRequest = z.output<typeof plannerAvailabilityUpdateSchema>;
+
+/** `GET /planner/suggestions?date=` (P4-10, ADR-0048): the local date to propose a schedule for. */
+export const plannerSuggestionsQuerySchema = z.strictObject({ date: habitDateSchema });
+export type PlannerSuggestionsQuery = z.output<typeof plannerSuggestionsQuerySchema>;
+
+const SUGGESTION_STEP = 15;
+const onGrid = (value: number) => value % SUGGESTION_STEP === 0;
+
+/**
+ * `POST /planner/suggestions/apply`: the blocks the user confirmed (all, some, or with edited
+ * times) for one date — each a task once, on the 15-minute grid, ending by midnight. The server
+ * re-checks them against the current plan and creates all of them or none.
+ */
+export const plannerSuggestionsApplySchema = z
+  .strictObject({
+    date: habitDateSchema,
+    blocks: z
+      .array(
+        z.strictObject({
+          taskId: z.uuid(),
+          startMinute: minuteOfDay,
+          endMinute: minuteOfDay,
+          bufferBeforeMinutes: buffer.default(0),
+          bufferAfterMinutes: buffer.default(0),
+        }),
+      )
+      .min(1)
+      .max(50),
+  })
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    value.blocks.forEach((block, index) => {
+      for (const issue of plannerBlockIssues(block)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['blocks', index, ...issue.path],
+          message: issue.message,
+        });
+      }
+      for (const key of ['startMinute', 'endMinute'] as const) {
+        if (!onGrid(block[key])) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['blocks', index, key],
+            message: `Must be a multiple of ${SUGGESTION_STEP} minutes`,
+          });
+        }
+      }
+      const id = block.taskId.toLowerCase();
+      if (seen.has(id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['blocks', index, 'taskId'],
+          message: 'Listed twice',
+        });
+      }
+      seen.add(id);
+    });
+  });
+export type PlannerSuggestionsApplyInput = z.input<typeof plannerSuggestionsApplySchema>;
+export type PlannerSuggestionsApplyRequest = z.output<typeof plannerSuggestionsApplySchema>;

@@ -15,6 +15,8 @@ import {
   PLANNER_LIMITS,
   type PlannerAvailability,
   type PlannerBlock,
+  type PlannerSuggestions,
+  type PlannerSuggestionsApplied,
   type PlannerView,
 } from '@habit/shared-types';
 import type {
@@ -23,6 +25,8 @@ import type {
   PlannerBlockUpdateRequest,
   PlannerExpectedVersionQuery,
   PlannerRangeQuery,
+  PlannerSuggestionsApplyRequest,
+  PlannerSuggestionsQuery,
 } from '@habit/shared-validation';
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
@@ -39,6 +43,11 @@ import {
   plannerExpectedVersionParamsSchema,
   plannerNotFoundErrorSchema,
   plannerRangeParamsSchema,
+  plannerSuggestionConflictErrorSchema,
+  plannerSuggestionsAppliedSchema,
+  plannerSuggestionsApplyBodySchema,
+  plannerSuggestionsParamsSchema,
+  plannerSuggestionsSchema,
   plannerViewSchema,
 } from './planner.schemas.js';
 import { PlannerService } from './planner.service.js';
@@ -149,6 +158,51 @@ export class PlannerController {
     query: PlannerExpectedVersionQuery,
   ): Promise<void> {
     await mapped(() => this.planner.deleteBlock(user.userId, id, query.expectedVersion));
+  }
+
+  @ApiDoc({
+    operationId: 'getPlannerSuggestions',
+    summary: 'Suggest a schedule for a day',
+    description:
+      'Read-only: proposes blocks for your open top-level tasks in the free available time of ' +
+      '`date` (a deterministic heuristic over due dates, urgent/important, priority, estimates ' +
+      'and your estimate-vs-actual history). Changes nothing; confirm with ' +
+      `\`POST /planner/suggestions/apply\`. ${PROTECTED_NOTE}`,
+    responses: {
+      200: { description: 'The proposal.', schema: plannerSuggestionsSchema },
+      400: { description: 'Malformed date.', schema: validationFailedErrorSchema },
+    },
+  })
+  @Get('suggestions')
+  suggestions(
+    @CurrentUser() user: RequestPrincipal,
+    @Query(new ZodValidationPipe(plannerSuggestionsParamsSchema)) query: PlannerSuggestionsQuery,
+  ): Promise<PlannerSuggestions> {
+    return mapped(() => this.planner.suggestions(user.userId, query));
+  }
+
+  @ApiDoc({
+    operationId: 'applyPlannerSuggestions',
+    summary: 'Apply the suggested blocks you confirmed',
+    description:
+      'Creates the confirmed (possibly edited or partial) suggested blocks in one transaction ' +
+      'after re-checking them against your current plan: all or none. ' +
+      `${PROTECTED_NOTE}`,
+    responses: {
+      201: { description: 'The blocks created.', schema: plannerSuggestionsAppliedSchema },
+      400: invalid,
+      404: notFound,
+      409: { description: 'They no longer fit.', schema: plannerSuggestionConflictErrorSchema },
+    },
+  })
+  @HttpCode(HttpStatus.CREATED)
+  @Post('suggestions/apply')
+  applySuggestions(
+    @CurrentUser() user: RequestPrincipal,
+    @Body(new ZodValidationPipe(plannerSuggestionsApplyBodySchema))
+    body: PlannerSuggestionsApplyRequest,
+  ): Promise<PlannerSuggestionsApplied> {
+    return mapped(() => this.planner.applySuggestions(user.userId, body));
   }
 
   @ApiDoc({

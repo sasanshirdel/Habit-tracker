@@ -135,6 +135,10 @@ const SAMPLE_VALUES = {
   blocks: 2,
   focus: 'Finish the report',
   n: 2,
+  // Schedule suggestions (P4-10).
+  reasons: 'due today · high priority',
+  reason: 'no free slot long enough is left',
+  duration: '30 min',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

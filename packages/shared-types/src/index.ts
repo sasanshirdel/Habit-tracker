@@ -212,6 +212,10 @@ export {
   PLANNER_CONFLICT_TYPES,
   PLANNER_DEFAULT_WINDOW,
   PLANNER_LIMITS,
+  PLANNER_SUGGESTION_DURATION_SOURCES,
+  PLANNER_SUGGESTION_PROBLEMS,
+  PLANNER_SUGGESTION_REASONS,
+  PLANNER_SUGGESTION_UNFIT_REASONS,
 } from './planner.js';
 export type {
   PlannerAvailability,
@@ -221,6 +225,15 @@ export type {
   PlannerConflict,
   PlannerConflictType,
   PlannerDay,
+  PlannerSuggestedBlock,
+  PlannerSuggestionConflictDetails,
+  PlannerSuggestionDurationSource,
+  PlannerSuggestionProblem,
+  PlannerSuggestionReason,
+  PlannerSuggestions,
+  PlannerSuggestionsApplied,
+  PlannerSuggestionUnfit,
+  PlannerSuggestionUnfitReason,
   PlannerTaskRef,
   PlannerView,
 } from './planner.js';
