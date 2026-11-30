@@ -111,6 +111,10 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/habits/week',
       '/health',
       '/health/ready',
+      '/planner',
+      '/planner/availability',
+      '/planner/blocks',
+      '/planner/blocks/{blockId}',
       '/task-tags',
       '/task-tags/{tagId}',
       '/tasks',
@@ -122,10 +126,6 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/tasks/{taskId}/restore',
       '/tasks/{taskId}/undelete',
       '/tasks/recurrence-preview',
-      '/planner',
-      '/planner/blocks',
-      '/planner/blocks/{blockId}',
-      '/planner/availability',
     ]);
   });
 
