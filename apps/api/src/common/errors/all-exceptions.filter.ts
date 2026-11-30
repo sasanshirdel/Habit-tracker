@@ -44,7 +44,8 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   PROGRESS_ENTRY_REPLACED: 'That progress entry was already corrected or voided.',
   TASK_ARCHIVED: 'This task is archived; restore it to change it.',
   TAG_NAME_TAKEN: 'You already have a tag with this name.',
-  SUGGESTION_CONFLICT: 'Your plan changed and the suggested blocks no longer fit; ask for new suggestions.',
+  SUGGESTION_CONFLICT:
+    'Your plan changed and the suggested blocks no longer fit; ask for new suggestions.',
   PAYLOAD_TOO_LARGE: 'Request body too large.',
   UNSUPPORTED_MEDIA_TYPE: 'Unsupported media type or encoding.',
   RATE_LIMITED: 'Too many requests.',
