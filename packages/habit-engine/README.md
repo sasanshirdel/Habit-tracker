@@ -181,3 +181,20 @@ confirmed (possibly edited) proposal against the current blocks with the same ru
 `suggestions.test.ts` (fixtures) and `suggestions.property.test.ts` (seeded: `analyzePlanner` on
 existing + proposed shows no new overlap / buffer / outside-hours / over-capacity conflict;
 deterministic and order-independent).
+
+## Focus timer (P5-01, ADR-0049)
+
+`focus.ts` is the Pomodoro state machine, timed by **timestamps, never by a counter**, so a tab
+that slept loses nothing. A segment (`focus`, `short_break`, `long_break`) is `{ startedAt,
+plannedMinutes, pausedAt, pausedMs, interruptions }`; every function takes `now`.
+`focusTimerView(timer, now)` answers the phase (`running` / `paused` / `ended`), elapsed (pauses
+excluded), remaining, overrun and the natural end (a clock behind `startedAt` reads 0).
+`applyFocusEvent(timer, event, now)` applies `pause` / `resume` / `extend` (+1–60, ≤ 240 minutes
+in all) / `complete` / `abandon`, or throws `FocusTransitionError` with a code.
+`settleFocusTimer(timer, now)` ends what ran out (completed at its natural end, credited exactly
+the plan — never the overrun) or was paused 12 hours (abandoned at its pause).
+`nextBreakKind(completedInCycle, longBreakEvery)`, `plannedMinutesFor`, `focusTargetPercent`,
+`assertFocusSettings`, `clockOffsetMs`; constants `FOCUS_KINDS`, `FOCUS_STATUSES`,
+`FOCUS_LIMITS`, `FOCUS_DEFAULT_SETTINGS` (25 / 5 / 15 minutes, a long break every 4, 120-minute
+target). Tests: `focus.test.ts` (injected clock) and `focus.property.test.ts` (seeded event
+sequences with long sleeps).
