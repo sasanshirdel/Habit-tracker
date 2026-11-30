@@ -29,6 +29,8 @@ export const PLANNER_LIMITS = {
   bufferMaxMinutes: 240,
   titleMaxLength: 200,
   notesMaxLength: 2000,
+  /** Most open tasks one `GET /planner/suggestions` ranks (P4-10). */
+  suggestionTasksMax: 500,
 } as const;
 
 /** Available hours when the user has not set any: 09:00–17:00 every day (ADR-0045 §3). */
@@ -113,4 +115,104 @@ export interface PlannerView {
   blocks: PlannerBlock[];
   conflicts: PlannerConflict[];
   availability: PlannerAvailability;
+}
+
+/**
+ * Smart schedule suggestions (backlog P4-10, ADR-0048): why a task was proposed, most important
+ * first. A deterministic heuristic — never applied without the user's confirmation.
+ */
+export const PLANNER_SUGGESTION_REASONS = [
+  'overdue',
+  'due_today',
+  'do_first',
+  'due_soon',
+  'important',
+  'high_priority',
+  'in_progress',
+] as const;
+export type PlannerSuggestionReason = (typeof PLANNER_SUGGESTION_REASONS)[number];
+
+/** Why a ranked task got no proposed block. */
+export const PLANNER_SUGGESTION_UNFIT_REASONS = [
+  'day_unavailable',
+  'day_past',
+  'block_limit',
+  'too_long',
+  'no_room',
+] as const;
+export type PlannerSuggestionUnfitReason = (typeof PLANNER_SUGGESTION_UNFIT_REASONS)[number];
+
+/** Where a proposed duration came from. */
+export const PLANNER_SUGGESTION_DURATION_SOURCES = [
+  'estimate',
+  'estimate_adjusted',
+  'default',
+] as const;
+export type PlannerSuggestionDurationSource = (typeof PLANNER_SUGGESTION_DURATION_SOURCES)[number];
+
+/** Problems that make `POST /planner/suggestions/apply` refuse the whole set (409). */
+export const PLANNER_SUGGESTION_PROBLEMS = [
+  'past',
+  'outside_availability',
+  'overlap',
+  'already_planned',
+  'task_not_open',
+  'over_capacity',
+  'block_limit',
+] as const;
+export type PlannerSuggestionProblem = (typeof PLANNER_SUGGESTION_PROBLEMS)[number];
+
+export interface PlannerSuggestedBlock {
+  taskId: string;
+  title: string;
+  startMinute: number;
+  endMinute: number;
+  bufferBeforeMinutes: number;
+  bufferAfterMinutes: number;
+  durationMinutes: number;
+  durationSource: PlannerSuggestionDurationSource;
+  reasons: PlannerSuggestionReason[];
+}
+
+export interface PlannerSuggestionUnfit {
+  taskId: string;
+  title: string;
+  durationMinutes: number;
+  reason: PlannerSuggestionUnfitReason;
+  reasons: PlannerSuggestionReason[];
+}
+
+/** `GET /planner/suggestions?date=`: a proposal only — nothing was saved. */
+export interface PlannerSuggestions {
+  date: string;
+  today: string;
+  timeZone: string;
+  /** The day's available window, `null` = not available. */
+  startMinute: number | null;
+  endMinute: number | null;
+  /** The earliest minute a proposal may reserve (now, rounded up, on today); `null` = none. */
+  earliestStartMinute: number | null;
+  /** Actual ÷ estimated minutes of recent completed tasks (0.5..2); `null` = not enough history. */
+  historyFactor: number | null;
+  blocks: PlannerSuggestedBlock[];
+  unfit: PlannerSuggestionUnfit[];
+  totals: {
+    availableMinutes: number;
+    existingPlannedMinutes: number;
+    suggestedMinutes: number;
+    freeMinutesAfter: number;
+    consideredTasks: number;
+    alreadyPlannedTasks: number;
+  };
+}
+
+/** `POST /planner/suggestions/apply`: the blocks created (all of the confirmed set, or none). */
+export interface PlannerSuggestionsApplied {
+  date: string;
+  blocks: PlannerBlock[];
+}
+
+/** `details` of a 409 `SUGGESTION_CONFLICT`. */
+export interface PlannerSuggestionConflictDetails {
+  problems: { kind: PlannerSuggestionProblem; index?: number }[];
 }

@@ -1,10 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { addDays, analyzePlanner, daysBetween, localDateAt } from '@habit/habit-engine';
+import {
+  addDays,
+  analyzePlanner,
+  checkSuggestionApply,
+  daysBetween,
+  historyFactor,
+  localDateAt,
+  suggestDaySchedule,
+  type PlannerAvailability as EngineAvailability,
+} from '@habit/habit-engine';
 import {
   PLANNER_DEFAULT_WINDOW,
   PLANNER_LIMITS,
   type PlannerAvailability,
   type PlannerBlock,
+  type PlannerSuggestionConflictDetails,
+  type PlannerSuggestions,
+  type PlannerSuggestionsApplied,
   type PlannerView,
 } from '@habit/shared-types';
 import {
@@ -12,6 +24,7 @@ import {
   type PlannerAvailabilityUpdateRequest,
   type PlannerBlockCreateRequest,
   type PlannerBlockUpdateRequest,
+  type PlannerSuggestionsApplyRequest,
 } from '@habit/shared-validation';
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -26,7 +39,7 @@ export class PlannerNotFoundError extends Error {
 }
 
 export type PlannerWriteErrorCode =
-  'VERSION_CONFLICT' | 'TASK_ARCHIVED' | 'CONFLICT' | 'INVALID_INPUT';
+  'VERSION_CONFLICT' | 'TASK_ARCHIVED' | 'CONFLICT' | 'INVALID_INPUT' | 'SUGGESTION_CONFLICT';
 
 /** Why a planner write was refused; the HTTP layer maps each to an error code. */
 export class PlannerWriteError extends Error {
@@ -108,6 +121,46 @@ export function toAvailability(
   };
 }
 
+/** Completed tasks whose estimate vs actual feed the history factor (most recent first). */
+export const SUGGESTION_HISTORY_SAMPLE = 20;
+
+const minuteFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Minutes since local midnight at `now` in `timeZone` (0..1439). */
+export function localMinuteAt(now: Date, timeZone: string): number {
+  let formatter = minuteFormatters.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      hour: '2-digit',
+      minute: '2-digit',
+      numberingSystem: 'latn',
+    });
+    if (minuteFormatters.size >= 64) minuteFormatters.clear();
+    minuteFormatters.set(timeZone, formatter);
+  }
+  let hour = 0;
+  let minute = 0;
+  for (const part of formatter.formatToParts(now)) {
+    if (part.type === 'hour') hour = Number(part.value) % 24;
+    if (part.type === 'minute') minute = Number(part.value);
+  }
+  return hour * 60 + minute;
+}
+
+/** The engine's availability map from the API answer. */
+function engineAvailability(availability: PlannerAvailability): EngineAvailability {
+  return Object.fromEntries(
+    availability.days.map((d) => [
+      d.weekday,
+      d.startMinute === null || d.endMinute === null
+        ? null
+        : { startMinute: d.startMinute, endMinute: d.endMinute },
+    ]),
+  );
+}
+
 const versionConflict = (currentVersion: number) =>
   new PlannerWriteError('VERSION_CONFLICT', 'The block changed since it was read', {
     currentVersion,
@@ -149,14 +202,7 @@ export class PlannerService {
     );
     const analysis = analyzePlanner({
       dates,
-      availability: Object.fromEntries(
-        availability.days.map((d) => [
-          d.weekday,
-          d.startMinute === null || d.endMinute === null
-            ? null
-            : { startMinute: d.startMinute, endMinute: d.endMinute },
-        ]),
-      ),
+      availability: engineAvailability(availability),
       blocks: blocks.map((b) => ({
         id: b.id,
         date: b.date,
@@ -197,6 +243,199 @@ export class PlannerService {
       })),
       availability,
     };
+  }
+
+  /**
+   * A proposed schedule for `date` (P4-10, ADR-0048) from the deterministic engine
+   * (`suggestDaySchedule`): the user's open top-level tasks (not archived or deleted, started by
+   * the date) placed into the date's free available time. **Read-only**: nothing is saved.
+   */
+  async suggestions(
+    userId: string,
+    query: { date: string },
+    options: { now?: Date } = {},
+  ): Promise<PlannerSuggestions> {
+    const now = options.now ?? new Date();
+    const date = toDbDate(query.date);
+    const [prefs, blockRows, availabilityRows, tasks, history] = await Promise.all([
+      this.prisma.userPreference.findUnique({ where: { userId }, select: { timezone: true } }),
+      this.prisma.plannerBlock.findMany({
+        where: { userId, date },
+        select: {
+          id: true,
+          taskId: true,
+          startMinute: true,
+          endMinute: true,
+          bufferBeforeMinutes: true,
+          bufferAfterMinutes: true,
+        },
+      }),
+      this.prisma.plannerAvailability.findMany({ where: { userId } }),
+      this.prisma.task.findMany({
+        where: {
+          userId,
+          parentId: null,
+          archivedAt: null,
+          deletedAt: null,
+          status: { in: ['todo', 'in_progress'] },
+          OR: [{ startDate: null }, { startDate: { lte: date } }],
+        },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          priority: true,
+          dueDate: true,
+          urgent: true,
+          important: true,
+          estimatedMinutes: true,
+        },
+        // The most pressing first, so the cap never drops an overdue task for an undated one.
+        orderBy: [{ dueDate: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+        take: PLANNER_LIMITS.suggestionTasksMax,
+      }),
+      this.prisma.task.findMany({
+        where: {
+          userId,
+          status: 'completed',
+          deletedAt: null,
+          estimatedMinutes: { not: null },
+          actualMinutes: { not: null },
+        },
+        select: { estimatedMinutes: true, actualMinutes: true },
+        orderBy: [{ completedAt: 'desc' }, { id: 'desc' }],
+        take: SUGGESTION_HISTORY_SAMPLE,
+      }),
+    ]);
+    const timeZone = prefs?.timezone ?? 'UTC';
+    const today = localDateAt(now, timeZone);
+    const result = suggestDaySchedule({
+      date: query.date,
+      today,
+      nowMinute: localMinuteAt(now, timeZone),
+      availability: engineAvailability(toAvailability(availabilityRows)),
+      blocks: blockRows,
+      tasks: tasks.map((t) => ({ ...t, dueDate: t.dueDate ? fromDbDate(t.dueDate) : null })),
+      historyFactor: historyFactor(history),
+    });
+    return {
+      date: query.date,
+      today,
+      timeZone,
+      startMinute: result.window?.startMinute ?? null,
+      endMinute: result.window?.endMinute ?? null,
+      earliestStartMinute: result.earliestStartMinute,
+      historyFactor: result.historyFactor,
+      blocks: result.blocks.map((b) => ({
+        taskId: b.taskId,
+        title: b.title,
+        startMinute: b.startMinute,
+        endMinute: b.endMinute,
+        bufferBeforeMinutes: b.bufferBeforeMinutes,
+        bufferAfterMinutes: b.bufferAfterMinutes,
+        durationMinutes: b.durationMinutes,
+        durationSource: b.durationSource,
+        reasons: b.reasons,
+      })),
+      unfit: result.unfit,
+      totals: result.totals,
+    };
+  }
+
+  /**
+   * Creates the blocks the user confirmed from a suggestion (P4-10, ADR-0048) — possibly edited or
+   * a subset — in one transaction, after re-checking them against the date's **current** plan
+   * under the per-date advisory lock: every task must be one of the user's (404), not archived
+   * (409 `TASK_ARCHIVED`), still open and not already planned that day; the blocks must stay on
+   * the grid inside the available window, after now on today, clear of every block's and buffer's
+   * time, within capacity and the block cap. Any problem refuses the whole set with 409
+   * `SUGGESTION_CONFLICT` (`details.problems`); nothing is created.
+   */
+  async applySuggestions(
+    userId: string,
+    request: PlannerSuggestionsApplyRequest,
+    options: { now?: Date } = {},
+  ): Promise<PlannerSuggestionsApplied> {
+    const now = options.now ?? new Date();
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`planner:${userId}:${request.date}`}))`;
+      const date = toDbDate(request.date);
+      const ids = request.blocks.map((b) => b.taskId.toLowerCase());
+      const [prefs, blockRows, availabilityRows, tasks] = await Promise.all([
+        tx.userPreference.findUnique({ where: { userId }, select: { timezone: true } }),
+        tx.plannerBlock.findMany({
+          where: { userId, date },
+          select: {
+            id: true,
+            taskId: true,
+            startMinute: true,
+            endMinute: true,
+            bufferBeforeMinutes: true,
+            bufferAfterMinutes: true,
+          },
+        }),
+        tx.plannerAvailability.findMany({ where: { userId } }),
+        tx.task.findMany({
+          where: { userId, id: { in: ids }, deletedAt: null },
+          select: { id: true, title: true, status: true, archivedAt: true },
+        }),
+      ]);
+      const byId = new Map(tasks.map((t) => [t.id, t]));
+      if (ids.some((id) => !byId.has(id))) throw new PlannerNotFoundError('task');
+      if (tasks.some((t) => t.archivedAt !== null)) {
+        throw new PlannerWriteError('TASK_ARCHIVED', 'The task is archived');
+      }
+      const timeZone = prefs?.timezone ?? 'UTC';
+      const problems: PlannerSuggestionConflictDetails['problems'] = [];
+      const planned = new Set(blockRows.map((b) => b.taskId));
+      ids.forEach((id, index) => {
+        const status = byId.get(id)!.status;
+        if (status !== 'todo' && status !== 'in_progress') {
+          problems.push({ kind: 'task_not_open', index });
+        }
+        if (planned.has(id)) problems.push({ kind: 'already_planned', index });
+      });
+      for (const problem of checkSuggestionApply({
+        date: request.date,
+        today: localDateAt(now, timeZone),
+        nowMinute: localMinuteAt(now, timeZone),
+        availability: engineAvailability(toAvailability(availabilityRows)),
+        blocks: blockRows,
+        proposals: request.blocks,
+      })) {
+        // The request schema already refuses off-grid times and duplicates.
+        if (problem.kind === 'grid' || problem.kind === 'duplicate_task') continue;
+        problems.push(problem);
+      }
+      if (problems.length > 0) {
+        problems.sort((a, b) => (a.index ?? -1) - (b.index ?? -1));
+        throw new PlannerWriteError(
+          'SUGGESTION_CONFLICT',
+          'The suggested blocks no longer fit your plan',
+          { problems },
+        );
+      }
+      const created: PlannerBlock[] = [];
+      for (const [index, block] of request.blocks.entries()) {
+        const row = await tx.plannerBlock.create({
+          data: {
+            userId,
+            date,
+            startMinute: block.startMinute,
+            endMinute: block.endMinute,
+            kind: 'task',
+            taskId: ids[index]!,
+            title: byId.get(ids[index]!)!.title,
+            bufferBeforeMinutes: block.bufferBeforeMinutes,
+            bufferAfterMinutes: block.bufferAfterMinutes,
+          },
+          include: BLOCK_INCLUDE,
+        });
+        created.push(toPlannerBlock(row));
+      }
+      created.sort((a, b) => a.startMinute - b.startMinute);
+      return { date: request.date, blocks: created };
+    });
   }
 
   async createBlock(userId: string, request: PlannerBlockCreateRequest): Promise<PlannerBlock> {

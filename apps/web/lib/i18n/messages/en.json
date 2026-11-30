@@ -321,6 +321,7 @@
     "PROGRESS_ENTRY_REPLACED": "That entry was already corrected or voided. Reload the history and try the latest entry.",
     "TASK_ARCHIVED": "This task is archived. Restore it to change it.",
     "TAG_NAME_TAKEN": "You already have a tag with this name.",
+    "SUGGESTION_CONFLICT": "Your plan changed and the suggested blocks no longer fit. Ask for new suggestions.",
     "PAYLOAD_TOO_LARGE": "That's too large to upload.",
     "UNSUPPORTED_MEDIA_TYPE": "That file type isn't supported.",
     "RATE_LIMITED": "Too many requests. {seconds, plural, =0 {Try again in a moment.} one {Try again in # second.} other {Try again in # seconds.}}",

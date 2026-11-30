@@ -4,11 +4,20 @@ import {
   PLANNER_BLOCK_KINDS,
   PLANNER_CONFLICT_TYPES,
   PLANNER_LIMITS,
+  PLANNER_SUGGESTION_REASONS,
+  PLANNER_SUGGESTION_UNFIT_REASONS,
   type PlannerAvailability,
   type PlannerBlock,
+  type PlannerSuggestions,
+  type PlannerSuggestionsApplied,
   type PlannerView,
 } from '@habit/shared-types';
-import { PLANNER_CONFLICT_KINDS } from '@habit/habit-engine';
+import {
+  PLANNER_CONFLICT_KINDS,
+  SUGGESTION_LIMITS,
+  SUGGESTION_REASONS,
+  SUGGESTION_UNFIT_REASONS,
+} from '@habit/habit-engine';
 import {
   PLANNER_BLOCK_KIND_VALUES,
   PLANNER_VALIDATION_LIMITS,
@@ -16,6 +25,8 @@ import {
   plannerBlockCreateSchema,
   plannerBlockUpdateSchema,
   plannerRangeQuerySchema,
+  plannerSuggestionsApplySchema,
+  plannerSuggestionsQuerySchema,
 } from '@habit/shared-validation';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
@@ -24,9 +35,16 @@ import { toPlannerApiError } from './planner-api.errors.js';
 import {
   plannerAvailabilitySchema,
   plannerBlockSchema,
+  plannerSuggestionsAppliedSchema,
+  plannerSuggestionsSchema,
   plannerViewSchema,
 } from './planner.schemas.js';
-import { PlannerNotFoundError, PlannerWriteError, toAvailability } from './planner.service.js';
+import {
+  localMinuteAt,
+  PlannerNotFoundError,
+  PlannerWriteError,
+  toAvailability,
+} from './planner.service.js';
 
 const TASK = '0196f0d2-6b6a-7c3e-9a51-2f1f1c0b9a10';
 
@@ -121,7 +139,12 @@ describe('planner (P4-07, ADR-0045)', () => {
   it('maps domain errors onto the envelope with known codes', () => {
     const notFound = toPlannerApiError(new PlannerNotFoundError('task')) as ApiException;
     expect(notFound.getStatus()).toBe(HttpStatus.NOT_FOUND);
-    for (const code of ['VERSION_CONFLICT', 'TASK_ARCHIVED', 'CONFLICT'] as const) {
+    for (const code of [
+      'VERSION_CONFLICT',
+      'TASK_ARCHIVED',
+      'CONFLICT',
+      'SUGGESTION_CONFLICT',
+    ] as const) {
       const mapped = toPlannerApiError(new PlannerWriteError(code, 'x')) as ApiException;
       expect(mapped.getStatus()).toBe(HttpStatus.CONFLICT);
       expect(API_ERROR_CODES).toContain(code);
@@ -130,5 +153,45 @@ describe('planner (P4-07, ADR-0045)', () => {
     expect(invalid.getStatus()).toBe(HttpStatus.BAD_REQUEST);
     const other = new Error('boom');
     expect(toPlannerApiError(other)).toBe(other);
+  });
+
+  it('suggestion contracts mirror shared-types and the engine (P4-10, ADR-0048)', () => {
+    expectTypeOf<z.output<typeof plannerSuggestionsSchema>>().toEqualTypeOf<PlannerSuggestions>();
+    expectTypeOf<
+      z.output<typeof plannerSuggestionsAppliedSchema>
+    >().toEqualTypeOf<PlannerSuggestionsApplied>();
+    expect([...SUGGESTION_REASONS]).toEqual([...PLANNER_SUGGESTION_REASONS]);
+    expect([...SUGGESTION_UNFIT_REASONS]).toEqual([...PLANNER_SUGGESTION_UNFIT_REASONS]);
+    expect(SUGGESTION_LIMITS.maxBlocksPerDay).toBe(PLANNER_LIMITS.blocksPerDayMax);
+  });
+
+  it('validates the suggestion date and the confirmed blocks', () => {
+    expect(plannerSuggestionsQuerySchema.safeParse({ date: '2030-01-07' }).success).toBe(true);
+    expect(plannerSuggestionsQuerySchema.safeParse({ date: '2030-1-7' }).success).toBe(false);
+    const block = { taskId: TASK, startMinute: 540, endMinute: 600 };
+    const ok = plannerSuggestionsApplySchema.safeParse({ date: '2030-01-07', blocks: [block] });
+    expect(ok.success && ok.data.blocks[0]).toEqual({
+      ...block,
+      bufferBeforeMinutes: 0,
+      bufferAfterMinutes: 0,
+    });
+    for (const blocks of [
+      [],
+      [{ ...block, startMinute: 545 }],
+      [{ ...block, endMinute: 540 }],
+      [block, { ...block, startMinute: 660, endMinute: 690 }],
+      [{ ...block, bufferAfterMinutes: 241 }],
+    ]) {
+      expect(plannerSuggestionsApplySchema.safeParse({ date: '2030-01-07', blocks }).success).toBe(
+        false,
+      );
+    }
+  });
+
+  it('reads the local minute of an instant in a time zone', () => {
+    const at = new Date('2030-01-07T06:45:00Z');
+    expect(localMinuteAt(at, 'UTC')).toBe(405);
+    expect(localMinuteAt(at, 'Asia/Tehran')).toBe(615);
+    expect(localMinuteAt(new Date('2030-01-07T00:00:00Z'), 'UTC')).toBe(0);
   });
 });

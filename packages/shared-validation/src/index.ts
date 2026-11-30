@@ -311,6 +311,8 @@ export {
   plannerExpectedVersionQuerySchema,
   plannerNotesSchema,
   plannerRangeQuerySchema,
+  plannerSuggestionsApplySchema,
+  plannerSuggestionsQuerySchema,
   plannerTitleSchema,
   type PlannerAvailabilityUpdateRequest,
   type PlannerBlockCreateInput,
@@ -319,6 +321,9 @@ export {
   type PlannerBlockUpdateRequest,
   type PlannerExpectedVersionQuery,
   type PlannerRangeQuery,
+  type PlannerSuggestionsApplyInput,
+  type PlannerSuggestionsApplyRequest,
+  type PlannerSuggestionsQuery,
 } from './planner.js';
 export {
   REVIEW_KIND_VALUES,
