@@ -2050,7 +2050,7 @@
       "resume": "ادامه",
       "finish": "پایان",
       "skipBreak": "رد کردن استراحت",
-      "extend": "+{minutes, number} دقیقه",
+      "extend": "{minutes, number} دقیقه بیشتر",
       "abandon": "رها کردن",
       "cancel": "انصراف"
     },

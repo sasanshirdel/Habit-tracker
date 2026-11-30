@@ -195,7 +195,7 @@ test('/en: a break that runs out while the tab sleeps is recorded at its natural
 
   // The tab goes to the background and its timers stop (as a sleeping tab's do).
   await setHidden(page, true);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now()));
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
   const shownWhileAsleep = await remaining(page).textContent();
   // A real minute passes for the server.
   await page.waitForTimeout(63_000);
