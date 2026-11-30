@@ -26,6 +26,10 @@ export interface TaskFormValues {
   notes: string;
   status: TaskStatus;
   priority: TaskPriority;
+  /** On the Eisenhower matrix (P4-08); off = unclassified (both flags sent as `null`). */
+  classified: boolean;
+  urgent: boolean;
+  important: boolean;
   startDate: string;
   dueDate: string;
   /** Typed whole minutes (Persian digits accepted); blank = none. */
@@ -50,6 +54,8 @@ export const TASK_FORM_FIELDS = [
   'notes',
   'status',
   'priority',
+  'urgent',
+  'important',
   'startDate',
   'dueDate',
   'estimatedMinutes',
@@ -70,6 +76,9 @@ export function defaultTaskFormValues(
     notes: '',
     status: 'todo',
     priority: 'medium',
+    classified: false,
+    urgent: false,
+    important: false,
     startDate: '',
     dueDate: '',
     estimatedMinutes: '',
@@ -90,6 +99,9 @@ export function taskFormValuesOf(task: Task): TaskFormValues {
     notes: task.notes ?? '',
     status: task.status,
     priority: task.priority,
+    classified: task.quadrant !== null,
+    urgent: task.urgent === true,
+    important: task.important === true,
     startDate: task.startDate ?? '',
     dueDate: task.dueDate ?? '',
     estimatedMinutes: task.estimatedMinutes === null ? '' : String(task.estimatedMinutes),
@@ -118,6 +130,8 @@ export function taskRequestOf(values: TaskFormValues, parentId: string | null): 
     parentId,
     status: values.status,
     priority: values.priority,
+    urgent: parentId === null && values.classified ? values.urgent : null,
+    important: parentId === null && values.classified ? values.important : null,
     startDate: values.startDate || null,
     dueDate: values.dueDate || null,
     estimatedMinutes: parseMinutes(values.estimatedMinutes),
@@ -147,6 +161,13 @@ export function taskChanges(task: Task, next: TaskCreateRequest): TaskUpdateInpu
   if (next.notes !== task.notes) set('notes', next.notes);
   if (next.status !== task.status) set('status', next.status);
   if (next.priority !== task.priority) set('priority', next.priority);
+  if (
+    task.parentId === null &&
+    (next.urgent !== task.urgent || next.important !== task.important)
+  ) {
+    set('urgent', next.urgent);
+    set('important', next.important);
+  }
   if (next.startDate !== task.startDate) set('startDate', next.startDate);
   if (next.dueDate !== task.dueDate) set('dueDate', next.dueDate);
   if (next.estimatedMinutes !== task.estimatedMinutes) {

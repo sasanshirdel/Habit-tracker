@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { RecurringBadge } from './task-repeat';
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import type { Locale } from '@/lib/i18n/config';
 import { BOARD_COLUMNS, isOverdue } from '@/lib/tasks/views';
 import { shortDate } from '@/lib/tasks/format';
@@ -156,10 +156,19 @@ export function TaskMenu({
   task,
   onMove,
   onAction,
+  moves,
 }: {
   task: Task;
   onMove: (status: TaskStatus) => void;
   onAction: (action: TaskMenuAction) => void;
+  /**
+   * Replaces the "Move to…" status group (the Eisenhower matrix moves between quadrants, P4-08):
+   * a heading and the other places the card can go.
+   */
+  moves?: {
+    label: string;
+    items: { key: string; label: string; icon?: ReactNode; onSelect: () => void }[];
+  };
 }) {
   const t = useTranslations('tasks');
   const deleted = task.deletedAt !== null;
@@ -180,19 +189,34 @@ export function TaskMenu({
       <DropdownMenuContent align="end" className="min-w-48">
         {!deleted && !archived ? (
           <>
-            <DropdownMenuLabel>{t('actions.moveTo')}</DropdownMenuLabel>
+            <DropdownMenuLabel>{moves ? moves.label : t('actions.moveTo')}</DropdownMenuLabel>
             <DropdownMenuGroup>
-              {BOARD_COLUMNS.filter((status) => status !== task.status).map((status) => (
-                <DropdownMenuItem
-                  key={status}
-                  className="max-md:min-h-11"
-                  data-move-to={status}
-                  onSelect={() => onMove(status)}
-                >
-                  {createElement(STATUS_ICONS[status], { 'aria-hidden': true })}
-                  {t(`statuses.${status}`)}
-                </DropdownMenuItem>
-              ))}
+              {moves
+                ? moves.items.map((item) => (
+                    <DropdownMenuItem
+                      key={item.key}
+                      className="max-md:min-h-11"
+                      data-move-to-zone={item.key}
+                      onSelect={item.onSelect}
+                    >
+                      {item.icon}
+                      {item.label}
+                    </DropdownMenuItem>
+                  ))
+                : null}
+              {moves
+                ? null
+                : BOARD_COLUMNS.filter((status) => status !== task.status).map((status) => (
+                    <DropdownMenuItem
+                      key={status}
+                      className="max-md:min-h-11"
+                      data-move-to={status}
+                      onSelect={() => onMove(status)}
+                    >
+                      {createElement(STATUS_ICONS[status], { 'aria-hidden': true })}
+                      {t(`statuses.${status}`)}
+                    </DropdownMenuItem>
+                  ))}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem

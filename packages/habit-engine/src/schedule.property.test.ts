@@ -84,6 +84,7 @@ function expectedRuleState(v: ScheduleVersionInput, day: number): 'due' | 'off' 
 }
 
 describe('schedule engine properties', () => {
+  // 400 seeds × a day-by-day reference take ~5.6 s on GitHub's runners, past Vitest's 5 s default.
   it('every day matches a naive day-by-day evaluation', () => {
     forEachSeed((gen) => {
       const input = gen.input();
@@ -116,7 +117,7 @@ describe('schedule engine properties', () => {
         expect(d.period !== null).toBe(v.schedule.kind === 'times_per_period');
       });
     });
-  });
+  }, 30_000);
 
   it('periods contain their days, are counted over the whole period and prorated consistently', () => {
     forEachSeed((gen) => {

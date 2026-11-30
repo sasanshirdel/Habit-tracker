@@ -7,6 +7,7 @@ import {
   TASK_DELETED_RESTORE_DAYS,
   TASK_LIST_MAX,
   TASK_PRIORITIES,
+  TASK_QUADRANTS,
   TASK_STATUSES,
   TASK_SUBTASKS_MAX,
   TASK_TAGS_PER_TASK_MAX,
@@ -52,7 +53,8 @@ export const taskCreateBodySchema = taskCreateSchema.meta({
     '(local dates). Durations are whole minutes. `tags` are names (at most ' +
     `${TASK_TAGS_PER_TASK_MAX}, case-insensitive; new names create tags, at most ` +
     `${TASK_TAGS_PER_USER_MAX} per user). \`checklist\` at most ${TASK_CHECKLIST_MAX} items. ` +
-    'Defaults: status `todo`, priority `medium`. `goalId` links a top-level task to one of your ' +
+    'Defaults: status `todo`, priority `medium`, unclassified (`urgent`/`important` `null`; set both ' +
+    'or neither). `goalId` links a top-level task to one of your ' +
     'goals that is not archived (409 `GOAL_ARCHIVED`) or deleted (404); subtasks count through ' +
     'their parent and cannot carry one (400).' +
     RECURRENCE_NOTE,
@@ -66,7 +68,9 @@ export const taskUpdateBodySchema = taskUpdateSchema.meta({
     'last saw (409 `VERSION_CONFLICT` if it changed — unless the edit changes nothing). ' +
     '`goalId` as on create; `null` unlinks (allowed while the goal is archived). `recurrence`: ' +
     'a rule starts the series — on a task already in one it replaces the rule from this ' +
-    'occurrence on ("this and future"); `null` stops the series. `reminders` replaces the list.' +
+    'occurrence on ("this and future"); `null` stops the series. `reminders` replaces the list. ' +
+    '`urgent`/`important` move the task between Eisenhower quadrants (both `null` = unclassified; ' +
+    'the task after the edit must have both or neither).' +
     RECURRENCE_NOTE,
 });
 
@@ -184,6 +188,17 @@ export const taskSchema = component(
     notes: z.string().nullable(),
     status: z.enum(TASK_STATUSES),
     priority: z.enum(TASK_PRIORITIES),
+    urgent: z.boolean().nullable().meta({
+      description:
+        'Eisenhower flag, set by you (never derived from the due date); `null` = unclassified.',
+    }),
+    important: z.boolean().nullable().meta({
+      description: 'Eisenhower flag, independent of `priority`; `null` = unclassified.',
+    }),
+    quadrant: z.enum(TASK_QUADRANTS).nullable().meta({
+      description:
+        'From the flags: `do_first` (urgent + important), `schedule` (important), `delegate` (urgent), `eliminate` (neither); `null` = unclassified.',
+    }),
     startDate: localDate('Local date you plan to start; `null` = none.').nullable(),
     dueDate: localDate('Local due date; `null` = no deadline.').nullable(),
     estimatedMinutes: minutes('Estimated duration in whole minutes.'),

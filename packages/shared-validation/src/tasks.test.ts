@@ -14,6 +14,10 @@ import {
   recurrencePreviewSchema,
   recurrenceRuleSchema,
   taskRemindersSchema,
+  TASK_QUADRANT_VALUES,
+  suggestsUrgent,
+  taskQuadrantFlags,
+  taskQuadrantOf,
 } from './index.js';
 
 const ID = '0196f0d2-6b6a-7c3e-9a51-2f1f1c0b9a10';
@@ -28,6 +32,8 @@ describe('task schemas (P4-04, ADR-0040)', () => {
       goalId: null,
       status: 'todo',
       priority: 'medium',
+      urgent: null,
+      important: null,
       startDate: null,
       dueDate: null,
       estimatedMinutes: null,
@@ -254,5 +260,59 @@ describe('recurrence and reminder schemas (P4-05, ADR-0044)', () => {
         count: 21,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('Eisenhower matrix (P4-08, ADR-0046)', () => {
+  it('maps flags to quadrants and back; half a classification is no quadrant', () => {
+    expect(taskQuadrantOf(true, true)).toBe('do_first');
+    expect(taskQuadrantOf(false, true)).toBe('schedule');
+    expect(taskQuadrantOf(true, false)).toBe('delegate');
+    expect(taskQuadrantOf(false, false)).toBe('eliminate');
+    expect(taskQuadrantOf(null, null)).toBeNull();
+    expect(taskQuadrantOf(true, null)).toBeNull();
+    for (const quadrant of TASK_QUADRANT_VALUES) {
+      const flags = taskQuadrantFlags(quadrant);
+      expect(taskQuadrantOf(flags.urgent, flags.important)).toBe(quadrant);
+    }
+    expect(taskQuadrantFlags(null)).toEqual({ urgent: null, important: null });
+  });
+
+  it('create defaults to unclassified and needs both flags or neither', () => {
+    expect(taskCreateSchema.parse({ title: 'x' })).toMatchObject({ urgent: null, important: null });
+    expect(taskCreateSchema.parse({ title: 'x', urgent: false, important: true })).toMatchObject({
+      urgent: false,
+      important: true,
+    });
+    expect(taskCreateSchema.safeParse({ title: 'x', urgent: true }).success).toBe(false);
+    const half = taskCreateSchema.safeParse({ title: 'x', urgent: null, important: true });
+    expect(half.success).toBe(false);
+    expect(half.error?.issues[0]?.path).toEqual(['urgent']);
+  });
+
+  it('update takes one flag (checked on the merged task by the API) but not one null', () => {
+    expect(taskUpdateSchema.parse({ urgent: true })).toEqual({ urgent: true });
+    expect(taskUpdateSchema.parse({ urgent: null, important: null })).toEqual({
+      urgent: null,
+      important: null,
+    });
+    expect(taskUpdateSchema.safeParse({ urgent: true, important: null }).success).toBe(false);
+    expect(taskRuleIssues({ urgent: true, important: undefined })).toEqual([]);
+    expect(taskRuleIssues({ urgent: false, important: null })[0]?.path).toEqual(['important']);
+  });
+
+  it('list filter: a quadrant or unclassified', () => {
+    for (const quadrant of [...TASK_QUADRANT_VALUES, 'unclassified']) {
+      expect(taskListQuerySchema.parse({ quadrant }).quadrant).toBe(quadrant);
+    }
+    expect(taskListQuerySchema.safeParse({ quadrant: 'urgent' }).success).toBe(false);
+  });
+
+  it('suggests urgent when due within two days (overdue included), never without a due date', () => {
+    expect(suggestsUrgent(null, '2026-12-30')).toBe(false);
+    expect(suggestsUrgent('2026-12-29', '2026-12-30')).toBe(true);
+    expect(suggestsUrgent('2026-12-30', '2026-12-30')).toBe(true);
+    expect(suggestsUrgent('2027-01-01', '2026-12-30')).toBe(true);
+    expect(suggestsUrgent('2027-01-02', '2026-12-30')).toBe(false);
   });
 });

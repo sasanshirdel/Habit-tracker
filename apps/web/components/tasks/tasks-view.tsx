@@ -32,6 +32,7 @@ import {
 } from '@habit/ui';
 import {
   CalendarDaysIcon,
+  Grid2x2Icon,
   KanbanIcon,
   ListChecksIcon,
   ListIcon,
@@ -52,26 +53,35 @@ import { usePathname, useRouter } from '@/lib/i18n/navigation';
 import {
   DEFAULT_TASK_FILTERS,
   hasTaskFilters,
+  useClassifyTask,
   useMoveTask,
   useTaskLifecycle,
   useTaskTags,
   useTasks,
   type TaskFilters,
 } from '@/lib/tasks/queries';
+import { zoneFlags, type MatrixZone } from '@/lib/tasks/matrix';
 import { parseTaskView, TASK_VIEWS, type TaskView } from '@/lib/tasks/views';
 import { TaskBoard } from './task-board';
+import { TaskMatrix } from './task-matrix';
 import { TaskDialog, type TaskDialogState } from './task-dialog';
 import { TaskCalendarView, TaskListView, type TaskHandlers } from './task-list';
 import type { TaskMenuAction } from './task-parts';
 
-const VIEW_ICONS = { list: ListIcon, calendar: CalendarDaysIcon, board: KanbanIcon } as const;
+const VIEW_ICONS = {
+  list: ListIcon,
+  calendar: CalendarDaysIcon,
+  board: KanbanIcon,
+  matrix: Grid2x2Icon,
+} as const;
 
 /** Debounce of the title search (ms). */
 export const SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * The tasks screen (backlog P4-06, ADR-0043): the three views PRD §3.3 names — list, calendar
- * (agenda by due date) and board (kanban by status) — chosen with `?view=`, over one filtered and
+ * (agenda by due date) and board (kanban by status) — plus the Eisenhower matrix (P4-08,
+ * ADR-0046), chosen with `?view=`, over one filtered and
  * sorted `GET /tasks` (top-level tasks; subtasks live in their parent's dialog). Filters: state,
  * status, priority, category, tag, goal, due range; a debounced title search; sort. Every value
  * comes from the API after the `AuthGate` (ADR-0020).
@@ -93,6 +103,7 @@ export function TasksView() {
   const [confirm, setConfirm] = useState<Task | null>(null);
   const tasks = useTasks(filters);
   const move = useMoveTask();
+  const classify = useClassifyTask();
   const lifecycle = useTaskLifecycle();
 
   useEffect(() => {
@@ -162,6 +173,19 @@ export function TasksView() {
     },
   };
 
+  const onClassify = (task: Task, zone: MatrixZone) =>
+    classify.mutate(
+      { task, ...zoneFlags(zone) },
+      {
+        onSuccess: () =>
+          toast({
+            title: t('toast.classified', { name: task.title, zone: t(`quadrants.${zone}`) }),
+            variant: 'success',
+          }),
+        onError: failed,
+      },
+    );
+
   const list = tasks.data?.data ?? [];
   const filtered = hasTaskFilters(filters);
 
@@ -181,7 +205,7 @@ export function TasksView() {
               aria-pressed={view === v}
               onClick={() => setView(v)}
               className={cn(
-                'inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50 md:min-h-9',
+                'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50 md:min-h-9',
                 view === v
                   ? 'bg-accent/15 font-semibold text-text-primary'
                   : 'text-text-secondary hover:text-text-primary',
@@ -189,7 +213,8 @@ export function TasksView() {
               data-view={v}
             >
               {createElement(VIEW_ICONS[v], { 'aria-hidden': true, className: 'size-4' })}
-              {t(`views.${v}`)}
+              {/* Four views do not fit beside "New task" at 360 px: icons only on phones. */}
+              <span className="max-sm:sr-only">{t(`views.${v}`)}</span>
             </button>
           ))}
         </div>
@@ -237,7 +262,16 @@ export function TasksView() {
           {tasks.data.truncated ? (
             <Alert tone="info">{t('truncated', { count: list.length })}</Alert>
           ) : null}
-          {view === 'board' ? (
+          {view === 'matrix' ? (
+            <TaskMatrix
+              tasks={list}
+              today={today}
+              calendar={calendar}
+              readOnly={filters.state !== 'active'}
+              onClassify={onClassify}
+              {...handlers}
+            />
+          ) : view === 'board' ? (
             <TaskBoard
               tasks={list}
               today={today}

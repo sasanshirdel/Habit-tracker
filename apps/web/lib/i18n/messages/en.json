@@ -264,7 +264,7 @@
     },
     "tasks": {
       "emptyTitle": "No tasks yet",
-      "emptyDescription": "Tasks with subtasks, priorities and due dates will appear here, in list, calendar and board views."
+      "emptyDescription": "Tasks with subtasks, priorities and due dates will appear here, in list, calendar, board and matrix views."
     },
     "planner": {
       "emptyTitle": "Nothing planned yet",
@@ -1403,7 +1403,7 @@
     }
   },
   "tasks": {
-    "description": "Plan and finish your work: a list, a calendar of due dates and a board by status.",
+    "description": "Plan and finish your work: a list, a calendar of due dates, a board by status and an Eisenhower matrix by urgency and importance.",
     "loading": "Loading tasks…",
     "newTask": "New task",
     "truncated": "Showing the first {count, number} tasks. Narrow the filters to see the rest.",
@@ -1411,7 +1411,8 @@
       "label": "View",
       "list": "List",
       "calendar": "Calendar",
-      "board": "Board"
+      "board": "Board",
+      "matrix": "Matrix"
     },
     "statuses": {
       "todo": "To do",
@@ -1488,6 +1489,41 @@
       "empty": "No tasks here.",
       "readOnly": "Archived and deleted tasks can’t be moved."
     },
+    "quadrants": {
+      "do_first": "Do first",
+      "schedule": "Schedule",
+      "delegate": "Delegate",
+      "eliminate": "Eliminate",
+      "unclassified": "Unclassified"
+    },
+    "quadrantHints": {
+      "do_first": "Urgent and important",
+      "schedule": "Important, not urgent",
+      "delegate": "Urgent, not important",
+      "eliminate": "Neither urgent nor important",
+      "unclassified": "Not on the matrix yet"
+    },
+    "matrix": {
+      "label": "Eisenhower matrix",
+      "zones": "Matrix sections",
+      "urgent": "Urgent",
+      "notUrgent": "Not urgent",
+      "important": "Important",
+      "notImportant": "Not important",
+      "zone": "{zone} ({count, number})",
+      "handle": "Move “{title}”",
+      "hint": "Press Space or Enter to pick up a task, the arrow keys to choose a quadrant (Down from the bottom row reaches Unclassified), Space or Enter to drop it and Escape to cancel. On touch screens, use the actions menu.",
+      "pickedUp": "Picked up “{title}” from {zone}. Use the arrow keys to choose a quadrant, then press Space or Enter.",
+      "over": "Over {zone}.",
+      "dropped": "“{title}” moved to {zone}.",
+      "cancelled": "Move cancelled. “{title}” stays in {zone}.",
+      "empty": "No tasks here.",
+      "trayEmpty": "Every open task is on the matrix.",
+      "readOnly": "Archived and deleted tasks can’t be moved.",
+      "moveTo": "Move to",
+      "closedHidden": "{count, plural, one {# completed or cancelled task is not shown here.} other {# completed or cancelled tasks are not shown here.}}",
+      "dueSoon": "Due soon — urgent?"
+    },
     "calendar": {
       "label": "Tasks by due date",
       "overdue": "Overdue",
@@ -1519,7 +1555,8 @@
       "deleted": "“{name}” deleted.",
       "undeleted": "“{name}” restored.",
       "actionFailed": "The task could not be updated.",
-      "conflict": "This task was changed elsewhere, so the move was undone. The latest version is shown."
+      "conflict": "This task was changed elsewhere, so the move was undone. The latest version is shown.",
+      "classified": "“{name}” moved to {zone}."
     },
     "form": {
       "createTitle": "New task",
@@ -1532,6 +1569,13 @@
       "notesHint": "Optional.",
       "status": "Status",
       "priority": "Priority",
+      "eisenhower": "Eisenhower matrix",
+      "classify": "Place on the matrix",
+      "classifyHint": "Urgent and important are your call. Priority stays separate.",
+      "urgent": "Urgent",
+      "important": "Important",
+      "quadrantIs": "Quadrant: {zone}",
+      "dueSoon": "Due within two days. Mark it urgent?",
       "startDate": "Start date",
       "dueDate": "Due date",
       "dateHint": "Optional.",

@@ -122,6 +122,8 @@ const SAMPLE_VALUES = {
   type: 'Overlap',
   before: '10 min',
   after: '5 min',
+  // Eisenhower matrix (P4-08): a quadrant's name.
+  zone: 'Do first',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

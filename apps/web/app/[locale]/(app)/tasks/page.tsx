@@ -11,8 +11,8 @@ type PageProps = { params: Promise<{ locale: string }> };
 export const generateMetadata: (props: PageProps) => Promise<Metadata> = sectionMetadata('tasks');
 
 /**
- * `/{locale}/tasks` — the task views (backlog P4-06, ADR-0043): list, calendar and board, chosen
- * with `?view=`. The server renders only the static frame; the tasks load in the browser after the
+ * `/{locale}/tasks` — the task views (backlog P4-06, ADR-0043): list, calendar, board and the
+ * Eisenhower matrix (P4-08, ADR-0046), chosen with `?view=`. The server renders only the static frame; the tasks load in the browser after the
  * `AuthGate` confirmed the session (ADR-0020). `useSearchParams` needs the Suspense boundary.
  */
 export default async function TasksPage({ params }: PageProps) {
