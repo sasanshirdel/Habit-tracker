@@ -108,7 +108,9 @@ export function PlannerBoard({
   const [carry, setCarry] = useState<Carry | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const start = useRef<PointerStart | null>(null);
-  const refocus = useRef<string | null>(null);
+  const refocus = useRef<{ id: string; date: string } | null>(null);
+  // Bumped when a created block is known, so the focus effect below runs once more.
+  const [, setFocusTick] = useState(0);
 
   const days = plan.days.filter((d) => dates.includes(d.date));
   const blocks = plan.blocks.filter((b) => dates.includes(b.date));
@@ -126,9 +128,13 @@ export function PlannerBoard({
 
   // After a drop the block re-renders (optimistically) at its new place: give its grip focus.
   useEffect(() => {
-    const id = refocus.current;
-    if (id === null) return;
-    const handle = document.querySelector<HTMLElement>(`[data-planner-handle="${CSS.escape(id)}"]`);
+    // Look in the target day's column: right after the drop the block still renders at its old
+    // place until the optimistic update lands, and focusing that soon-removed copy would be lost.
+    const target = refocus.current;
+    if (target === null) return;
+    const handle = document.querySelector<HTMLElement>(
+      `[data-planner-day="${target.date}"] [data-planner-handle="${CSS.escape(target.id)}"]`,
+    );
     if (handle) {
       handle.focus();
       refocus.current = null;
@@ -211,13 +217,16 @@ export function PlannerBoard({
         cancel(current.title);
         return;
       }
-      refocus.current = block.id;
+      refocus.current = { id: block.id, date: target.date };
       setAnnouncement(t('keyboard.dropped', { title: current.title, ...where(target) }));
       onMove(block, target);
     } else if (task) {
       setAnnouncement(t('keyboard.dropped', { title: current.title, ...where(target) }));
       void onCreate(task, target).then((created) => {
-        if (created) refocus.current = created.id;
+        if (created) {
+          refocus.current = { id: created.id, date: created.date };
+          setFocusTick((n) => n + 1);
+        }
       });
     }
   };

@@ -312,6 +312,44 @@ describe('PlannerView', () => {
     },
   );
 
+  it('schedules a tray task by keyboard and focuses the new block', async () => {
+    http.post.mockImplementation(async (_path: string, body: Record<string, unknown>) => {
+      const created = block({
+        id: 'new',
+        kind: 'task',
+        taskId: T1,
+        title: 'Write report',
+        version: 1,
+        ...body,
+      });
+      plan = { ...plan, blocks: [...plan.blocks, created] };
+      return created;
+    });
+    renderView();
+    const handle = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(`[data-planner-task-handle="${T1}"]`);
+      if (!el) throw new Error('no tray handle');
+      return el;
+    });
+    act(() => handle.focus());
+    fireEvent.keyDown(handle, { key: ' ' });
+    expect(document.querySelector(`[data-planner-day="${MON}"] [data-planner-ghost]`)).toBeTruthy();
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    fireEvent.keyDown(handle, { key: 'Enter' });
+    await waitFor(() =>
+      expect(http.post).toHaveBeenCalledWith('/planner/blocks', {
+        kind: 'task',
+        taskId: T1,
+        date: MON,
+        startMinute: 555,
+        endMinute: 615,
+      }),
+    );
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute('data-planner-handle')).toBe('new'),
+    );
+  });
+
   it('Escape cancels a keyboard move', async () => {
     renderView();
     const handle = await handleOf(B1);

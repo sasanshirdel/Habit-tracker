@@ -1688,9 +1688,9 @@
       "today": "امروز"
     },
     "duration": {
-      "hm": "{hours} ساعت و {minutes} دقیقه",
-      "h": "{hours} ساعت",
-      "m": "{minutes} دقیقه"
+      "hm": "{hours, number} ساعت و {minutes, number} دقیقه",
+      "h": "{hours, number} ساعت",
+      "m": "{minutes, number} دقیقه"
     },
     "kinds": {
       "task": "کار",
@@ -1720,7 +1720,7 @@
       "empty": "همهٔ کارهای باز برای این روزها برنامه‌ریزی شده‌اند.",
       "schedule": "زمان‌بندی…",
       "scheduleLabel": "زمان‌بندی «{title}»…",
-      "estimate": "{minutes} دقیقه",
+      "estimate": "{minutes, number} دقیقه",
       "handle": "بردن «{title}» به برنامه‌ریز"
     },
     "block": {
@@ -1751,7 +1751,7 @@
       "end": "پایان",
       "bufferBefore": "زمان حاشیه پیش از آن",
       "bufferAfter": "زمان حاشیه پس از آن",
-      "minutesOption": "{minutes} دقیقه",
+      "minutesOption": "{minutes, number} دقیقه",
       "notes": "یادداشت",
       "save": "ذخیره",
       "delete": "حذف",

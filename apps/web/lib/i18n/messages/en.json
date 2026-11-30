@@ -1688,9 +1688,9 @@
       "today": "Today"
     },
     "duration": {
-      "hm": "{hours} h {minutes} min",
-      "h": "{hours} h",
-      "m": "{minutes} min"
+      "hm": "{hours, number} h {minutes, number} min",
+      "h": "{hours, number} h",
+      "m": "{minutes, number} min"
     },
     "kinds": {
       "task": "Task",
@@ -1720,7 +1720,7 @@
       "empty": "Every open task is planned for these days.",
       "schedule": "Schedule…",
       "scheduleLabel": "Schedule “{title}”…",
-      "estimate": "{minutes} min",
+      "estimate": "{minutes, number} min",
       "handle": "Move “{title}” onto the planner"
     },
     "block": {
@@ -1751,7 +1751,7 @@
       "end": "End",
       "bufferBefore": "Buffer before",
       "bufferAfter": "Buffer after",
-      "minutesOption": "{minutes} min",
+      "minutesOption": "{minutes, number} min",
       "notes": "Notes",
       "save": "Save",
       "delete": "Delete",
