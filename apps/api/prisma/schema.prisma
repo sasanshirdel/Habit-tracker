@@ -186,6 +186,8 @@ model User {
   taskRecurrenceSeries TaskRecurrenceSeries[]
   taskChecklistItems   TaskChecklistItem[]
   taskTagLinks         TaskTagLink[]
+  plannerBlocks        PlannerBlock[]
+  plannerAvailability  PlannerAvailability[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -936,6 +938,7 @@ model Task {
   goal             Goal?                 @relation(fields: [goalId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
   checklist        TaskChecklistItem[]
   tagLinks         TaskTagLink[]
+  plannerBlocks    PlannerBlock[]
 
   /// Target of the children's composite (task, owner) foreign keys.
   @@unique([id, userId])
@@ -1024,4 +1027,63 @@ model TaskTagLink {
   @@index([tagId, userId])
   @@index([taskId, userId])
   @@map("task_tag_links")
+}
+
+/// What a planner block is (P4-07, ADR-0045).
+enum PlannerBlockKind {
+  task
+  focus
+  break
+  event
+
+  @@map("planner_block_kind")
+}
+
+/// A time block of the planner (P4-07, ADR-0045) on a local date of the owner's profile time zone,
+/// in minutes since local midnight; never crosses midnight (CHECK). Conflicts are computed, not
+/// stored.
+model PlannerBlock {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  userId              String           @map("user_id") @db.Uuid
+  date                DateTime         @db.Date
+  /// 0..1439; `endMinute` after it and at most 1440 (CHECK).
+  startMinute         Int              @map("start_minute")
+  endMinute           Int              @map("end_minute")
+  kind                PlannerBlockKind @default(task)
+  /// The owner's task (task blocks only, CHECK). Composite FK `ON DELETE SET NULL (task_id)` in
+  /// SQL; the relation below says `SetNull` (same action, no drift), as tasks → goals (ADR-0042).
+  taskId              String?          @map("task_id") @db.Uuid
+  /// 1..200 characters; a task block keeps the task's title from when it was planned.
+  title               String
+  /// Up to 2000 characters.
+  notes               String?
+  /// 0..240 minutes each (CHECK).
+  bufferBeforeMinutes Int              @default(0) @map("buffer_before_minutes")
+  bufferAfterMinutes  Int              @default(0) @map("buffer_after_minutes")
+  version             Int              @default(1)
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task? @relation(fields: [taskId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([userId, date])
+  @@index([taskId, userId])
+  @@map("planner_blocks")
+}
+
+/// The owner's available hours per ISO weekday (P4-07, ADR-0045); no rows = the defaults; both
+/// minutes null = not available that day (CHECK).
+model PlannerAvailability {
+  userId      String   @map("user_id") @db.Uuid
+  /// ISO weekday, 1 = Monday … 7 = Sunday.
+  weekday     Int
+  startMinute Int?     @map("start_minute")
+  endMinute   Int?     @map("end_minute")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, weekday])
+  @@map("planner_availability")
 }

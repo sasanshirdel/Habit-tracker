@@ -7,6 +7,7 @@ import { HealthModule } from './health/health.module.js';
 import { GoalsModule } from './modules/goals/index.js';
 import { HabitsModule } from './modules/habits/index.js';
 import { IdentityModule } from './modules/identity/index.js';
+import { PlannerModule } from './modules/planner/index.js';
 import { TasksModule } from './modules/tasks/index.js';
 import { QueueModule } from './queue/queue.module.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
@@ -33,6 +34,7 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     HabitsModule,
     GoalsModule,
     TasksModule,
+    PlannerModule,
   ],
 })
 export class AppModule {}
