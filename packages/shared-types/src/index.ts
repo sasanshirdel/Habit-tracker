@@ -202,3 +202,20 @@ export type {
   TaskTagList,
   TaskTagRef,
 } from './tasks.js';
+export {
+  PLANNER_BLOCK_KINDS,
+  PLANNER_CONFLICT_TYPES,
+  PLANNER_DEFAULT_WINDOW,
+  PLANNER_LIMITS,
+} from './planner.js';
+export type {
+  PlannerAvailability,
+  PlannerAvailabilityDay,
+  PlannerBlock,
+  PlannerBlockKind,
+  PlannerConflict,
+  PlannerConflictType,
+  PlannerDay,
+  PlannerTaskRef,
+  PlannerView,
+} from './planner.js';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as engine from './index.js';
 
 describe('public surface', () => {
-  it('exports exactly the documented runtime API (README, ADR-0029, ADR-0031, ADR-0034, ADR-0044)', () => {
+  it('exports exactly the documented runtime API (README, ADR-0029, ADR-0031, ADR-0034, ADR-0044, ADR-0045)', () => {
     expect(Object.keys(engine).sort()).toEqual(
       [
         'addDays',
@@ -49,6 +49,16 @@ describe('public surface', () => {
         'isLocalTime',
         'reminderInstant',
         'zonedInstant',
+        'MINUTES_PER_DAY',
+        'PLANNER_CONFLICT_KINDS',
+        'PlannerInputError',
+        'analyzePlanner',
+        'assertPlannerBlock',
+        'firstFreeStart',
+        'plannedMinutesOf',
+        'reservedRange',
+        'shiftWithinDay',
+        'snapMinutes',
       ].sort(),
     );
   });

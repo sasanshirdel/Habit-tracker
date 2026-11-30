@@ -79,6 +79,16 @@ Next.js 16 App Router frontend, bilingual from the first page:
   live checklist, subtasks). Pure helpers: `lib/tasks/views.ts`. Phones: one column at a time
   behind tabs. Tests: `tasks.test.tsx`, Playwright `e2e/browser/tasks.spec.ts` (en, fa, 360 px).
 
+- **Planner** (P4-07, ADR-0045): `/{locale}/planner` renders `components/planner/planner-view.tsx`
+  — week and day views (`?view=week|day&date=`; phones always the day view) over one
+  `GET /planner` for the week. `planner-board.tsx` draws the 15-minute grid, the unscheduled-task
+  tray and the blocks with text conflict badges; moves: pointer drag on a grip (native pointer
+  events; lower edge resizes; tray tasks drop onto a day), keyboard (Space/Enter, Up/Down 15 min,
+  Left/Right a day in the week view mirrored in RTL, Escape; live region; focus back on the block)
+  or the dialogs (`block-dialog.tsx`: "Schedule…" and edit/move; `availability-dialog.tsx`).
+  Optimistic moves with rollback (`lib/planner/queries.ts`); pure helpers `lib/planner/grid.ts`.
+  Tests: `planner.test.tsx`, Playwright `e2e/browser/planner.spec.ts` (en, fa, 360 px).
+
 - **Habits on phones** (P3-08, ADR-0036): below `md` (768 px) `HabitsView` renders
   `habits-mobile.tsx` instead of the matrix (`use-wide-layout.ts`: `matchMedia` through
   `useSyncExternalStore`, `null` → skeleton; only one layout is ever in the DOM), over the same
