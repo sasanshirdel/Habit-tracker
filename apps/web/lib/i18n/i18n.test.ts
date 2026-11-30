@@ -122,6 +122,8 @@ const SAMPLE_VALUES = {
   type: 'Overlap',
   before: '10 min',
   after: '5 min',
+  clock: '24:59',
+  field: 'Focus (minutes)',
   // Eisenhower matrix (P4-08): a quadrant's name.
   zone: 'Do first',
   // Reviews (P4-09).

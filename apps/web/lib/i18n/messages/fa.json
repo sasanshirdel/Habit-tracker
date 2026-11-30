@@ -1891,7 +1891,8 @@
         "moved": "«{title}»: {start}–{end}.",
         "removed": "«{title}» از پیشنهادها حذف شد."
       }
-    }
+    },
+    "focusTimer": "تایمر تمرکز"
   },
   "reviews": {
     "title": "مرورها",
@@ -2015,6 +2016,89 @@
       "completed": "تکمیل‌شده",
       "completedRate": "تکمیل‌شده · {ratio, number, ::percent} از کارهای برنامه‌ریزی‌شده انجام شد",
       "draft": "پیش‌نویس",
+      "more": "نمایش بیشتر"
+    }
+  },
+  "focus": {
+    "description": "تایمر پومودورو: در بازه‌های زمان‌بندی‌شده با استراحت میان آن‌ها تمرکز کنید و آن را به یک کار یا هدف پیوند دهید.",
+    "loading": "در حال بارگذاری تایمر…",
+    "timerHeading": "تایمر",
+    "remaining": "{clock} باقی مانده",
+    "progressLabel": "پیشرفت این مرحله",
+    "linkedTask": "کار: {title}",
+    "linkedGoal": "هدف: {title}",
+    "breakHint": "بازهٔ تمرکز تمام شد. استراحت کنید یا بازهٔ بعدی را شروع کنید.",
+    "phase": {
+      "idle": "آمادهٔ تمرکز",
+      "focus": "تمرکز",
+      "short_break": "استراحت کوتاه",
+      "long_break": "استراحت بلند",
+      "paused": "متوقف"
+    },
+    "announce": {
+      "idle": "تایمر متوقف شد.",
+      "focus": "بازهٔ تمرکز شروع شد.",
+      "short_break": "استراحت کوتاه شروع شد.",
+      "long_break": "استراحت بلند شروع شد.",
+      "paused": "تایمر مکث کرد."
+    },
+    "actions": {
+      "start": "شروع تمرکز",
+      "short_break": "شروع استراحت کوتاه",
+      "long_break": "شروع استراحت بلند",
+      "pause": "مکث",
+      "resume": "ادامه",
+      "finish": "پایان",
+      "skipBreak": "رد کردن استراحت",
+      "extend": "+{minutes, number} دقیقه",
+      "abandon": "رها کردن",
+      "cancel": "انصراف"
+    },
+    "distractionFree": {
+      "label": "تمرکز بدون حواس‌پرتی",
+      "enter": "بدون حواس‌پرتی",
+      "exit": "خروج (Esc)"
+    },
+    "settings": {
+      "open": "تنظیمات تایمر",
+      "close": "بستن",
+      "title": "تنظیمات تایمر",
+      "description": "مدت بازه‌های تمرکز و استراحت، و هدف روزانهٔ شما.",
+      "invalid": "{field} باید عددی صحیح از {min, number} تا {max, number} باشد.",
+      "saved": "تنظیمات تایمر ذخیره شد",
+      "save": "ذخیره",
+      "fields": {
+        "focusMinutes": "تمرکز (دقیقه)",
+        "shortBreakMinutes": "استراحت کوتاه (دقیقه)",
+        "longBreakMinutes": "استراحت بلند (دقیقه)",
+        "longBreakEvery": "استراحت بلند پس از هر … بازهٔ تمرکز",
+        "dailyTargetMinutes": "هدف روزانه (دقیقه، ۰ = بدون هدف)",
+        "autoStartBreaks": "شروع خودکار استراحت‌ها",
+        "soundEnabled": "پخش صدا در پایان هر مرحله"
+      }
+    },
+    "today": {
+      "ofTarget": "امروز: {minutes, number} از {target, number} دقیقه تمرکز",
+      "noTarget": "امروز: {minutes, number} دقیقه تمرکز",
+      "sessions": "{count, plural, =0 {هنوز بازهٔ تمرکزی نیست} other {# بازهٔ تمرکز}}",
+      "label": "پیشرفت به سوی هدف تمرکز امروز"
+    },
+    "link": {
+      "task": "کار (اختیاری)",
+      "goal": "هدف (اختیاری)",
+      "none": "هیچ‌کدام",
+      "failed": "کارها یا هدف‌های شما بارگذاری نشد."
+    },
+    "toast": {
+      "failed": "تایمر به‌روزرسانی نشد"
+    },
+    "history": {
+      "title": "تاریخچه (۳۰ روز گذشته)",
+      "totals": "{minutes, number} دقیقه در {count, plural, other {# بازه}}",
+      "loading": "در حال بارگذاری تاریخچه…",
+      "empty": "هنوز بازهٔ تمرکزی ثبت نشده است. بازه‌های تمام‌شده این‌جا می‌آیند.",
+      "completed": "{minutes, number} دقیقه",
+      "abandoned": "رها شده پس از {minutes, number} دقیقه",
       "more": "نمایش بیشتر"
     }
   }
