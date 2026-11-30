@@ -19,6 +19,7 @@ import {
   taskChanges,
   taskRequestOf,
 } from '@/lib/tasks/task-form';
+import { presetOf, presetRule, upcomingDates, weekOrder } from '@/lib/tasks/recurrence';
 import { agendaGroups, boardStep, isOverdue, parseTaskView } from '@/lib/tasks/views';
 import { TasksView } from './tasks-view';
 
@@ -70,6 +71,8 @@ const task = (over: Partial<Task> = {}): Task => ({
   completedAt: null,
   tags: [],
   checklist: [],
+  recurrence: null,
+  reminders: [],
   subtasks: { total: 0, completed: 0 },
   version: 3,
   archivedAt: null,
@@ -379,6 +382,78 @@ describe('TasksView', () => {
     });
   });
 
+  it('creates a weekly repeating task with a reminder (P4-05)', async () => {
+    http.post.mockImplementation(async (_path: string, body: unknown) => ({
+      ...task(),
+      ...(body as object),
+    }));
+    renderView();
+    await screen.findByText('Write report');
+    await userEvent.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = await screen.findByRole('dialog');
+    const f = messages.en.tasks.form;
+    const r = messages.en.tasks.repeat;
+    await userEvent.type(within(dialog).getByLabelText(f.title), 'Water plants');
+    expect(within(dialog).getByText(r.hint)).toBeTruthy();
+    // 2026-12-07 is a Monday.
+    fireEvent.change(within(dialog).getByLabelText(f.dueDate), { target: { value: '2026-12-07' } });
+    await userEvent.selectOptions(within(dialog).getByLabelText(r.label), 'weekly');
+    expect(dialog.querySelector('[data-repeat-summary]')?.textContent).toMatch(
+      /^Every week on Monday · next: Mon, Dec 7, Mon, Dec 14,? and Mon, Dec 21$/,
+    );
+    await userEvent.selectOptions(within(dialog).getByLabelText(r.label), 'custom');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Thursday' }));
+    await userEvent.selectOptions(within(dialog).getByLabelText(r.end), 'count');
+    expect(dialog.querySelector('[data-repeat-summary]')?.textContent).toMatch(
+      /^Every week on Monday and Thursday, 10 times/,
+    );
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: messages.en.tasks.reminders.add }),
+    );
+    await userEvent.click(within(dialog).getByRole('button', { name: f.create }));
+    await waitFor(() => expect(http.post).toHaveBeenCalled());
+    expect(http.post.mock.calls[0]?.[1]).toMatchObject({
+      title: 'Water plants',
+      dueDate: '2026-12-07',
+      recurrence: { frequency: 'weekly', weekdays: [1, 4], count: 10, interval: 1 },
+      reminders: [{ kind: 'before_due', daysBefore: 0, time: '09:00' }],
+    });
+  });
+
+  it('marks repeating tasks with a badge that names the rule', async () => {
+    list = {
+      data: [
+        task({
+          recurrence: {
+            seriesId: ID2,
+            rule: {
+              frequency: 'monthly',
+              interval: 1,
+              weekdays: null,
+              monthDays: null,
+              ordinalWeekdays: [{ weekday: 5, ordinal: -1 }],
+              month: null,
+              weekStart: 'monday',
+              calendar: 'gregorian',
+              count: null,
+              until: null,
+            },
+            anchorDate: '2026-11-27',
+            occurrenceDate: '2026-11-27',
+            active: true,
+            nextOccurrenceDate: '2026-12-25',
+            rrule: 'FREQ=MONTHLY;BYDAY=-1FR',
+          },
+        }),
+      ],
+      truncated: false,
+    };
+    renderView();
+    await screen.findByText('Write report');
+    const badge = document.querySelector('[data-task-recurring]');
+    expect(badge?.textContent).toBe('Repeats: Every month on the last Friday');
+  });
+
   it('shows a field error for an empty title', async () => {
     renderView();
     await screen.findByText('Write report');
@@ -427,5 +502,84 @@ describe('TasksView', () => {
         query: { expectedVersion: 3 },
       }),
     );
+  });
+});
+
+describe('repeat helpers (P4-05)', () => {
+  it('builds presets from the anchor in the user’s calendar and recognises them again', () => {
+    // 2026-12-07: Monday, 16 Azar 1405, the 1st Monday of December and the 3rd Monday of Azar.
+    expect(presetRule('monthly_weekday', '2026-12-07', 'gregorian')?.ordinalWeekdays).toEqual([
+      { weekday: 1, ordinal: 1 },
+    ]);
+    expect(presetRule('monthly_day', '2026-12-07', 'solar_hijri')).toMatchObject({
+      monthDays: [16],
+      calendar: 'solar_hijri',
+    });
+    expect(presetRule('yearly', '2026-12-07', 'solar_hijri')).toMatchObject({ month: 9 });
+    expect(presetRule('weekdays', '2026-12-07', 'solar_hijri')).toMatchObject({
+      weekdays: [1, 2, 3, 6, 7],
+      weekStart: 'saturday',
+    });
+    for (const preset of ['daily', 'weekdays', 'weekly', 'monthly_day', 'yearly'] as const) {
+      expect(
+        presetOf(presetRule(preset, '2026-12-07', 'gregorian'), '2026-12-07', 'gregorian'),
+      ).toBe(preset);
+    }
+    expect(presetOf(null, '2026-12-07', 'gregorian')).toBe('none');
+    const custom = { ...presetRule('weekly', '2026-12-07', 'gregorian')!, interval: 2 };
+    expect(presetOf(custom, '2026-12-07', 'gregorian')).toBe('custom');
+  });
+
+  it('previews dates with the shared engine; weeks start on the right day', () => {
+    expect(
+      upcomingDates(presetRule('monthly_day', '2027-01-31', 'gregorian'), '2027-01-31'),
+    ).toEqual(['2027-01-31', '2027-03-31', '2027-05-31']);
+    expect(
+      upcomingDates(
+        { ...presetRule('weekly', '2026-12-07', 'gregorian')!, weekdays: [] },
+        '2026-12-07',
+      ),
+    ).toEqual([]);
+    expect(weekOrder('saturday')).toEqual([6, 7, 1, 2, 3, 4, 5]);
+  });
+
+  it('edits send recurrence and reminders only when they change', () => {
+    const rule = presetRule('weekly', '2026-11-30', 'gregorian')!;
+    const repeating = task({
+      recurrence: {
+        seriesId: ID2,
+        rule,
+        anchorDate: '2026-11-30',
+        occurrenceDate: '2026-11-30',
+        active: true,
+        nextOccurrenceDate: '2026-12-07',
+        rrule: 'FREQ=WEEKLY;BYDAY=MO',
+      },
+    });
+    const body = (over: object) => ({
+      ...taskRequestOf(
+        {
+          ...defaultTaskFormValues(),
+          title: 'Write report',
+          priority: 'high',
+          dueDate: '2026-11-30',
+        },
+        null,
+      ),
+      notes: null,
+      recurrence: rule,
+      reminders: [],
+      ...over,
+    });
+    expect(taskChanges(repeating, body({}) as never)).toEqual({});
+    expect(taskChanges(repeating, body({ recurrence: null }) as never)).toEqual({
+      recurrence: null,
+    });
+    expect(
+      taskChanges(
+        repeating,
+        body({ reminders: [{ kind: 'before_due', daysBefore: 1, time: '08:00' }] }) as never,
+      ),
+    ).toEqual({ reminders: [{ kind: 'before_due', daysBefore: 1, time: '08:00' }] });
   });
 });

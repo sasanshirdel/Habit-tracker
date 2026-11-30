@@ -55,6 +55,7 @@ import {
   taskFormValuesOf,
   type TaskFormValues,
 } from '@/lib/tasks/task-form';
+import { RemindersField, RepeatField } from './task-repeat';
 
 export type TaskDialogState =
   { mode: 'create'; status?: TaskStatus } | { mode: 'edit'; task: Task } | null;
@@ -66,6 +67,8 @@ const ICON_BUTTON = 'size-11 shrink-0 md:size-9';
 
 interface Lookups {
   calendar: CalendarSystem;
+  /** The user's today (profile time zone): the repeat anchor while the task has no date. */
+  today: string;
   categories: readonly HabitCategory[];
   goals: readonly Goal[];
   tags: readonly TaskTag[];
@@ -119,6 +122,7 @@ function TaskForm({
   initialStatus,
   onDone,
   calendar,
+  today,
   categories,
   goals,
   tags: knownTags,
@@ -151,6 +155,9 @@ function TaskForm({
   const dueDate = useWatch({ control, name: 'dueDate' });
   const tags = useWatch({ control, name: 'tags' });
   const checklist = useWatch({ control, name: 'checklist' });
+  const recurrence = useWatch({ control, name: 'recurrence' });
+  const reminders = useWatch({ control, name: 'reminders' });
+  const anchor = (DATE.test(dueDate) ? dueDate : DATE.test(startDate) ? startDate : null) ?? today;
 
   const fieldError = (field: keyof TaskFormValues): string | undefined =>
     errors[field] ? t(`form.errors.${field}` as 'form.errors.title') : undefined;
@@ -333,6 +340,28 @@ function TaskForm({
       </div>
 
       <TagsField tags={tags} known={knownTags} setValue={setValue} error={fieldError('tags')} />
+
+      {initial?.parentId ? null : (
+        <RepeatField
+          rule={recurrence}
+          anchor={anchor}
+          hasDate={DATE.test(dueDate) || DATE.test(startDate)}
+          calendar={calendar}
+          error={fieldError('recurrence')}
+          onChange={(rule) =>
+            setValue('recurrence', rule, { shouldDirty: true, shouldValidate: false })
+          }
+        />
+      )}
+
+      <RemindersField
+        reminders={reminders}
+        hasDue={DATE.test(dueDate)}
+        error={fieldError('reminders')}
+        onChange={(next) =>
+          setValue('reminders', next, { shouldDirty: true, shouldValidate: false })
+        }
+      />
 
       {task ? (
         <LiveChecklist task={task} onTask={setTask} />

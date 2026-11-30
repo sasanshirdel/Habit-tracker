@@ -1576,8 +1576,89 @@
         "goalId": "یکی از هدف‌های فعال خود را انتخاب کنید.",
         "tags": "حداکثر ۵۰ برچسب، هر کدام تا ۴۰ نویسه.",
         "checklistItem": "موردی بین ۱ تا ۲۰۰ نویسه بنویسید.",
-        "root": "چند فیلد نیاز به بررسی دارند."
+        "root": "چند فیلد نیاز به بررسی دارند.",
+        "recurrence": "تکرار را بررسی کنید: سررسید یا تاریخ شروع، دست‌کم یک روز و پایانی معتبر لازم است.",
+        "reminders": "یادآوری‌ها را بررسی کنید: هرکدام ساعت و تاریخ یا سررسید می‌خواهد و دو یادآوری نباید یکسان باشند."
       }
+    },
+    "repeat": {
+      "label": "تکرار",
+      "hint": "تکرار نمی‌شود. اگر تکرار شود، با انجام یا لغو آن، نوبت بعدی ساخته می‌شود.",
+      "needsDate": "اول سررسید یا تاریخ شروع را تعیین کنید؛ تکرار از آن شمرده می‌شود.",
+      "presets": {
+        "none": "تکرار نمی‌شود",
+        "daily": "هر روز",
+        "weekdays": "هر روز کاری (دوشنبه تا جمعه)",
+        "workdaysIran": "هر روز کاری (شنبه تا چهارشنبه)",
+        "weekly": "هر هفته، {weekday}",
+        "monthlyDay": "هر ماه، روز {monthDay}",
+        "monthlyWeekday": "هر ماه، {weekday} {ordinal}",
+        "yearly": "هر سال، {monthDay} {month}",
+        "custom": "سفارشی…"
+      },
+      "interval": "هر",
+      "frequency": "واحد",
+      "units": {
+        "daily": "روز",
+        "weekly": "هفته",
+        "monthly": "ماه",
+        "yearly": "سال"
+      },
+      "onDays": "در این روزها",
+      "month": "ماه",
+      "monthMode": "کدام روزِ ماه",
+      "byDay": "یک روز از ماه",
+      "byWeekday": "یک روز هفته در ماه",
+      "dayOfMonth": "روز",
+      "skipHint": "ماه‌هایی که این روز را ندارند رد می‌شوند.",
+      "ordinal": "کدام",
+      "weekday": "روز هفته",
+      "ordinals": {
+        "first": "اول",
+        "second": "دوم",
+        "third": "سوم",
+        "fourth": "چهارم",
+        "fifth": "پنجم",
+        "last": "آخر"
+      },
+      "end": "پایان",
+      "ends": {
+        "never": "هرگز",
+        "count": "پس از چند بار",
+        "until": "در یک تاریخ"
+      },
+      "countLabel": "تعداد دفعات",
+      "untilLabel": "آخرین تاریخ",
+      "summary": {
+        "daily": "{interval, plural, one {هر روز} other {هر # روز}}",
+        "weekly": "{interval, plural, one {هر هفته} other {هر # هفته}}، {list}",
+        "monthly": "{interval, plural, one {هر ماه} other {هر # ماه}}، {list}",
+        "yearly": "{interval, plural, one {هر سال} other {هر # سال}}، {month}، {list}",
+        "dayN": "روز {monthDay}",
+        "lastDay": "روز آخر",
+        "fromEnd": "{monthDay, plural, one {# روز} other {# روز}} پیش از روز آخر",
+        "nth": "{weekday} {ordinal}",
+        "withCount": "{text}، {count, plural, one {# بار} other {# بار}}",
+        "withUntil": "{text}، تا {until}"
+      },
+      "next": "بعدی: {list}",
+      "badge": "تکراری"
+    },
+    "reminders": {
+      "label": "یادآوری‌ها",
+      "hint": "همراه کار ذخیره می‌شود. اعلان یادآوری‌ها در به‌روزرسانی بعدی می‌آید؛ فعلاً چیزی فرستاده نمی‌شود.",
+      "empty": "یادآوری‌ای ندارد.",
+      "add": "افزودن یادآوری",
+      "kind": "زمان",
+      "kinds": {
+        "before_due": "پیش از سررسید",
+        "on_date": "در یک تاریخ"
+      },
+      "daysBefore": "چند روز پیش",
+      "date": "تاریخ",
+      "time": "ساعت",
+      "remove": "حذف یادآوری {step}",
+      "max": "حداکثر {count} یادآوری."
     }
   }
 }

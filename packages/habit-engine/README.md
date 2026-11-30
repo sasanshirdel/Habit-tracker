@@ -105,3 +105,33 @@ const m = computeMetrics({
 - Rate = `completed ÷ (completed + missed)` in occurrences; history bounded to
   `METRICS_LIMITS.historyMaxDays` (1,830) days back from today.
 - Tests: golden JSON datasets (`src/test-support/fixtures/metrics/`) + seeded property tests.
+
+## Task recurrence and reminder instants (P4-05, ADR-0044)
+
+```ts
+import { listRecurrences, nextRecurrence, toRRule, reminderInstant } from '@habit/habit-engine';
+
+const rule = {
+  frequency: 'weekly',
+  interval: 1,
+  weekdays: [1, 4],
+  monthDays: null,
+  ordinalWeekdays: null,
+  month: null,
+  weekStart: 'monday',
+  calendar: 'gregorian',
+  count: null,
+  until: null,
+};
+listRecurrences(rule, '2026-12-07', { limit: 5 }); // [{ date: '2026-12-07', index: 0 }, …]
+nextRecurrence(rule, anchor, occurrenceDate, today); // the occurrence completing this one creates
+toRRule(rule); // 'FREQ=WEEKLY;BYDAY=MO,TH' (null for Solar Hijri months)
+reminderInstant({ kind: 'before_due', daysBefore: 1, time: '20:00' }, '2026-12-10', 'Asia/Tehran');
+```
+
+- RRULE subset: FREQ daily/weekly/monthly/yearly, INTERVAL, BYDAY (weekly; monthly/yearly with an
+  ordinal such as `2MO`, `-1FR`), BYMONTHDAY (negatives count from the end), BYMONTH (yearly),
+  WKST, COUNT or UNTIL (local date). Months are Gregorian or Solar Hijri; missing days are skipped.
+- Occurrences are local dates, so time zones and DST cannot move them; reminder instants use the
+  zone's offset on that date (skipped wall times move forward, repeated ones take the earlier).
+- Tests: unit tables + seeded property tests against a day-by-day oracle (no fast-check).

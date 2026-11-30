@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import {
+  RECURRENCE_FREQUENCIES,
+  RECURRENCE_LIMITS,
+  TASK_REMINDERS_MAX,
   TASK_CHECKLIST_MAX,
   TASK_DELETED_RESTORE_DAYS,
   TASK_LIST_MAX,
@@ -10,6 +13,7 @@ import {
   TASK_TAGS_PER_USER_MAX,
 } from '@habit/shared-types';
 import {
+  recurrencePreviewSchema,
   taskChecklistItemCreateSchema,
   taskChecklistItemUpdateSchema,
   taskChecklistOrderSchema,
@@ -34,6 +38,12 @@ export const checklistItemIdParamSchema = z
   .meta({ description: 'Id of an item of the task’s checklist.' });
 export const tagIdParamSchema = z.uuid().meta({ description: 'Id of one of your tags.' });
 
+const RECURRENCE_NOTE =
+  ' `recurrence` (top-level tasks with a due or start date only): a rule (RRULE subset as JSON, ' +
+  'see `RecurrenceRule`); completing or cancelling the open occurrence creates the next one as ' +
+  `a new task. \`reminders\`: at most ${TASK_REMINDERS_MAX} definitions (stored only; nothing ` +
+  'is sent yet); `before_due` needs a due date.';
+
 export const taskCreateBodySchema = taskCreateSchema.meta({
   description:
     'A new task. `parentId` makes it a subtask of one of your top-level tasks (one level only, ' +
@@ -44,7 +54,8 @@ export const taskCreateBodySchema = taskCreateSchema.meta({
     `${TASK_TAGS_PER_USER_MAX} per user). \`checklist\` at most ${TASK_CHECKLIST_MAX} items. ` +
     'Defaults: status `todo`, priority `medium`. `goalId` links a top-level task to one of your ' +
     'goals that is not archived (409 `GOAL_ARCHIVED`) or deleted (404); subtasks count through ' +
-    'their parent and cannot carry one (400).',
+    'their parent and cannot carry one (400).' +
+    RECURRENCE_NOTE,
 });
 
 export const taskUpdateBodySchema = taskUpdateSchema.meta({
@@ -53,7 +64,14 @@ export const taskUpdateBodySchema = taskUpdateSchema.meta({
     'The due/start date rule is checked on the task after the edit. A status of `completed` sets ' +
     '`completedAt`; leaving it clears it. `expectedVersion` (optional): the task `version` you ' +
     'last saw (409 `VERSION_CONFLICT` if it changed — unless the edit changes nothing). ' +
-    '`goalId` as on create; `null` unlinks (allowed while the goal is archived).',
+    '`goalId` as on create; `null` unlinks (allowed while the goal is archived). `recurrence`: ' +
+    'a rule starts the series — on a task already in one it replaces the rule from this ' +
+    'occurrence on ("this and future"); `null` stops the series. `reminders` replaces the list.' +
+    RECURRENCE_NOTE,
+});
+
+export const recurrencePreviewBodySchema = recurrencePreviewSchema.meta({
+  description: `A rule and its anchor (local date): answers the next \`count\` (1..${RECURRENCE_LIMITS.previewMax}, default 5) occurrences, after \`after\` when given.`,
 });
 
 export const taskListQueryParamsSchema = taskListQuerySchema;
@@ -75,6 +93,80 @@ export const tagRenameBodySchema = taskTagRenameSchema.meta({
 const localDate = (description: string) => z.iso.date().meta({ description });
 const instant = (description: string) => z.iso.datetime().meta({ description });
 const minutes = (description: string) => z.int().min(0).nullable().meta({ description });
+
+const recurrenceRuleOutputSchema = component(
+  z.strictObject({
+    frequency: z.enum(RECURRENCE_FREQUENCIES),
+    interval: z.int().min(1).max(RECURRENCE_LIMITS.intervalMax),
+    weekdays: z
+      .array(z.int().min(1).max(7))
+      .nullable()
+      .meta({ description: 'Weekly: ISO weekdays (1 = Monday).' }),
+    monthDays: z
+      .array(z.int().min(-31).max(31))
+      .nullable()
+      .meta({ description: 'Monthly/yearly: days of the month; negative = from the end.' }),
+    ordinalWeekdays: z
+      .array(z.strictObject({ weekday: z.int().min(1).max(7), ordinal: z.int().min(-5).max(5) }))
+      .nullable()
+      .meta({ description: 'Monthly/yearly: "2nd Monday" = {weekday 1, ordinal 2}; -1 = last.' }),
+    month: z.int().min(1).max(12).nullable().meta({ description: 'Yearly: the month.' }),
+    weekStart: z.enum(['saturday', 'sunday', 'monday']),
+    calendar: z.enum(['gregorian', 'solar_hijri']),
+    count: z.int().min(1).max(RECURRENCE_LIMITS.countMax).nullable(),
+    until: localDate('Last possible occurrence (inclusive).').nullable(),
+  }),
+  {
+    id: 'RecurrenceRule',
+    description:
+      'An RFC 5545 RRULE subset as JSON. Occurrences are local dates counted from the anchor; ' +
+      'days a month lacks are skipped, never moved.',
+  },
+);
+
+const taskRecurrenceSchema = component(
+  z.strictObject({
+    seriesId: z.uuid(),
+    rule: recurrenceRuleOutputSchema,
+    anchorDate: localDate('Where the series counts from.'),
+    occurrenceDate: localDate('The occurrence this task stands for.'),
+    active: z.boolean().meta({
+      description: 'Completing or cancelling this task creates the next occurrence.',
+    }),
+    nextOccurrenceDate: localDate(
+      'The next occurrence in the schedule (occurrences already past when the task is closed are skipped); `null` = none.',
+    ).nullable(),
+    rrule: z
+      .string()
+      .nullable()
+      .meta({ description: 'The rule as RRULE text; `null` for Solar Hijri months.' }),
+  }),
+  { id: 'TaskRecurrence', description: 'The recurrence series of a task.' },
+);
+
+const taskReminderOutputSchema = component(
+  z.discriminatedUnion('kind', [
+    z.strictObject({
+      kind: z.literal('before_due'),
+      daysBefore: z.int().min(0).max(30),
+      time: z.string().meta({ description: 'Local HH:MM in your profile time zone.' }),
+    }),
+    z.strictObject({
+      kind: z.literal('on_date'),
+      date: localDate('Local date.'),
+      time: z.string().meta({ description: 'Local HH:MM in your profile time zone.' }),
+    }),
+  ]),
+  { id: 'TaskReminder', description: 'A reminder definition (delivered from Phase 8).' },
+);
+
+export const recurrencePreviewResponseSchema = component(
+  z.strictObject({
+    dates: z.array(localDate('An occurrence.')),
+    rrule: z.string().nullable(),
+  }),
+  { id: 'RecurrencePreview', description: 'The next occurrences of a rule.' },
+);
 
 export const taskSchema = component(
   z.strictObject({
@@ -103,6 +195,10 @@ export const taskSchema = component(
     checklist: z
       .array(z.strictObject({ id: z.uuid(), title: z.string(), done: z.boolean() }))
       .meta({ description: 'Checklist items in order.' }),
+    recurrence: taskRecurrenceSchema
+      .nullable()
+      .meta({ description: 'Its recurrence series; `null` = does not repeat.' }),
+    reminders: z.array(taskReminderOutputSchema).max(TASK_REMINDERS_MAX),
     subtasks: z
       .strictObject({ total: z.int().min(0), completed: z.int().min(0) })
       .meta({ description: 'Its non-deleted subtasks (always 0 for a subtask).' }),

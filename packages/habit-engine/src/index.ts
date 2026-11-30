@@ -1,7 +1,7 @@
 /**
  * `@habit/habit-engine` — pure, deterministic habit logic shared by the API (and, later, the web
  * app's offline mode). Backlog P3-02, ADR-0029: the schedule engine; P3-04, ADR-0031: occurrence
- * statuses and check-in rules; P3-05, ADR-0034: streaks and consistency metrics. No I/O, no clock, no dependencies but the workspace's type/constant
+ * statuses and check-in rules; P3-05, ADR-0034: streaks and consistency metrics; P4-05, ADR-0044: task recurrence and reminder instants. No I/O, no clock, no dependencies but the workspace's type/constant
  * packages.
  */
 export {
@@ -35,6 +35,17 @@ export {
   type StreakSummary,
 } from './metrics.js';
 export { periodContaining, type PeriodKind, type PeriodOptions } from './periods.js';
+export {
+  assertRecurrenceRule,
+  isRecurrence,
+  listRecurrences,
+  nextRecurrence,
+  parseRRule,
+  RECURRENCE_ENGINE_LIMITS,
+  toRRule,
+  type RecurrenceOccurrence,
+} from './recurrence.js';
+export { isLocalTime, reminderInstant, zonedInstant } from './reminders.js';
 export {
   computeSchedule,
   ENGINE_LIMITS,

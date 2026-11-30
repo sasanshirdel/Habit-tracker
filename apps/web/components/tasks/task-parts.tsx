@@ -28,6 +28,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { RecurringBadge } from './task-repeat';
 import { createElement } from 'react';
 import type { Locale } from '@/lib/i18n/config';
 import { BOARD_COLUMNS, isOverdue } from '@/lib/tasks/views';
@@ -125,6 +126,7 @@ export function TaskFacts({
           {t('checklist', { completed: done, total: task.checklist.length })}
         </li>
       ) : null}
+      {task.recurrence ? <RecurringBadge rule={task.recurrence.rule} calendar={calendar} /> : null}
       {task.goal ? (
         <li className="inline-flex min-w-0 items-center gap-1">
           <TargetIcon aria-hidden="true" className="size-3.5" />

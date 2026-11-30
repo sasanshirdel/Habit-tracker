@@ -69,6 +69,148 @@ export const taskTagNamesSchema = z
     });
   });
 
+// Recurrence and reminders (P4-05, ADR-0044) ------------------------------------------------
+
+export const RECURRENCE_FREQUENCY_VALUES = ['daily', 'weekly', 'monthly', 'yearly'] as const;
+export const RECURRENCE_WEEK_START_VALUES = ['saturday', 'sunday', 'monday'] as const;
+export const RECURRENCE_CALENDAR_VALUES = ['gregorian', 'solar_hijri'] as const;
+export const TASK_REMINDER_KIND_VALUES = ['before_due', 'on_date'] as const;
+
+export const RECURRENCE_RULE_LIMITS = {
+  intervalMax: 365,
+  countMax: 1000,
+  monthDaysMax: 31,
+  ordinalWeekdaysMax: 10,
+  previewMax: 20,
+  remindersMax: 5,
+  reminderDaysBeforeMax: 30,
+} as const;
+
+const isoWeekday = z.number().int().min(1).max(7);
+const monthDay = z
+  .number()
+  .int()
+  .min(-31)
+  .max(31)
+  .refine((d) => d !== 0, { message: 'Must not be 0' });
+const ordinalWeekday = z.strictObject({
+  weekday: isoWeekday,
+  ordinal: z
+    .number()
+    .int()
+    .min(-5)
+    .max(5)
+    .refine((o) => o !== 0, { message: 'Must not be 0' }),
+});
+const unique =
+  <T>(key: (v: T) => string) =>
+  (list: T[]) =>
+    new Set(list.map(key)).size === list.length;
+
+/**
+ * A recurrence rule (RRULE subset as JSON). Fields a frequency does not use must be absent or
+ * `null`; the output always carries every field (sorted, de-duplicated lists).
+ */
+export const recurrenceRuleSchema = z
+  .strictObject({
+    frequency: z.enum(RECURRENCE_FREQUENCY_VALUES),
+    interval: z.number().int().min(1).max(RECURRENCE_RULE_LIMITS.intervalMax).default(1),
+    weekdays: z
+      .array(isoWeekday)
+      .min(1)
+      .max(7)
+      .refine(unique(String), { message: 'Each weekday once' })
+      .nullable()
+      .default(null),
+    monthDays: z
+      .array(monthDay)
+      .min(1)
+      .max(RECURRENCE_RULE_LIMITS.monthDaysMax)
+      .refine(unique(String), { message: 'Each day once' })
+      .nullable()
+      .default(null),
+    ordinalWeekdays: z
+      .array(ordinalWeekday)
+      .min(1)
+      .max(RECURRENCE_RULE_LIMITS.ordinalWeekdaysMax)
+      .refine(
+        unique((o: { ordinal: number; weekday: number }) => `${o.ordinal}/${o.weekday}`),
+        { message: 'Each weekday once' },
+      )
+      .nullable()
+      .default(null),
+    month: z.number().int().min(1).max(12).nullable().default(null),
+    weekStart: z.enum(RECURRENCE_WEEK_START_VALUES).default('monday'),
+    calendar: z.enum(RECURRENCE_CALENDAR_VALUES).default('gregorian'),
+    count: z.number().int().min(1).max(RECURRENCE_RULE_LIMITS.countMax).nullable().default(null),
+    until: taskDateSchema.nullable().default(null),
+  })
+  .superRefine((rule, ctx) => {
+    const issue = (path: string, message: string) =>
+      ctx.addIssue({ code: 'custom', path: [path], message });
+    if (rule.count !== null && rule.until !== null) issue('until', 'Use count or until, not both');
+    const daily = rule.frequency === 'daily';
+    const weekly = rule.frequency === 'weekly';
+    const yearly = rule.frequency === 'yearly';
+    if (weekly && rule.weekdays === null) issue('weekdays', 'Pick at least one weekday');
+    if (!weekly && rule.weekdays !== null) issue('weekdays', 'Only weekly rules take weekdays');
+    if (yearly && rule.month === null) issue('month', 'Pick a month');
+    if (!yearly && rule.month !== null) issue('month', 'Only yearly rules take a month');
+    if (daily || weekly) {
+      if (rule.monthDays !== null) issue('monthDays', 'Only monthly and yearly rules take days');
+      if (rule.ordinalWeekdays !== null) {
+        issue('ordinalWeekdays', 'Only monthly and yearly rules take ordinal weekdays');
+      }
+    } else if ((rule.monthDays === null) === (rule.ordinalWeekdays === null)) {
+      issue('monthDays', 'Pick days of the month or ordinal weekdays');
+    }
+  })
+  .transform((rule) => ({
+    ...rule,
+    weekdays: rule.weekdays === null ? null : [...rule.weekdays].sort((a, b) => a - b),
+    monthDays: rule.monthDays === null ? null : [...rule.monthDays].sort((a, b) => a - b),
+  }));
+export type RecurrenceRuleInput = z.input<typeof recurrenceRuleSchema>;
+export type RecurrenceRuleValue = z.output<typeof recurrenceRuleSchema>;
+
+/** A local wall-clock time `HH:MM` (00:00..23:59). */
+export const localTimeSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'Must be HH:MM' });
+
+/** One reminder definition (stored only; delivered from Phase 8). */
+export const taskReminderSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('before_due'),
+    daysBefore: z.number().int().min(0).max(RECURRENCE_RULE_LIMITS.reminderDaysBeforeMax),
+    time: localTimeSchema,
+  }),
+  z.strictObject({ kind: z.literal('on_date'), date: taskDateSchema, time: localTimeSchema }),
+]);
+export type TaskReminderValue = z.output<typeof taskReminderSchema>;
+
+const reminderKey = (r: TaskReminderValue) =>
+  r.kind === 'before_due' ? `b/${r.daysBefore}/${r.time}` : `d/${r.date}/${r.time}`;
+
+/** Up to five reminders, each different. */
+export const taskRemindersSchema = z
+  .array(taskReminderSchema)
+  .max(RECURRENCE_RULE_LIMITS.remindersMax)
+  .refine(unique(reminderKey), { message: 'Each reminder once' });
+
+export const RECURRENCE_NEEDS_DATE_MESSAGE = 'A repeating task needs a due date or a start date';
+export const SUBTASK_RECURRENCE_MESSAGE = 'Only top-level tasks repeat';
+export const REMINDER_NEEDS_DUE_MESSAGE = 'A reminder before the due date needs a due date';
+
+/** Body of the recurrence preview: the next `count` occurrences from `anchorDate`. */
+export const recurrencePreviewSchema = z.strictObject({
+  rule: recurrenceRuleSchema,
+  anchorDate: taskDateSchema,
+  count: z.number().int().min(1).max(RECURRENCE_RULE_LIMITS.previewMax).default(5),
+  after: taskDateSchema.optional(),
+});
+export type RecurrencePreviewRequest = z.output<typeof recurrencePreviewSchema>;
+
 const expectedVersionSchema = z.number().int().min(1);
 
 /** A field-level problem of a task as a whole (also applied by the API to merged edits). */
@@ -81,15 +223,33 @@ export interface TaskRuleIssue {
 export function taskRuleIssues(task: {
   startDate?: string | null | undefined;
   dueDate?: string | null | undefined;
+  /** Checked only when given: a recurring task needs a date (P4-05). */
+  recurrence?: unknown;
+  /** Checked only when given: `before_due` reminders need a due date (P4-05). */
+  reminders?: readonly { kind: string }[] | null | undefined;
 }): TaskRuleIssue[] {
+  const issues: TaskRuleIssue[] = [];
   if (
     typeof task.startDate === 'string' &&
     typeof task.dueDate === 'string' &&
     task.dueDate < task.startDate
   ) {
-    return [{ path: ['dueDate'], message: 'Must not be before the start date' }];
+    issues.push({ path: ['dueDate'], message: 'Must not be before the start date' });
   }
-  return [];
+  if (
+    task.recurrence !== undefined &&
+    task.recurrence !== null &&
+    task.startDate !== undefined &&
+    task.dueDate !== undefined &&
+    task.startDate === null &&
+    task.dueDate === null
+  ) {
+    issues.push({ path: ['recurrence'], message: RECURRENCE_NEEDS_DATE_MESSAGE });
+  }
+  if (task.dueDate === null && task.reminders?.some((r) => r.kind === 'before_due')) {
+    issues.push({ path: ['reminders'], message: REMINDER_NEEDS_DUE_MESSAGE });
+  }
+  return issues;
 }
 
 const checklistInput = z.strictObject({
@@ -128,6 +288,8 @@ export const taskCreateSchema = z
     actualMinutes: taskActualSchema.nullable().default(null),
     tags: taskTagNamesSchema.default([]),
     checklist: z.array(checklistInput).max(TASK_LIMITS.checklistMax).default([]),
+    recurrence: recurrenceRuleSchema.nullable().default(null),
+    reminders: taskRemindersSchema.default([]),
   })
   .superRefine((value, ctx) => {
     for (const issue of taskRuleIssues(value)) {
@@ -135,6 +297,9 @@ export const taskCreateSchema = z
     }
     if (value.parentId !== null && value.goalId !== null) {
       ctx.addIssue({ code: 'custom', path: ['goalId'], message: SUBTASK_GOAL_MESSAGE });
+    }
+    if (value.parentId !== null && value.recurrence !== null) {
+      ctx.addIssue({ code: 'custom', path: ['recurrence'], message: SUBTASK_RECURRENCE_MESSAGE });
     }
   });
 export type TaskCreateInput = z.input<typeof taskCreateSchema>;
@@ -160,6 +325,13 @@ export const taskUpdateSchema = z
     estimatedMinutes: taskEstimateSchema.nullable().optional(),
     actualMinutes: taskActualSchema.nullable().optional(),
     tags: taskTagNamesSchema.optional(),
+    /**
+     * A rule starts (or, on a task in a series, replaces from this occurrence on — "this and
+     * future") the recurrence; `null` stops the series. Omitted = unchanged.
+     */
+    recurrence: recurrenceRuleSchema.nullable().optional(),
+    /** Replaces every reminder of the task. */
+    reminders: taskRemindersSchema.optional(),
     expectedVersion: expectedVersionSchema.optional(),
   })
   .refine(

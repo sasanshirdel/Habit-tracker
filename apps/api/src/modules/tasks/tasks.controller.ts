@@ -11,14 +11,17 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import { listRecurrences, toRRule } from '@habit/habit-engine';
 import {
   TASK_DELETED_RESTORE_DAYS,
+  type RecurrencePreview,
   type Task,
   type TaskList,
   type TaskTag,
   type TaskTagList,
 } from '@habit/shared-types';
 import type {
+  RecurrencePreviewRequest,
   TaskChecklistItemCreateRequest,
   TaskChecklistItemUpdateRequest,
   TaskChecklistOrderRequest,
@@ -38,6 +41,8 @@ import {
   checklistItemIdParamSchema,
   checklistItemUpdateBodySchema,
   checklistOrderBodySchema,
+  recurrencePreviewBodySchema,
+  recurrencePreviewResponseSchema,
   tagIdParamSchema,
   tagRenameBodySchema,
   taskConflictErrorSchema,
@@ -317,6 +322,31 @@ export class TasksController {
     return mapped(() =>
       this.tasks.deleteChecklistItem(user.userId, id, itemId, query.expectedVersion),
     );
+  }
+
+  @ApiDoc({
+    operationId: 'previewTaskRecurrence',
+    summary: 'Preview a recurrence rule',
+    description:
+      'The next occurrences (local dates) of a rule anchored on `anchorDate` — what a repeating ' +
+      'task with that rule and due date would produce. Pure: nothing is stored. ' +
+      PROTECTED_NOTE,
+    responses: {
+      200: { description: 'The occurrences.', schema: recurrencePreviewResponseSchema },
+      400: invalid,
+    },
+  })
+  @HttpCode(HttpStatus.OK)
+  @Post('recurrence-preview')
+  preview(
+    @Body(new ZodValidationPipe(recurrencePreviewBodySchema)) body: RecurrencePreviewRequest,
+  ): RecurrencePreview {
+    const options =
+      body.after === undefined ? { limit: body.count } : { limit: body.count, after: body.after };
+    return {
+      dates: listRecurrences(body.rule, body.anchorDate, options).map((o) => o.date),
+      rrule: toRRule(body.rule),
+    };
   }
 }
 

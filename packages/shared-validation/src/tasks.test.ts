@@ -11,6 +11,9 @@ import {
   taskTagKey,
   taskTagRenameSchema,
   taskUpdateSchema,
+  recurrencePreviewSchema,
+  recurrenceRuleSchema,
+  taskRemindersSchema,
 } from './index.js';
 
 const ID = '0196f0d2-6b6a-7c3e-9a51-2f1f1c0b9a10';
@@ -31,6 +34,8 @@ describe('task schemas (P4-04, ADR-0040)', () => {
       actualMinutes: null,
       tags: [],
       checklist: [],
+      recurrence: null,
+      reminders: [],
     });
   });
 
@@ -149,5 +154,105 @@ describe('task schemas (P4-04, ADR-0040)', () => {
     expect(taskExpectedVersionQuerySchema.parse({ expectedVersion: '4' })).toEqual({
       expectedVersion: 4,
     });
+  });
+});
+
+describe('recurrence and reminder schemas (P4-05, ADR-0044)', () => {
+  it('fills defaults and sorts day lists', () => {
+    expect(recurrenceRuleSchema.parse({ frequency: 'weekly', weekdays: [5, 1, 3] })).toEqual({
+      frequency: 'weekly',
+      interval: 1,
+      weekdays: [1, 3, 5],
+      monthDays: null,
+      ordinalWeekdays: null,
+      month: null,
+      weekStart: 'monday',
+      calendar: 'gregorian',
+      count: null,
+      until: null,
+    });
+    expect(
+      recurrenceRuleSchema.parse({
+        frequency: 'monthly',
+        monthDays: [-1, 15],
+        calendar: 'solar_hijri',
+      }).monthDays,
+    ).toEqual([-1, 15]);
+  });
+
+  it.each([
+    [{ frequency: 'weekly' }, 'weekdays'],
+    [{ frequency: 'daily', weekdays: [1] }, 'weekdays'],
+    [{ frequency: 'monthly' }, 'monthDays'],
+    [
+      { frequency: 'monthly', monthDays: [1], ordinalWeekdays: [{ weekday: 1, ordinal: 2 }] },
+      'monthDays',
+    ],
+    [{ frequency: 'monthly', monthDays: [0] }, 'monthDays'],
+    [{ frequency: 'monthly', ordinalWeekdays: [{ weekday: 8, ordinal: 1 }] }, 'ordinalWeekdays'],
+    [{ frequency: 'yearly', monthDays: [1] }, 'month'],
+    [{ frequency: 'daily', month: 2 }, 'month'],
+    [{ frequency: 'daily', count: 3, until: '2027-01-01' }, 'until'],
+    [{ frequency: 'daily', interval: 366 }, 'interval'],
+    [{ frequency: 'weekly', weekdays: [1, 1] }, 'weekdays'],
+    [{ frequency: 'hourly' }, 'frequency'],
+  ])('refuses %j at %s', (input, path) => {
+    const result = recurrenceRuleSchema.safeParse(input);
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.path[0])).toContain(path);
+  });
+
+  it('validates reminders: at most five, distinct, HH:MM', () => {
+    expect(
+      taskRemindersSchema.parse([
+        { kind: 'before_due', daysBefore: 1, time: '20:00' },
+        { kind: 'on_date', date: '2026-12-24', time: '08:30' },
+      ]),
+    ).toHaveLength(2);
+    const r = (time: string) => ({ kind: 'before_due', daysBefore: 0, time });
+    expect(taskRemindersSchema.safeParse([r('08:00'), r('08:00')]).success).toBe(false);
+    expect(taskRemindersSchema.safeParse([r('8:00')]).success).toBe(false);
+    expect(taskRemindersSchema.safeParse([r('24:00')]).success).toBe(false);
+    expect(
+      taskRemindersSchema.safeParse(['00:01', '00:02', '00:03', '00:04', '00:05', '00:06'].map(r))
+        .success,
+    ).toBe(false);
+    expect(
+      taskRemindersSchema.safeParse([{ kind: 'before_due', daysBefore: 31, time: '08:00' }])
+        .success,
+    ).toBe(false);
+  });
+
+  it('a repeating task needs a date; before-due reminders need a due date; subtasks do not repeat', () => {
+    const daily = { frequency: 'daily' };
+    const issues = (input: object) =>
+      taskCreateSchema.safeParse({ title: 'T', ...input }).error?.issues.map((i) => i.path[0]);
+    expect(issues({ recurrence: daily })).toEqual(['recurrence']);
+    expect(issues({ recurrence: daily, startDate: '2026-12-01' })).toBeUndefined();
+    expect(issues({ reminders: [{ kind: 'before_due', daysBefore: 0, time: '09:00' }] })).toEqual([
+      'reminders',
+    ]);
+    expect(
+      issues({ reminders: [{ kind: 'on_date', date: '2026-12-01', time: '09:00' }] }),
+    ).toBeUndefined();
+    expect(issues({ parentId: ID, recurrence: daily, dueDate: '2026-12-01' })).toEqual([
+      'recurrence',
+    ]);
+    expect(taskRuleIssues({ startDate: null, dueDate: null, recurrence: daily })).toHaveLength(1);
+    expect(taskUpdateSchema.safeParse({ recurrence: null }).success).toBe(true);
+  });
+
+  it('preview: 1..20 dates, default 5', () => {
+    expect(
+      recurrencePreviewSchema.parse({ rule: { frequency: 'daily' }, anchorDate: '2026-12-01' })
+        .count,
+    ).toBe(5);
+    expect(
+      recurrencePreviewSchema.safeParse({
+        rule: { frequency: 'daily' },
+        anchorDate: '2026-12-01',
+        count: 21,
+      }).success,
+    ).toBe(false);
   });
 });

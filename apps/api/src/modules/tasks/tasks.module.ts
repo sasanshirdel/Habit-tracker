@@ -8,7 +8,8 @@ import { TasksDataExportContributor } from './tasks-data-export.contributor.js';
  * Tasks feature module (backlog P4-04, ADR-0040): the `tasks`, `task_checklist_items`,
  * `task_tags` and `task_tag_links` tables, their API under `/tasks` and `/task-tags` and the
  * `tasks` export section. Categories are the user's habit categories. Goal/habit links are P4-03,
- * recurrence P4-05, views P4-06.
+ * views P4-06. P4-05 (ADR-0044): `task_recurrence_series`, the next occurrence on completion
+ * (`task-recurrence.ts`), reminder definitions and `POST /tasks/recurrence-preview`.
  */
 @Module({
   controllers: [TasksController, TaskTagsController],

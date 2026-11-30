@@ -121,6 +121,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/tasks/{taskId}/checklist/order',
       '/tasks/{taskId}/restore',
       '/tasks/{taskId}/undelete',
+      '/tasks/recurrence-preview',
     ]);
   });
 

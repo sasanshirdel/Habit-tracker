@@ -1576,8 +1576,89 @@
         "goalId": "Choose one of your active goals.",
         "tags": "Up to 50 tags of at most 40 characters each.",
         "checklistItem": "Enter an item of 1 to 200 characters.",
-        "root": "Some fields need attention."
+        "root": "Some fields need attention.",
+        "recurrence": "Check the repeat: it needs a due or start date, at least one day, and a valid end.",
+        "reminders": "Check the reminders: each needs a time, a date or a due date, and no two may be the same."
       }
+    },
+    "repeat": {
+      "label": "Repeat",
+      "hint": "Does not repeat. When it repeats, completing or cancelling it creates the next one.",
+      "needsDate": "Set a due date or a start date: the repeat counts from it.",
+      "presets": {
+        "none": "Does not repeat",
+        "daily": "Every day",
+        "weekdays": "Every weekday (Monday to Friday)",
+        "workdaysIran": "Every working day (Saturday to Wednesday)",
+        "weekly": "Every week on {weekday}",
+        "monthlyDay": "Every month on day {monthDay}",
+        "monthlyWeekday": "Every month on the {ordinal} {weekday}",
+        "yearly": "Every year on {monthDay} {month}",
+        "custom": "Custom…"
+      },
+      "interval": "Every",
+      "frequency": "Unit",
+      "units": {
+        "daily": "days",
+        "weekly": "weeks",
+        "monthly": "months",
+        "yearly": "years"
+      },
+      "onDays": "On these days",
+      "month": "Month",
+      "monthMode": "Which day of the month",
+      "byDay": "A day of the month",
+      "byWeekday": "A weekday of the month",
+      "dayOfMonth": "Day",
+      "skipHint": "Months without this day are skipped.",
+      "ordinal": "Which",
+      "weekday": "Weekday",
+      "ordinals": {
+        "first": "first",
+        "second": "second",
+        "third": "third",
+        "fourth": "fourth",
+        "fifth": "fifth",
+        "last": "last"
+      },
+      "end": "Ends",
+      "ends": {
+        "never": "Never",
+        "count": "After a number of times",
+        "until": "On a date"
+      },
+      "countLabel": "Number of times",
+      "untilLabel": "Last date",
+      "summary": {
+        "daily": "{interval, plural, one {Every day} other {Every # days}}",
+        "weekly": "{interval, plural, one {Every week} other {Every # weeks}} on {list}",
+        "monthly": "{interval, plural, one {Every month} other {Every # months}} on {list}",
+        "yearly": "{interval, plural, one {Every year} other {Every # years}} in {month}, on {list}",
+        "dayN": "day {monthDay}",
+        "lastDay": "the last day",
+        "fromEnd": "{monthDay, plural, one {# day} other {# days}} before the last day",
+        "nth": "the {ordinal} {weekday}",
+        "withCount": "{text}, {count, plural, one {# time} other {# times}}",
+        "withUntil": "{text}, until {until}"
+      },
+      "next": "next: {list}",
+      "badge": "Repeats"
+    },
+    "reminders": {
+      "label": "Reminders",
+      "hint": "Saved with the task. Reminder notifications arrive in a later update; nothing is sent yet.",
+      "empty": "No reminders.",
+      "add": "Add reminder",
+      "kind": "When",
+      "kinds": {
+        "before_due": "Before the due date",
+        "on_date": "On a date"
+      },
+      "daysBefore": "Days before",
+      "date": "Date",
+      "time": "Time",
+      "remove": "Remove reminder {step}",
+      "max": "Up to {count} reminders."
     }
   }
 }

@@ -145,6 +145,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/tasks/{taskId}/checklist/order',
       '/tasks/{taskId}/restore',
       '/tasks/{taskId}/undelete',
+      '/tasks/recurrence-preview',
     ]);
     expect(op(doc, '/health', 'get').operationId).toBe('getLiveness');
     expect(op(doc, '/health/ready', 'get').operationId).toBe('getReadiness');
@@ -240,6 +241,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/tasks/{taskId}/checklist/order', 'put', 'reorderTaskChecklist'],
       ['/tasks/{taskId}/checklist/{itemId}', 'patch', 'updateTaskChecklistItem'],
       ['/tasks/{taskId}/checklist/{itemId}', 'delete', 'deleteTaskChecklistItem'],
+      ['/tasks/recurrence-preview', 'post', 'previewTaskRecurrence'],
       ['/task-tags', 'get', 'listTaskTags'],
       ['/task-tags/{tagId}', 'patch', 'renameTaskTag'],
       ['/task-tags/{tagId}', 'delete', 'deleteTaskTag'],
@@ -345,6 +347,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'ReadinessErrorDetails',
       'ReadinessResponse',
       'ReauthenticationFailedError',
+      'RecurrencePreview',
+      'RecurrenceRule',
       'RegistrationAcceptedResponse',
       'RevokeOtherSessionsResponse',
       'SecurityEvent',
@@ -354,6 +358,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'TaskConflictError',
       'TaskList',
       'TaskNotFoundError',
+      'TaskRecurrence',
+      'TaskReminder',
       'TaskTag',
       'TaskTagList',
       'UnauthenticatedError',

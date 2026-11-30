@@ -1,3 +1,5 @@
+import { recurrenceRuleSchema } from '@habit/shared-validation';
+import { sameRule, toTaskRecurrence } from './task-recurrence.js';
 import { HttpStatus } from '@nestjs/common';
 import {
   API_ERROR_CODES,
@@ -82,6 +84,9 @@ describe('tasks (P4-04, ADR-0040)', () => {
       version: 2,
       archivedAt: null,
       deletedAt: null,
+      recurrenceSeries: null,
+      recurrenceDate: null,
+      reminders: [],
       createdAt: new Date('2026-12-01T06:00:00.000Z'),
       updatedAt: new Date('2026-12-01T07:00:00.000Z'),
       tagLinks: [
@@ -155,5 +160,44 @@ describe('tasks (P4-04, ADR-0040)', () => {
       id: 'tasks.deleted-purge-daily',
       cron: '35 23 * * *',
     });
+  });
+
+  it('maps a recurrence series: active only for the latest occurrence of an open series', () => {
+    const rule = recurrenceRuleSchema.parse({ frequency: 'weekly', weekdays: [1, 4] });
+    const series = {
+      id: ID,
+      userId: ID,
+      rule,
+      anchorDate: new Date(Date.UTC(2026, 11, 7)),
+      latestDate: new Date(Date.UTC(2026, 11, 10)),
+      stoppedAt: null,
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+    };
+    expect(toTaskRecurrence(series, new Date(Date.UTC(2026, 11, 10)))).toEqual({
+      seriesId: ID,
+      rule,
+      anchorDate: '2026-12-07',
+      occurrenceDate: '2026-12-10',
+      active: true,
+      nextOccurrenceDate: '2026-12-14',
+      rrule: 'FREQ=WEEKLY;BYDAY=MO,TH',
+    });
+    expect(toTaskRecurrence(series, new Date(Date.UTC(2026, 11, 7)))).toMatchObject({
+      active: false,
+      nextOccurrenceDate: null,
+    });
+    expect(
+      toTaskRecurrence({ ...series, stoppedAt: new Date() }, new Date(Date.UTC(2026, 11, 10))),
+    ).toMatchObject({ active: false });
+    expect(
+      toTaskRecurrence(
+        { ...series, rule: { ...rule, count: 2 } },
+        new Date(Date.UTC(2026, 11, 10)),
+      ),
+    ).toMatchObject({ active: false, nextOccurrenceDate: null });
+    expect(toTaskRecurrence(null, null)).toBeNull();
+    expect(sameRule(rule, { ...rule })).toBe(true);
+    expect(sameRule(rule, { ...rule, interval: 2 })).toBe(false);
   });
 });
