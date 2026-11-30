@@ -508,7 +508,7 @@ function DayHeader({ day, today, label }: { day: PlannerDay; today: string; labe
       )}
       data-planner-day-header={day.date}
     >
-      <span className="truncate text-sm font-semibold text-text-primary">
+      <span className="text-sm font-semibold break-words text-text-primary">
         {label}
         {day.date === today && <span className="sr-only"> ({t('summary.today')})</span>}
       </span>
@@ -727,7 +727,7 @@ function BlockCard({
     >
       <button
         type="button"
-        className="hidden w-5 shrink-0 cursor-grab touch-none items-start justify-center pt-1.5 text-text-secondary outline-none hover:bg-surface-secondary focus-visible:ring-[3px] focus-visible:ring-accent/50 md:flex"
+        className="relative z-10 hidden w-5 shrink-0 cursor-grab touch-none items-start justify-center pt-1.5 text-text-secondary outline-none hover:bg-surface-secondary focus-visible:ring-[3px] focus-visible:ring-accent/50 md:flex"
         aria-label={t('block.handle', { title })}
         aria-describedby={hintId}
         aria-pressed={held}
@@ -739,17 +739,9 @@ function BlockCard({
       >
         <GripVerticalIcon aria-hidden="true" className="size-4" />
       </button>
-      <button
-        type="button"
-        className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-start gap-0.5 overflow-hidden p-1 text-start outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50"
-        aria-label={[
-          t('block.edit', { title, start: time(block.startMinute), end: time(block.endMinute) }),
-          ...types.map((type) => t(`conflicts.${type}`)),
-          ...(state ? [state] : []),
-        ].join('. ')}
-        onClick={() => onEdit(block)}
-        data-planner-edit={block.id}
-      >
+      {/* The text sits outside the button: a button centres overflowing content vertically, which
+          would clip the title of a short block. The button covers the whole card instead. */}
+      <div className="pointer-events-none flex min-w-0 flex-1 flex-col items-start gap-0.5 p-1">
         <span className="w-full truncate text-xs font-semibold text-text-primary">{title}</span>
         <span className="text-xs text-text-secondary">
           {t(`kinds.${block.kind}`)} · {range}
@@ -765,9 +757,20 @@ function BlockCard({
             <span className="truncate">{t(`conflicts.${type}`)}</span>
           </span>
         ))}
-      </button>
+      </div>
+      <button
+        type="button"
+        className="absolute inset-0 min-h-11 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50"
+        aria-label={[
+          t('block.edit', { title, start: time(block.startMinute), end: time(block.endMinute) }),
+          ...types.map((type) => t(`conflicts.${type}`)),
+          ...(state ? [state] : []),
+        ].join('. ')}
+        onClick={() => onEdit(block)}
+        data-planner-edit={block.id}
+      />
       <span
-        className="absolute inset-x-0 bottom-0 hidden h-2 cursor-ns-resize touch-none md:block"
+        className="absolute inset-x-0 bottom-0 z-10 hidden h-2 cursor-ns-resize touch-none md:block"
         aria-hidden="true"
         title={t('block.resize', { title })}
         data-planner-resize={block.id}
