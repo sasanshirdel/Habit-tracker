@@ -135,3 +135,15 @@ reminderInstant({ kind: 'before_due', daysBefore: 1, time: '20:00' }, '2026-12-1
 - Occurrences are local dates, so time zones and DST cannot move them; reminder instants use the
   zone's offset on that date (skipped wall times move forward, repeated ones take the earlier).
 - Tests: unit tables + seeded property tests against a day-by-day oracle (no fast-check).
+
+## Planner conflicts (P4-07, ADR-0045)
+
+`planner.ts` works on local dates and minutes since local midnight (a block never crosses
+midnight). `analyzePlanner({ dates, blocks, availability })` answers per-day available, planned
+(durations plus buffers) and free minutes and the conflicts, sorted by date, kind and blocks:
+`overlap`, `buffer_overlap`, `outside_availability`, `over_capacity` (a day; no blocks) and
+`past_due` (an open task's block after its due date). Conflicts are flagged, never refused — the
+API saves any well-formed block. Helpers: `assertPlannerBlock`, `reservedRange`,
+`plannedMinutesOf`, `snapMinutes`, `shiftWithinDay`, `firstFreeStart`; constants
+`MINUTES_PER_DAY`, `PLANNER_CONFLICT_KINDS`; `PlannerInputError`. Tests: `planner.test.ts` and
+`planner.property.test.ts` (seeded, against a minute-by-minute oracle).
