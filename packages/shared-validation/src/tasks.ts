@@ -16,6 +16,12 @@ export const TASK_STATUS_VALUES = ['todo', 'in_progress', 'completed', 'cancelle
 export const TASK_PRIORITY_VALUES = ['low', 'medium', 'high', 'critical'] as const;
 export const TASK_LIST_STATE_VALUES = ['active', 'archived', 'deleted'] as const;
 export const TASK_SORT_VALUES = ['priority', 'due_date', 'created'] as const;
+/** Eisenhower quadrants (P4-08, ADR-0046) and the list filter values. */
+export const TASK_QUADRANT_VALUES = ['do_first', 'schedule', 'delegate', 'eliminate'] as const;
+export const TASK_QUADRANT_FILTER_VALUES = [...TASK_QUADRANT_VALUES, 'unclassified'] as const;
+export type TaskQuadrantValue = (typeof TASK_QUADRANT_VALUES)[number];
+/** A due date at most this many days after today suggests "urgent" (shown, never applied). */
+export const URGENCY_HINT_DAYS = 2;
 
 export const TASK_LIMITS = {
   titleMaxLength: 200,
@@ -68,6 +74,52 @@ export const taskTagNamesSchema = z
       return true;
     });
   });
+
+// Eisenhower matrix (P4-08, ADR-0046) ---------------------------------------------------------
+
+/** The quadrant of two flags; `null` while either flag is `null` (unclassified). */
+export function taskQuadrantOf(
+  urgent: boolean | null | undefined,
+  important: boolean | null | undefined,
+): TaskQuadrantValue | null {
+  if (urgent === null || urgent === undefined || important === null || important === undefined) {
+    return null;
+  }
+  if (important) return urgent ? 'do_first' : 'schedule';
+  return urgent ? 'delegate' : 'eliminate';
+}
+
+/** The two flags of a quadrant; `null` (the unclassified tray) clears both. */
+export function taskQuadrantFlags(quadrant: TaskQuadrantValue | null): {
+  urgent: boolean | null;
+  important: boolean | null;
+} {
+  switch (quadrant) {
+    case 'do_first':
+      return { urgent: true, important: true };
+    case 'schedule':
+      return { urgent: false, important: true };
+    case 'delegate':
+      return { urgent: true, important: false };
+    case 'eliminate':
+      return { urgent: false, important: false };
+    default:
+      return { urgent: null, important: null };
+  }
+}
+
+/**
+ * Whether the due date suggests "urgent": due on or before `today` + {@link URGENCY_HINT_DAYS}
+ * (overdue included). A hint for the UI only — classification stays explicit.
+ */
+export function suggestsUrgent(dueDate: string | null, today: string): boolean {
+  if (dueDate === null) return false;
+  const [y, m, d] = today.split('-').map(Number) as [number, number, number];
+  const limit = new Date(Date.UTC(y, m - 1, d + URGENCY_HINT_DAYS)).toISOString().slice(0, 10);
+  return dueDate <= limit;
+}
+
+export const EISENHOWER_BOTH_MESSAGE = 'Set urgent and important together, or clear both';
 
 // Recurrence and reminders (P4-05, ADR-0044) ------------------------------------------------
 
@@ -227,8 +279,21 @@ export function taskRuleIssues(task: {
   recurrence?: unknown;
   /** Checked only when given: `before_due` reminders need a due date (P4-05). */
   reminders?: readonly { kind: string }[] | null | undefined;
+  /** Checked only when both are given: classified together or not at all (P4-08). */
+  urgent?: boolean | null | undefined;
+  important?: boolean | null | undefined;
 }): TaskRuleIssue[] {
   const issues: TaskRuleIssue[] = [];
+  if (
+    task.urgent !== undefined &&
+    task.important !== undefined &&
+    (task.urgent === null) !== (task.important === null)
+  ) {
+    issues.push({
+      path: [task.urgent === null ? 'urgent' : 'important'],
+      message: EISENHOWER_BOTH_MESSAGE,
+    });
+  }
   if (
     typeof task.startDate === 'string' &&
     typeof task.dueDate === 'string' &&
@@ -269,6 +334,17 @@ const taskGoalIdSchema = z.uuid().nullable().meta({
     'One of your goals (not archived, not deleted) this top-level task contributes to; `null` = none. Subtasks cannot have one.',
 });
 
+/** An Eisenhower flag (P4-08, ADR-0046): explicit; `null` with its partner = unclassified. */
+const eisenhowerFlagSchema = (what: string) =>
+  z
+    .boolean()
+    .nullable()
+    .meta({
+      description: `${what}; \`null\` (together with the other flag) = not classified on the Eisenhower matrix.`,
+    });
+const urgentSchema = eisenhowerFlagSchema('Urgent (needs attention soon)');
+const importantSchema = eisenhowerFlagSchema('Important (matters for your goals)');
+
 /**
  * A new task or subtask (`parentId` = one of the user's top-level tasks; fixed afterwards).
  * Defaults: status `todo`, priority `medium`, no dates, no durations, no tags, empty checklist.
@@ -282,6 +358,8 @@ export const taskCreateSchema = z
     goalId: taskGoalIdSchema.default(null),
     status: taskStatusSchema.default('todo'),
     priority: taskPrioritySchema.default('medium'),
+    urgent: urgentSchema.default(null),
+    important: importantSchema.default(null),
     startDate: taskDateSchema.nullable().default(null),
     dueDate: taskDateSchema.nullable().default(null),
     estimatedMinutes: taskEstimateSchema.nullable().default(null),
@@ -320,6 +398,9 @@ export const taskUpdateSchema = z
     goalId: taskGoalIdSchema.optional(),
     status: taskStatusSchema.optional(),
     priority: taskPrioritySchema.optional(),
+    /** With `important`: moves the task between quadrants; both `null` = back to unclassified. */
+    urgent: urgentSchema.optional(),
+    important: importantSchema.optional(),
     startDate: taskDateSchema.nullable().optional(),
     dueDate: taskDateSchema.nullable().optional(),
     estimatedMinutes: taskEstimateSchema.nullable().optional(),
@@ -348,7 +429,8 @@ export type TaskUpdateInput = z.input<typeof taskUpdateSchema>;
 export type TaskUpdateRequest = z.output<typeof taskUpdateSchema>;
 
 /**
- * Query of the task list: `state` (default `active`); filters `status`, `priority`, `categoryId`
+ * Query of the task list: `state` (default `active`); filters `status`, `priority`, `quadrant`
+ * (a quadrant or `unclassified`), `categoryId`
  * (an id or `none`), `goalId` (an id or `none`), `tagId`, `parentId` (an id = its subtasks, `none` = top-level tasks),
  * `dueFrom`/`dueTo` (inclusive local dates), `q` (title contains, case-insensitive); `sort`
  * (default `priority`).
@@ -358,6 +440,7 @@ export const taskListQuerySchema = z
     state: z.enum(TASK_LIST_STATE_VALUES).default('active'),
     status: taskStatusSchema.optional(),
     priority: taskPrioritySchema.optional(),
+    quadrant: z.enum(TASK_QUADRANT_FILTER_VALUES).optional(),
     categoryId: z.union([z.uuid(), z.literal('none')]).optional(),
     goalId: z.union([z.uuid(), z.literal('none')]).optional(),
     tagId: z.uuid().optional(),

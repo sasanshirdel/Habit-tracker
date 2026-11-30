@@ -175,6 +175,8 @@ export {
   RECURRENCE_FREQUENCIES,
   RECURRENCE_LIMITS,
   TASK_PRIORITIES,
+  TASK_QUADRANT_FILTERS,
+  TASK_QUADRANTS,
   TASK_REMINDER_KINDS,
   TASK_REMINDERS_MAX,
   TASK_SORTS,
@@ -182,6 +184,7 @@ export {
   TASK_SUBTASKS_MAX,
   TASK_TAGS_PER_TASK_MAX,
   TASK_TAGS_PER_USER_MAX,
+  TASK_URGENCY_HINT_DAYS,
 } from './tasks.js';
 export type {
   RecurrenceFrequency,
@@ -196,6 +199,8 @@ export type {
   TaskList,
   TaskListState,
   TaskPriority,
+  TaskQuadrant,
+  TaskQuadrantFilter,
   TaskSort,
   TaskStatus,
   TaskTag,

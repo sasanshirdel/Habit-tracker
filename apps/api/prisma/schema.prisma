@@ -907,6 +907,10 @@ model Task {
   notes              String?
   status             TaskStatus   @default(todo)
   priority           TaskPriority @default(medium)
+  /// Eisenhower flags (P4-08, ADR-0046): explicit, independent of priority and due date; both
+  /// null (unclassified) or both set (CHECK `tasks_eisenhower_check`).
+  urgent             Boolean?
+  important          Boolean?
   /// Local dates; due never before start (CHECK).
   startDate          DateTime?    @map("start_date") @db.Date
   dueDate            DateTime?    @map("due_date") @db.Date

@@ -6,7 +6,10 @@ import {
   TASK_DELETED_RESTORE_DAYS,
   TASK_LIST_STATES,
   TASK_PRIORITIES,
+  TASK_QUADRANT_FILTERS,
+  TASK_QUADRANTS,
   TASK_SORTS,
+  TASK_URGENCY_HINT_DAYS,
   TASK_STATUSES,
   TASK_TAGS_PER_TASK_MAX,
   TASK_CHECKLIST_MAX,
@@ -19,7 +22,10 @@ import {
   TASK_LIMITS,
   TASK_LIST_STATE_VALUES,
   TASK_PRIORITY_VALUES,
+  TASK_QUADRANT_FILTER_VALUES,
+  TASK_QUADRANT_VALUES,
   TASK_SORT_VALUES,
+  URGENCY_HINT_DAYS,
   TASK_STATUS_VALUES,
 } from '@habit/shared-validation';
 import { describe, expect, expectTypeOf, it } from 'vitest';
@@ -34,6 +40,7 @@ import {
   escapeLike,
 } from './task.service.js';
 import { toTasksApiError } from './tasks-api.errors.js';
+import { quadrantWhere } from './task.service.js';
 import { taskListSchema, taskSchema, taskTagListSchema, taskTagSchema } from './tasks.schemas.js';
 
 const ID = '0196f0d2-6b6a-7c3e-9a51-2f1f1c0b9a10';
@@ -48,6 +55,9 @@ describe('tasks (P4-04, ADR-0040)', () => {
     expect([...TASK_PRIORITY_VALUES]).toEqual([...TASK_PRIORITIES]);
     expect([...TASK_LIST_STATE_VALUES]).toEqual([...TASK_LIST_STATES]);
     expect([...TASK_SORT_VALUES]).toEqual([...TASK_SORTS]);
+    expect([...TASK_QUADRANT_VALUES]).toEqual([...TASK_QUADRANTS]);
+    expect([...TASK_QUADRANT_FILTER_VALUES]).toEqual([...TASK_QUADRANT_FILTERS]);
+    expect(URGENCY_HINT_DAYS).toBe(TASK_URGENCY_HINT_DAYS);
     expect(TASK_LIMITS.tagsPerTaskMax).toBe(TASK_TAGS_PER_TASK_MAX);
     expect(TASK_LIMITS.checklistMax).toBe(TASK_CHECKLIST_MAX);
   });
@@ -76,6 +86,8 @@ describe('tasks (P4-04, ADR-0040)', () => {
       notes: null,
       status: 'in_progress',
       priority: 'high',
+      urgent: true,
+      important: false,
       startDate: new Date('2026-12-01T00:00:00.000Z'),
       dueDate: new Date('2026-12-05T00:00:00.000Z'),
       estimatedMinutes: 90,
@@ -104,6 +116,9 @@ describe('tasks (P4-04, ADR-0040)', () => {
       startDate: '2026-12-01',
       dueDate: '2026-12-05',
       estimatedMinutes: 90,
+      urgent: true,
+      important: false,
+      quadrant: 'delegate',
       tags: [
         { id: 'a', name: 'admin' },
         { id: 'b', name: 'Work' },
@@ -116,6 +131,14 @@ describe('tasks (P4-04, ADR-0040)', () => {
       total: 0,
       completed: 0,
     });
+  });
+
+  it('quadrant filter (P4-08): each quadrant is its two flags, unclassified is both null', () => {
+    expect(quadrantWhere('do_first')).toEqual({ urgent: true, important: true });
+    expect(quadrantWhere('schedule')).toEqual({ urgent: false, important: true });
+    expect(quadrantWhere('delegate')).toEqual({ urgent: true, important: false });
+    expect(quadrantWhere('eliminate')).toEqual({ urgent: false, important: false });
+    expect(quadrantWhere('unclassified')).toEqual({ urgent: null, important: null });
   });
 
   it('maps domain errors onto the envelope', () => {

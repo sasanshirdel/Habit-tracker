@@ -1,4 +1,5 @@
 import type { Task, TaskStatus } from '@habit/shared-types';
+import { taskQuadrantOf } from '@habit/shared-validation';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { GOAL_REF_SELECT, fromDbDate, toGoalRef } from '../habits/index.js';
 import { storedReminders, toTaskRecurrence } from './task-recurrence.js';
@@ -48,6 +49,9 @@ export function toTask(row: TaskRowWithRelations, subtasks: SubtaskCounts = NO_S
     notes: row.notes,
     status: row.status,
     priority: row.priority,
+    urgent: row.urgent,
+    important: row.important,
+    quadrant: taskQuadrantOf(row.urgent, row.important),
     startDate: row.startDate === null ? null : fromDbDate(row.startDate),
     dueDate: row.dueDate === null ? null : fromDbDate(row.dueDate),
     estimatedMinutes: row.estimatedMinutes,

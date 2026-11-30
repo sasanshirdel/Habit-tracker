@@ -121,7 +121,7 @@ const inWindow = (date: string) => date >= ENGINE_DATE_MIN && date <= ENGINE_DAT
 /**
  * Creates the next occurrence of `task`'s series when `task` is its latest one and the series
  * goes on. The new task copies title, notes, category, goal (unless archived or deleted since),
- * priority, estimate, tags and `before_due` reminders; the checklist comes back unticked; status
+ * priority, Eisenhower flags (P4-08, ADR-0046), estimate, tags and `before_due` reminders; the checklist comes back unticked; status
  * `todo`, no actual time. Its due date (or start date, when the series counts start dates) is
  * the next occurrence; the other date keeps its distance. Answers the new task's id, or `null`.
  */
@@ -184,6 +184,8 @@ export async function handOver(
       notes: task.notes,
       status: 'todo',
       priority: task.priority,
+      urgent: task.urgent,
+      important: task.important,
       startDate: startDate === null ? null : toDbDate(startDate),
       dueDate: dueDate === null ? null : toDbDate(dueDate),
       estimatedMinutes: task.estimatedMinutes,

@@ -9,6 +9,7 @@ import {
   type TaskList,
   type TaskTag,
   type TaskTagList,
+  type TaskQuadrantFilter,
 } from '@habit/shared-types';
 import {
   SUBTASK_GOAL_MESSAGE,
@@ -22,6 +23,7 @@ import {
   type TaskListQuery,
   type TaskTagRenameRequest,
   type TaskUpdateRequest,
+  taskQuadrantFlags,
 } from '@habit/shared-validation';
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { Prisma, type Task as TaskRow } from '../../generated/prisma/client.js';
@@ -259,6 +261,7 @@ export class TaskService {
         ...stateWhere,
         ...(query.status === undefined ? {} : { status: query.status }),
         ...(query.priority === undefined ? {} : { priority: query.priority }),
+        ...(query.quadrant === undefined ? {} : quadrantWhere(query.quadrant)),
         ...(query.categoryId === undefined
           ? {}
           : { categoryId: query.categoryId === 'none' ? null : query.categoryId.toLowerCase() }),
@@ -357,6 +360,8 @@ export class TaskService {
             notes: request.notes,
             status: request.status,
             priority: request.priority,
+            urgent: request.urgent,
+            important: request.important,
             startDate: request.startDate === null ? null : toDbDate(request.startDate),
             dueDate: request.dueDate === null ? null : toDbDate(request.dueDate),
             estimatedMinutes: request.estimatedMinutes,
@@ -413,6 +418,8 @@ export class TaskService {
             request.goalId === undefined ? current.goalId : (request.goalId?.toLowerCase() ?? null),
           status: request.status ?? current.status,
           priority: request.priority ?? current.priority,
+          urgent: request.urgent === undefined ? current.urgent : request.urgent,
+          important: request.important === undefined ? current.important : request.important,
           startDate: request.startDate === undefined ? current.startDate : request.startDate,
           dueDate: request.dueDate === undefined ? current.dueDate : request.dueDate,
           estimatedMinutes:
@@ -515,6 +522,8 @@ export class TaskService {
             status: status.status,
             completedAt: status.completedAt,
             priority: merged.priority,
+            urgent: merged.urgent,
+            important: merged.important,
             startDate: merged.startDate === null ? null : toDbDate(merged.startDate),
             dueDate: merged.dueDate === null ? null : toDbDate(merged.dueDate),
             estimatedMinutes: merged.estimatedMinutes,
@@ -854,6 +863,13 @@ export class TaskService {
 }
 
 /** Prisma passes `contains` into `ILIKE` unescaped: make `%`, `_` and `\\` literal. */
+/** The `where` of the `quadrant` list filter (P4-08, ADR-0046). */
+export function quadrantWhere(filter: TaskQuadrantFilter): Prisma.TaskWhereInput {
+  if (filter === 'unclassified') return { urgent: null, important: null };
+  const flags = taskQuadrantFlags(filter);
+  return { urgent: flags.urgent, important: flags.important };
+}
+
 export function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (c) => `\\${c}`);
 }

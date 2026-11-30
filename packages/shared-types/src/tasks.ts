@@ -21,6 +21,19 @@ export type TaskStatus = (typeof TASK_STATUSES)[number];
 export const TASK_PRIORITIES = ['low', 'medium', 'high', 'critical'] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
+/**
+ * Quadrants of the Eisenhower matrix (P4-08, ADR-0046), from the two explicit flags of a task:
+ * `do_first` = urgent and important, `schedule` = important, not urgent, `delegate` = urgent, not
+ * important, `eliminate` = neither. A task whose flags are `null` is unclassified (no quadrant).
+ */
+export const TASK_QUADRANTS = ['do_first', 'schedule', 'delegate', 'eliminate'] as const;
+export type TaskQuadrant = (typeof TASK_QUADRANTS)[number];
+/** The list filter `quadrant=`: a quadrant, or `unclassified` (both flags `null`). */
+export const TASK_QUADRANT_FILTERS = [...TASK_QUADRANTS, 'unclassified'] as const;
+export type TaskQuadrantFilter = (typeof TASK_QUADRANT_FILTERS)[number];
+/** A due date at most this many days after today makes the web *suggest* urgent (never applied). */
+export const TASK_URGENCY_HINT_DAYS = 2;
+
 /** Which tasks a list shows: active (default), archived, or deleted and still restorable. */
 export const TASK_LIST_STATES = ['active', 'archived', 'deleted'] as const;
 export type TaskListState = (typeof TASK_LIST_STATES)[number];
@@ -158,6 +171,14 @@ export interface Task {
   notes: string | null;
   status: TaskStatus;
   priority: TaskPriority;
+  /**
+   * Eisenhower flags (P4-08, ADR-0046), set explicitly by the user and independent of `priority`
+   * and of the due date: both `null` (unclassified) or both set.
+   */
+  urgent: boolean | null;
+  important: boolean | null;
+  /** The quadrant the two flags put the task in; `null` = unclassified. */
+  quadrant: TaskQuadrant | null;
   /** Local date the user plans to start; `null` = none. */
   startDate: string | null;
   /** Local date the task is due; never before `startDate`; `null` = no deadline. */
