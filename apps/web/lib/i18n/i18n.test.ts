@@ -124,6 +124,17 @@ const SAMPLE_VALUES = {
   after: '5 min',
   // Eisenhower matrix (P4-08): a quadrant's name.
   zone: 'Do first',
+  // Reviews (P4-09).
+  doneCount: 3,
+  plannedCount: 4,
+  unplannedCount: 1,
+  ratio: 0.75,
+  notDone: '30 min',
+  estimated: '1 h',
+  actual: '1 h 15 min',
+  blocks: 2,
+  focus: 'Finish the report',
+  n: 2,
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

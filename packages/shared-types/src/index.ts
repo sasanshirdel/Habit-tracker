@@ -224,3 +224,20 @@ export type {
   PlannerTaskRef,
   PlannerView,
 } from './planner.js';
+export {
+  REVIEW_ANSWER_FIELDS,
+  REVIEW_KINDS,
+  REVIEW_LIMITS,
+  REVIEW_METRICS_VERSION,
+  REVIEW_STATUSES,
+} from './reviews.js';
+export type {
+  Review,
+  ReviewAnswerField,
+  ReviewAnswers,
+  ReviewKind,
+  ReviewList,
+  ReviewMetrics,
+  ReviewPreview,
+  ReviewStatus,
+} from './reviews.js';

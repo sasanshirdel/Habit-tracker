@@ -188,6 +188,7 @@ model User {
   taskTagLinks         TaskTagLink[]
   plannerBlocks        PlannerBlock[]
   plannerAvailability  PlannerAvailability[]
+  reviews              Review[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1090,4 +1091,48 @@ model PlannerAvailability {
 
   @@id([userId, weekday])
   @@map("planner_availability")
+}
+
+enum ReviewKind {
+  daily
+  weekly
+
+  @@map("review_kind")
+}
+
+enum ReviewStatus {
+  draft
+  completed
+
+  @@map("review_status")
+}
+
+/// A daily or weekly review (P4-09, ADR-0047): one per user, kind and period. Local dates in the
+/// owner's profile time zone; a weekly period is 7 days from the week start (CHECK). `metrics` is
+/// the engine's snapshot, written once at completion (CHECK: drafts have none).
+model Review {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  kind        ReviewKind
+  periodStart DateTime     @map("period_start") @db.Date
+  periodEnd   DateTime     @map("period_end") @db.Date
+  status      ReviewStatus @default(draft)
+  completedAt DateTime?    @map("completed_at") @db.Timestamptz(3)
+  metrics     Json?
+  /// Reflection answers, up to 2000 characters each (CHECK).
+  wentWell    String?      @map("went_well")
+  wentBadly   String?      @map("went_badly")
+  lessons     String?
+  nextFocus   String?      @map("next_focus")
+  /// 1..5 (CHECK).
+  rating      Int?
+  version     Int          @default(1)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, periodStart])
+  @@index([userId, periodStart])
+  @@map("reviews")
 }

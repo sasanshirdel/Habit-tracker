@@ -108,3 +108,18 @@ export {
   type PlannerTimes,
   type PlannerWindow,
 } from './planner.js';
+export {
+  REVIEW_BLOCK_KINDS,
+  REVIEW_KINDS,
+  ReviewInputError,
+  reviewMetrics,
+  reviewPeriod,
+  type ReviewBlockInput,
+  type ReviewBlockKind,
+  type ReviewDayMetrics,
+  type ReviewKind,
+  type ReviewMetrics,
+  type ReviewPeriod,
+  type ReviewTaskInput,
+  type ReviewTaskStatus,
+} from './reviews.js';
