@@ -5,33 +5,21 @@ import type { CalendarSystem } from '@habit/localization';
 import { cn } from '@habit/ui';
 import { GripVerticalIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, useState } from 'react';
 import { getDirection, type Locale } from '@/lib/i18n/config';
-import { BOARD_COLUMNS, boardStep, DRAG_THRESHOLD, groupByStatus } from '@/lib/tasks/views';
+import { BOARD_COLUMNS, boardStep, groupByStatus } from '@/lib/tasks/views';
 import type { TaskHandlers } from './task-list';
 import { TaskFacts, TaskMenu, TaskPriorityBadge } from './task-parts';
-
-/** A card being moved: by keyboard (`over` changes with the arrow keys) or by pointer. */
-type Carry = {
-  taskId: string;
-  title: string;
-  from: TaskStatus;
-  over: TaskStatus;
-  mode: 'keyboard' | 'pointer';
-  /** Pointer offset from where the drag started (CSS px). */
-  dx: number;
-  dy: number;
-};
+import { useCardMove } from './use-card-move';
 
 /**
  * The kanban board (backlog P4-06, ADR-0043): one column per status in reading order (a CSS grid,
  * so in fa the columns flow right to left). Within a column, cards keep the list's sort — there is
  * no manual ordering. Moving a card changes its status:
  *
- * - **Pointer**: drag the card's handle (native pointer events with pointer capture, no library).
- * - **Keyboard**: focus the handle, Space/Enter picks the card up, the arrow keys choose a column
- *   (mirrored in RTL — `boardStep`), Space/Enter drops, Escape (or leaving the handle) cancels.
- *   Each step is announced in a polite live region.
+ * - **Pointer** and **keyboard** via `useCardMove` (shared with the Eisenhower matrix): drag the
+ *   card's handle, or Space/Enter to pick it up, the arrow keys to choose a column (mirrored in
+ *   RTL — `boardStep`), Space/Enter to drop, Escape to cancel; announced in a live region.
  * - **Touch**: the card's actions menu ("Move to…").
  *
  * Below `md` the board shows one column at a time behind tabs (ADR-0043); drag is desktop-only.
@@ -56,130 +44,23 @@ export function TaskBoard({
   const dir = getDirection(locale);
   const id = useId();
   const groups = groupByStatus(tasks);
-  const [carry, setCarry] = useState<Carry | null>(null);
-  const [announcement, setAnnouncement] = useState('');
   const [tab, setTab] = useState<TaskStatus>('todo');
-  const start = useRef<{ x: number; y: number; task: Task } | null>(null);
-  const refocus = useRef<{ taskId: string; status: TaskStatus } | null>(null);
   const status = (s: TaskStatus) => t(`statuses.${s}`);
-
-  // After a drop the card re-renders in its new column (once the optimistic update lands): give
-  // its handle focus back there.
-  useEffect(() => {
-    const target = refocus.current;
-    if (target === null) return;
-    const handle = document.querySelector<HTMLElement>(
-      `[data-board-column="${target.status}"] [data-board-handle="${CSS.escape(target.taskId)}"]`,
-    );
-    if (handle) {
-      handle.focus();
-      refocus.current = null;
-    }
+  const { carry, announcement, handleProps } = useCardMove<TaskStatus>({
+    zones: BOARD_COLUMNS,
+    zoneAttr: 'board-column',
+    handleAttr: 'board-handle',
+    zoneOf: (task) => task.status,
+    step: (over, key) => boardStep(over, key, dir),
+    announce: {
+      pickedUp: (task, zone) => t('board.pickedUp', { title: task.title, status: status(zone) }),
+      over: (zone) => t('board.over', { status: status(zone) }),
+      dropped: (task, zone) => t('board.dropped', { title: task.title, status: status(zone) }),
+      cancelled: (task, zone) => t('board.cancelled', { title: task.title, status: status(zone) }),
+    },
+    onDrop: (task, zone) => onMove(task, zone),
+    onOver: setTab,
   });
-
-  const drop = (task: Task, target: TaskStatus) => {
-    setCarry(null);
-    if (target === task.status) {
-      setAnnouncement(t('board.cancelled', { title: task.title, status: status(task.status) }));
-      return;
-    }
-    refocus.current = { taskId: task.id, status: target };
-    setAnnouncement(t('board.dropped', { title: task.title, status: status(target) }));
-    onMove(task, target);
-  };
-
-  const cancel = (task: Task) => {
-    setCarry(null);
-    setAnnouncement(t('board.cancelled', { title: task.title, status: status(task.status) }));
-  };
-
-  const onKeyDown = (task: Task, event: KeyboardEvent<HTMLButtonElement>) => {
-    const held = carry?.taskId === task.id && carry.mode === 'keyboard' ? carry : null;
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      if (held) {
-        drop(task, held.over);
-      } else {
-        setCarry({
-          taskId: task.id,
-          title: task.title,
-          from: task.status,
-          over: task.status,
-          mode: 'keyboard',
-          dx: 0,
-          dy: 0,
-        });
-        setAnnouncement(t('board.pickedUp', { title: task.title, status: status(task.status) }));
-      }
-      return;
-    }
-    if (!held) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      cancel(task);
-      return;
-    }
-    const next = boardStep(held.over, event.key, dir);
-    if (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End') {
-      event.preventDefault();
-    }
-    if (next) {
-      setCarry({ ...held, over: next });
-      setTab(next);
-      setAnnouncement(t('board.over', { status: status(next) }));
-    }
-  };
-
-  const columnAt = (x: number, y: number): TaskStatus | null => {
-    for (const el of document.elementsFromPoint(x, y)) {
-      const value = (el as HTMLElement).dataset?.boardColumn;
-      if (value && (BOARD_COLUMNS as readonly string[]).includes(value)) {
-        return value as TaskStatus;
-      }
-    }
-    return null;
-  };
-
-  const onPointerDown = (task: Task, event: PointerEvent<HTMLButtonElement>) => {
-    if (event.button !== 0) return;
-    start.current = { x: event.clientX, y: event.clientY, task };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  };
-
-  const onPointerMove = (task: Task, event: PointerEvent<HTMLButtonElement>) => {
-    const from = start.current;
-    if (!from || from.task.id !== task.id) return;
-    const dx = event.clientX - from.x;
-    const dy = event.clientY - from.y;
-    if (carry?.mode !== 'pointer' && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-    const over = columnAt(event.clientX, event.clientY) ?? carry?.over ?? task.status;
-    if (carry?.mode !== 'pointer') {
-      setAnnouncement(t('board.pickedUp', { title: task.title, status: status(task.status) }));
-    }
-    setCarry({
-      taskId: task.id,
-      title: task.title,
-      from: task.status,
-      over,
-      mode: 'pointer',
-      dx,
-      dy,
-    });
-  };
-
-  const onPointerUp = (task: Task, event: PointerEvent<HTMLButtonElement>) => {
-    const from = start.current;
-    start.current = null;
-    if (!from || carry?.mode !== 'pointer') return;
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
-    drop(task, columnAt(event.clientX, event.clientY) ?? carry.over);
-  };
-
-  const onPointerCancel = (task: Task) => {
-    start.current = null;
-    if (carry?.mode === 'pointer') cancel(task);
-  };
 
   return (
     <div className="flex flex-col gap-3" data-task-board="">
@@ -277,16 +158,7 @@ export function TaskBoard({
                           className="hidden size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-text-secondary outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50 active:cursor-grabbing md:inline-flex"
                           aria-label={t('board.handle', { title: task.title })}
                           aria-describedby={`${id}-hint`}
-                          aria-pressed={moving?.mode === 'keyboard'}
-                          data-board-handle={task.id}
-                          onKeyDown={(event) => onKeyDown(task, event)}
-                          onBlur={() => {
-                            if (moving?.mode === 'keyboard') cancel(task);
-                          }}
-                          onPointerDown={(event) => onPointerDown(task, event)}
-                          onPointerMove={(event) => onPointerMove(task, event)}
-                          onPointerUp={(event) => onPointerUp(task, event)}
-                          onPointerCancel={() => onPointerCancel(task)}
+                          {...handleProps(task)}
                         >
                           <GripVerticalIcon aria-hidden="true" className="size-4" />
                         </button>

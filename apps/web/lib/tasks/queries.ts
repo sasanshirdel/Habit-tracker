@@ -9,7 +9,11 @@ import type {
   TaskStatus,
   TaskTagList,
 } from '@habit/shared-types';
-import type { TaskCreateInput, TaskUpdateInput } from '@habit/shared-validation';
+import {
+  taskQuadrantOf,
+  type TaskCreateInput,
+  type TaskUpdateInput,
+} from '@habit/shared-validation';
 import {
   keepPreviousData,
   useMutation,
@@ -176,6 +180,50 @@ export function useMoveTask() {
         queryKey: taskListsKey,
       });
       patchCachedStatus(queryClient, task.id, status);
+      return { snapshot };
+    },
+    onError: (_error, _vars, context) => {
+      for (const [key, data] of context?.snapshot ?? []) queryClient.setQueryData(key, data);
+    },
+    onSettled: () => refreshTasks(queryClient),
+  });
+}
+
+/**
+ * Moves a task between Eisenhower quadrants or back to the unclassified tray (P4-08, ADR-0046): a
+ * matrix drop, a keyboard move or "Move to…". Optimistic like {@link useMoveTask}: every cached
+ * list shows the new flags and quadrant at once and gets its snapshot back if the API refuses
+ * (`409 VERSION_CONFLICT` when the task changed elsewhere).
+ */
+export function useClassifyTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      task,
+      urgent,
+      important,
+    }: {
+      task: Pick<Task, 'id' | 'version'>;
+      urgent: boolean | null;
+      important: boolean | null;
+    }) =>
+      api.patch<Task>(`/tasks/${task.id}`, { urgent, important, expectedVersion: task.version }),
+    onMutate: async ({ task, urgent, important }) => {
+      await queryClient.cancelQueries({ queryKey: taskListsKey });
+      const snapshot: ListSnapshot = queryClient.getQueriesData<TaskList>({
+        queryKey: taskListsKey,
+      });
+      const quadrant = taskQuadrantOf(urgent, important);
+      queryClient.setQueriesData<TaskList>({ queryKey: taskListsKey }, (list) =>
+        list
+          ? {
+              ...list,
+              data: list.data.map((item) =>
+                item.id === task.id ? { ...item, urgent, important, quadrant } : item,
+              ),
+            }
+          : list,
+      );
       return { snapshot };
     },
     onError: (_error, _vars, context) => {

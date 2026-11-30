@@ -6,8 +6,8 @@ import { TASK_STATUSES, type Task, type TaskStatus } from '@habit/shared-types';
  * agenda grouping by due date.
  */
 
-/** The three views PRD §3.3 names, in the switcher's order. */
-export const TASK_VIEWS = ['list', 'calendar', 'board'] as const;
+/** The three views PRD §3.3 names, plus the Eisenhower matrix (P4-08), in the switcher's order. */
+export const TASK_VIEWS = ['list', 'calendar', 'board', 'matrix'] as const;
 export type TaskView = (typeof TASK_VIEWS)[number];
 
 /** `?view=` → a view; anything else is the list. */

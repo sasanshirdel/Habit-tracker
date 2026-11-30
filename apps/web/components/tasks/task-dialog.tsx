@@ -11,7 +11,9 @@ import {
 } from '@habit/shared-types';
 import {
   TASK_LIMITS,
+  suggestsUrgent,
   taskChecklistTitleSchema,
+  taskQuadrantOf,
   type TaskCreateRequest,
 } from '@habit/shared-validation';
 import type { CalendarSystem } from '@habit/localization';
@@ -157,6 +159,12 @@ function TaskForm({
   const checklist = useWatch({ control, name: 'checklist' });
   const recurrence = useWatch({ control, name: 'recurrence' });
   const reminders = useWatch({ control, name: 'reminders' });
+  const classified = useWatch({ control, name: 'classified' });
+  const urgent = useWatch({ control, name: 'urgent' });
+  const important = useWatch({ control, name: 'important' });
+  const quadrant = classified ? taskQuadrantOf(urgent, important) : null;
+  // A hint only: a due date within two days suggests "urgent"; it is never ticked for the user.
+  const dueSoon = !(classified && urgent) && DATE.test(dueDate) && suggestsUrgent(dueDate, today);
   const anchor = (DATE.test(dueDate) ? dueDate : DATE.test(startDate) ? startDate : null) ?? today;
 
   const fieldError = (field: keyof TaskFormValues): string | undefined =>
@@ -241,6 +249,57 @@ function TaskForm({
           )}
         </Field>
       </div>
+
+      <fieldset
+        className="flex flex-col gap-2 rounded-lg border border-border p-3"
+        data-task-eisenhower=""
+      >
+        <legend className="px-1 text-sm font-medium text-text-primary">
+          {t('form.eisenhower')}
+        </legend>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 md:min-h-9">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0 accent-accent"
+            data-task-classify=""
+            {...register('classified')}
+          />
+          <span>{t('form.classify')}</span>
+        </label>
+        {classified ? (
+          <div className="flex flex-col gap-2 ps-7">
+            <div className="flex flex-wrap gap-x-6 gap-y-1">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 md:min-h-9">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0 accent-accent"
+                  data-task-urgent=""
+                  {...register('urgent')}
+                />
+                <span>{t('form.urgent')}</span>
+              </label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 md:min-h-9">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0 accent-accent"
+                  data-task-important=""
+                  {...register('important')}
+                />
+                <span>{t('form.important')}</span>
+              </label>
+            </div>
+            <p className="text-sm text-text-primary" data-task-quadrant={quadrant ?? ''}>
+              {t('form.quadrantIs', { zone: t(`quadrants.${quadrant ?? 'unclassified'}`) })}
+            </p>
+          </div>
+        ) : null}
+        {dueSoon ? (
+          <p className="text-sm text-danger" data-task-urgency-hint="">
+            {t('form.dueSoon')}
+          </p>
+        ) : null}
+        <p className="text-xs text-text-secondary">{t('form.classifyHint')}</p>
+      </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
