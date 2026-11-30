@@ -85,7 +85,9 @@ export function SuggestionsDialog({
         data-planner-suggestions=""
       >
         <DialogHeader>
-          <DialogTitle>{t('title', { day: shortDate(date, locale, calendar) })}</DialogTitle>
+          <DialogTitle className="pe-10">
+            {t('title', { day: shortDate(date, locale, calendar) })}
+          </DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         {query.isError ? (

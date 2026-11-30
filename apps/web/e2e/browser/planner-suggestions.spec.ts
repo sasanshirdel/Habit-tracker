@@ -161,11 +161,16 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(dialog.locator('[data-suggestion-item]').first()).toContainText(t.badge);
     await expect(dialog.locator('[data-suggestion-reasons]').first()).not.toBeEmpty();
     if (locale === 'fa') await expect(dialog).toContainText(/[۰-۹]{2}:[۰-۹]{2}/);
-    await shot(
-      page,
-      locale === 'en' ? 'panel-en-desktop' : 'panel-fa-rtl',
-      '[data-planner-suggestions]',
-    );
+    if (SHOTS) {
+      // Tall enough to show the whole dialog, footer included.
+      await page.setViewportSize({ width: viewports.desktop.width, height: 1300 });
+      await shot(
+        page,
+        locale === 'en' ? 'panel-en-desktop' : 'panel-fa-rtl',
+        '[data-planner-suggestions]',
+      );
+      await page.setViewportSize(viewports.desktop);
+    }
     expect(await blocksOn(page, date)).toHaveLength(1);
     await dialog.getByRole('button', { name: t.cancel, exact: true }).click();
     await expect(dialog).toBeHidden();
