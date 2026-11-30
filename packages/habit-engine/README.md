@@ -147,3 +147,17 @@ API saves any well-formed block. Helpers: `assertPlannerBlock`, `reservedRange`,
 `plannedMinutesOf`, `snapMinutes`, `shiftWithinDay`, `firstFreeStart`; constants
 `MINUTES_PER_DAY`, `PLANNER_CONFLICT_KINDS`; `PlannerInputError`. Tests: `planner.test.ts` and
 `planner.property.test.ts` (seeded, against a minute-by-minute oracle).
+
+## Review metrics (P4-09, ADR-0047)
+
+`reviews.ts` compares a period's planned blocks with what got done. `reviewPeriod(kind, date,
+weekStart)` answers the period (`daily`: the date; `weekly`: the 7 dates from the week start).
+`reviewMetrics({ period, today, blocks, tasks, availability })` answers planned minutes by kind
+(buffers excluded), distinct planned tasks done by the period end with a whole-percent completion
+rate (rounded down, `null` when nothing was planned), tasks completed in the period with and
+without a block, estimate vs actual, open tasks overdue against the reference date (the day after
+the period, or `today` if earlier), the period's planner conflicts (via `analyzePlanner`) and
+per-day figures. Tasks carry `completedOn`, the local date of `completedAt` in the profile time
+zone, which the caller converts. Pure, deterministic and order-independent; `ReviewInputError` on
+malformed input. Constants `REVIEW_KINDS`, `REVIEW_BLOCK_KINDS`. Tests: `reviews.test.ts` and
+`reviews.property.test.ts` (seeded invariants and an oracle).

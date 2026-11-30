@@ -98,6 +98,15 @@ Next.js 16 App Router frontend, bilingual from the first page:
   or the dialogs (`block-dialog.tsx`: "Schedule…" and edit/move; `availability-dialog.tsx`).
   Optimistic moves with rollback (`lib/planner/queries.ts`); pure helpers `lib/planner/grid.ts`.
   Tests: `planner.test.tsx`, Playwright `e2e/browser/planner.spec.ts` (en, fa, 360 px).
+- **Reviews** (P4-09, ADR-0047): `/{locale}/reviews` renders `components/reviews/reviews-view.tsx`
+  (`?kind=daily|weekly&date=`, prev / today / next) over `GET /reviews/preview`. `review-flow.tsx`
+  is the four-step guided review (summary, reflect with a 1–5 rating, next focus, finish) keyed by
+  period; answers autosave (`PUT /reviews`, 0.8 s after typing and on leaving a step, with
+  `expectedVersion`; a conflict stops autosave and says to reload); completing freezes the numbers.
+  `review-metrics.tsx` says every number in words (the bar only repeats the text);
+  `review-history.tsx` pages past reviews ten at a time. Entry points: "Review today" / "Review
+  this week" on the planner; no nav item. Data layer `lib/reviews/queries.ts`. Tests:
+  `reviews.test.tsx`, Playwright `e2e/browser/reviews.spec.ts` (en, fa, 360 px).
 
 - **Habits on phones** (P3-08, ADR-0036): below `md` (768 px) `HabitsView` renders
   `habits-mobile.tsx` instead of the matrix (`use-wide-layout.ts`: `matchMedia` through
