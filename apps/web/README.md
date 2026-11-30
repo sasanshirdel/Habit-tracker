@@ -79,6 +79,16 @@ Next.js 16 App Router frontend, bilingual from the first page:
   live checklist, subtasks). Pure helpers: `lib/tasks/views.ts`. Phones: one column at a time
   behind tabs. Tests: `tasks.test.tsx`, Playwright `e2e/browser/tasks.spec.ts` (en, fa, 360 px).
 
+- **Eisenhower matrix** (P4-08, ADR-0046): `/{locale}/tasks?view=matrix` renders
+  `components/tasks/task-matrix.tsx` — open top-level tasks in Do first / Schedule / Delegate /
+  Eliminate (named in words, axis labels) and an Unclassified tray. Moves set the `urgent` /
+  `important` flags: pointer drag, keyboard (arrows mirrored in RTL, Down to the tray; live region;
+  focus back on the card) via the shared `use-card-move.ts` hook (also used by the board), or the
+  card menu's "Move to"; optimistic with rollback (`useClassifyTask`). The task dialog has the
+  "Place on the matrix" / Urgent / Important toggles and a "Due soon — urgent?" hint that is never
+  applied. Pure helpers: `lib/tasks/matrix.ts`. Phones: one section at a time behind tabs. Tests:
+  `task-matrix.test.tsx`, Playwright `e2e/browser/task-matrix.spec.ts` (en, fa, 360 px).
+
 - **Planner** (P4-07, ADR-0045): `/{locale}/planner` renders `components/planner/planner-view.tsx`
   — week and day views (`?view=week|day&date=`; phones always the day view) over one
   `GET /planner` for the week. `planner-board.tsx` draws the 15-minute grid, the unscheduled-task

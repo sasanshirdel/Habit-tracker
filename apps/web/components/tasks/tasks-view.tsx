@@ -205,7 +205,7 @@ export function TasksView() {
               aria-pressed={view === v}
               onClick={() => setView(v)}
               className={cn(
-                'inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50 md:min-h-9',
+                'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50 md:min-h-9',
                 view === v
                   ? 'bg-accent/15 font-semibold text-text-primary'
                   : 'text-text-secondary hover:text-text-primary',
@@ -213,7 +213,8 @@ export function TasksView() {
               data-view={v}
             >
               {createElement(VIEW_ICONS[v], { 'aria-hidden': true, className: 'size-4' })}
-              {t(`views.${v}`)}
+              {/* Four views do not fit beside "New task" at 360 px: icons only on phones. */}
+              <span className="max-sm:sr-only">{t(`views.${v}`)}</span>
             </button>
           ))}
         </div>

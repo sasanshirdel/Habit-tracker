@@ -50,5 +50,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0043](0043-task-views.md)                                    | Task views: list, calendar agenda, kanban by status with accessible drag-and-drop      | Accepted          |
 | [0044](0044-task-recurrence-and-reminders.md)                 | Recurring tasks (RRULE subset, next occurrence on completion) and reminder definitions | Accepted          |
 | [0045](0045-planner.md)                                       | Daily / weekly planner: time blocks, available hours, flagged conflicts                | Accepted          |
+| [0046](0046-eisenhower-matrix.md)                             | Eisenhower matrix: explicit urgent / important flags on tasks, matrix view             | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.
