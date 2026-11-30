@@ -237,7 +237,11 @@ for (const locale of ['en', 'fa'] as const) {
       await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
       const matrix = page.locator('[data-task-matrix]');
       await matrix.scrollIntoViewIfNeeded();
+      // Hide the bar through the CSSOM (the screenshot `style` option injects a <style> the CSP blocks).
+      const bar = page.locator('[data-nav="bottom"]');
+      await bar.evaluate((el: HTMLElement) => (el.style.visibility = 'hidden'));
       await matrix.screenshot({ path: `${SHOTS}/phone-360-${locale}.png` });
+      await bar.evaluate((el: HTMLElement) => (el.style.visibility = ''));
     }
 
     // "Move to" from the card's menu, then its tab shows it there.

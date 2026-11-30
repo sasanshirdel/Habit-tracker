@@ -232,7 +232,7 @@ export function TaskMatrix({
       <div
         role="tablist"
         aria-label={t('matrix.zones')}
-        className="grid grid-cols-5 gap-1 rounded-lg border border-border p-1 md:hidden"
+        className="grid grid-cols-4 gap-1 rounded-lg border border-border p-1 md:hidden"
       >
         {MATRIX_ZONES.map((z) => (
           <button
@@ -245,6 +245,8 @@ export function TaskMatrix({
             tabIndex={tab === z ? 0 : -1}
             className={cn(
               'flex min-h-11 min-w-0 flex-col items-center justify-center rounded-md px-0.5 py-1 text-center text-xs leading-tight break-words',
+              // Four quadrant tabs share the row; the tray gets its own row so no name is clipped at 360 px.
+              z === MATRIX_TRAY && 'col-span-4 flex-row gap-1.5',
               tab === z ? 'bg-accent/15 font-semibold text-text-primary' : 'text-text-secondary',
               carry && carry.over === z && 'ring-2 ring-accent',
             )}

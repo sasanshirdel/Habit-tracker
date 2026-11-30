@@ -88,7 +88,8 @@ and menus, and ADR-0043 already put task views in `?view=` (ADR-0045 did the sam
 - **Dialog:** an "Eisenhower matrix" group — "Place on the matrix", then Urgent and Important
   checkboxes and the resulting quadrant in words; the due-soon hint; clearing "Place on the matrix"
   sends the task back to the tray.
-- **Phones (below `md`):** one section at a time behind five tabs (as the board), no drag handles,
+- **Phones (below `md`):** one section at a time behind five tabs (as the board; the four
+  quadrants in one row and the tray below, so no name is clipped at 360 px), no drag handles,
   44 px targets. The view switcher shows icons only below `sm` (labels stay as accessible names)
   so four views and "New task" fit at 360 px.
 
