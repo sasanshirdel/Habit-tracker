@@ -49,6 +49,12 @@ export interface PlannerBlockInput {
   task?: { dueDate: string | null; open: boolean } | null;
 }
 
+/** The times of a block (what buffers and free slots need). */
+export type PlannerTimes = Pick<
+  PlannerBlockInput,
+  'startMinute' | 'endMinute' | 'bufferBeforeMinutes' | 'bufferAfterMinutes'
+>;
+
 export interface PlannerConflict {
   kind: PlannerConflictKind;
   date: string;
@@ -106,7 +112,7 @@ export function assertPlannerBlock(block: PlannerBlockInput): void {
 }
 
 /** The window a block reserves with its buffers, clamped to its day. */
-export function reservedRange(block: PlannerBlockInput): { start: number; end: number } {
+export function reservedRange(block: PlannerTimes): { start: number; end: number } {
   return {
     start: Math.max(0, block.startMinute - block.bufferBeforeMinutes),
     end: Math.min(MINUTES_PER_DAY, block.endMinute + block.bufferAfterMinutes),
@@ -114,7 +120,7 @@ export function reservedRange(block: PlannerBlockInput): { start: number; end: n
 }
 
 /** Minutes a block plans: its duration plus both buffers (buffers count even past midnight). */
-export function plannedMinutesOf(block: PlannerBlockInput): number {
+export function plannedMinutesOf(block: PlannerTimes): number {
   return block.endMinute - block.startMinute + block.bufferBeforeMinutes + block.bufferAfterMinutes;
 }
 
@@ -233,7 +239,7 @@ export function shiftWithinDay(
  * when there is one, avoiding the reserved times of `blocks`; `null` when nothing fits.
  */
 export function firstFreeStart(
-  blocks: readonly PlannerBlockInput[],
+  blocks: readonly PlannerTimes[],
   length: number,
   window: PlannerWindow | null,
   step = 15,

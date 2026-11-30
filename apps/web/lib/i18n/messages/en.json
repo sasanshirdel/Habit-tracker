@@ -1660,5 +1660,123 @@
       "remove": "Remove reminder {step}",
       "max": "Up to {count} reminders."
     }
+  },
+  "planner": {
+    "description": "Plan your day and week in time blocks. Conflicts are flagged, never blocked.",
+    "views": {
+      "label": "Planner view",
+      "day": "Day",
+      "week": "Week"
+    },
+    "nav": {
+      "label": "Dates",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "today": "Today",
+      "range": "{from} – {to}"
+    },
+    "newBlock": "New block",
+    "availabilityButton": "Available hours",
+    "loading": "Loading your plan…",
+    "summary": {
+      "available": "Available {available}",
+      "planned": "Planned {planned}",
+      "free": "Free {free}",
+      "off": "Not available",
+      "today": "Today"
+    },
+    "duration": {
+      "hm": "{hours} h {minutes} min",
+      "h": "{hours} h",
+      "m": "{minutes} min"
+    },
+    "kinds": {
+      "task": "Task",
+      "focus": "Focus",
+      "break": "Break",
+      "event": "Event"
+    },
+    "conflicts": {
+      "title": "Conflicts",
+      "none": "No conflicts on these days.",
+      "count": "{count, plural, one {# conflict} other {# conflicts}}",
+      "item": "{day} — {type}: {names}",
+      "overlap": "Overlap",
+      "buffer_overlap": "Buffer overlap",
+      "outside_availability": "Outside available hours",
+      "over_capacity": "Over capacity",
+      "past_due": "After due date"
+    },
+    "taskState": {
+      "archived": "Task archived",
+      "deleted": "Task deleted",
+      "unlinked": "Task removed"
+    },
+    "tray": {
+      "title": "Unscheduled tasks",
+      "description": "Drag a task onto the grid, pick it up with Space, or use Schedule…",
+      "empty": "Every open task is planned for these days.",
+      "schedule": "Schedule…",
+      "scheduleLabel": "Schedule “{title}”…",
+      "estimate": "{minutes} min",
+      "handle": "Move “{title}” onto the planner"
+    },
+    "block": {
+      "edit": "Edit “{title}”, {start}–{end}",
+      "handle": "Move “{title}”",
+      "resize": "Resize “{title}”",
+      "time": "{start}–{end}",
+      "buffers": "Buffers: {before} before, {after} after"
+    },
+    "keyboard": {
+      "hint": "Space or Enter picks it up. Arrow up and down move it by 15 minutes, arrow left and right by a day in the week view. Space or Enter drops it, Escape cancels.",
+      "pickedUp": "Picked up “{title}”: {day}, {start}–{end}.",
+      "moved": "{day}, {start}–{end}.",
+      "dropped": "Dropped “{title}” on {day}, {start}–{end}.",
+      "cancelled": "Move of “{title}” cancelled.",
+      "dayOnlyInWeek": "Switch to the week view to move it to another day."
+    },
+    "dialog": {
+      "createTitle": "Plan a block",
+      "scheduleTitle": "Schedule “{title}”",
+      "editTitle": "Edit block",
+      "description": "Times are in your time zone. Conflicts are shown, not blocked.",
+      "kind": "Kind",
+      "title": "Title",
+      "task": "Task",
+      "date": "Date",
+      "start": "Start",
+      "end": "End",
+      "bufferBefore": "Buffer before",
+      "bufferAfter": "Buffer after",
+      "minutesOption": "{minutes} min",
+      "notes": "Notes",
+      "save": "Save",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "close": "Close",
+      "endBeforeStart": "The end must be after the start.",
+      "titleRequired": "Enter a title."
+    },
+    "availability": {
+      "title": "Available hours",
+      "description": "The hours you can plan on each weekday. Blocks outside them are flagged.",
+      "available": "Available on {weekday}",
+      "start": "From",
+      "end": "Until",
+      "save": "Save hours",
+      "invalid": "Each available day needs an end after its start.",
+      "isDefault": "You have not set your hours yet: 09:00–17:00 every day."
+    },
+    "toast": {
+      "created": "Planned “{title}”.",
+      "saved": "Saved “{title}”.",
+      "deleted": "Removed “{title}”.",
+      "conflict": "This block changed elsewhere, so the change was undone.",
+      "failed": "Couldn’t save the change.",
+      "availabilitySaved": "Available hours saved."
+    }
   }
 }

@@ -112,6 +112,16 @@ const SAMPLE_VALUES = {
   month: 'March',
   text: 'Every week on Monday',
   until: 'Sat, Mar 21',
+  // Planner (P4-07).
+  available: '8 h',
+  planned: '2 h 30 min',
+  free: '5 h 30 min',
+  names: 'Deep work, Call',
+  start: '09:00',
+  end: '10:30',
+  type: 'Overlap',
+  before: '10 min',
+  after: '5 min',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

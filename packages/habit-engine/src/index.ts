@@ -105,5 +105,6 @@ export {
   type PlannerConflict,
   type PlannerConflictKind,
   type PlannerDaySummary,
+  type PlannerTimes,
   type PlannerWindow,
 } from './planner.js';

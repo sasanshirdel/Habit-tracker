@@ -1660,5 +1660,123 @@
       "remove": "حذف یادآوری {step}",
       "max": "حداکثر {count} یادآوری."
     }
+  },
+  "planner": {
+    "description": "روز و هفته‌تان را با بلوک‌های زمانی برنامه‌ریزی کنید. تداخل‌ها نشان داده می‌شوند، ولی مانع ذخیره نمی‌شوند.",
+    "views": {
+      "label": "نمای برنامه‌ریز",
+      "day": "روز",
+      "week": "هفته"
+    },
+    "nav": {
+      "label": "تاریخ‌ها",
+      "previousDay": "روز قبل",
+      "nextDay": "روز بعد",
+      "previousWeek": "هفتهٔ قبل",
+      "nextWeek": "هفتهٔ بعد",
+      "today": "امروز",
+      "range": "{from} – {to}"
+    },
+    "newBlock": "بلوک تازه",
+    "availabilityButton": "ساعت‌های آزاد",
+    "loading": "در حال بارگذاری برنامه…",
+    "summary": {
+      "available": "آزاد برای برنامه {available}",
+      "planned": "برنامه‌ریزی‌شده {planned}",
+      "free": "باقی‌مانده {free}",
+      "off": "روز تعطیل",
+      "today": "امروز"
+    },
+    "duration": {
+      "hm": "{hours} ساعت و {minutes} دقیقه",
+      "h": "{hours} ساعت",
+      "m": "{minutes} دقیقه"
+    },
+    "kinds": {
+      "task": "کار",
+      "focus": "تمرکز",
+      "break": "استراحت",
+      "event": "رویداد"
+    },
+    "conflicts": {
+      "title": "تداخل‌ها",
+      "none": "در این روزها تداخلی نیست.",
+      "count": "{count, plural, one {# تداخل} other {# تداخل}}",
+      "item": "{day} — {type}: {names}",
+      "overlap": "هم‌پوشانی",
+      "buffer_overlap": "هم‌پوشانی زمان حاشیه",
+      "outside_availability": "بیرون از ساعت‌های آزاد",
+      "over_capacity": "بیش از ظرفیت",
+      "past_due": "پس از موعد"
+    },
+    "taskState": {
+      "archived": "کار بایگانی شده",
+      "deleted": "کار حذف شده",
+      "unlinked": "کار پاک شده"
+    },
+    "tray": {
+      "title": "کارهای زمان‌بندی‌نشده",
+      "description": "کار را روی جدول بکشید، با فاصله برش دارید، یا «زمان‌بندی…» را بزنید.",
+      "empty": "همهٔ کارهای باز برای این روزها برنامه‌ریزی شده‌اند.",
+      "schedule": "زمان‌بندی…",
+      "scheduleLabel": "زمان‌بندی «{title}»…",
+      "estimate": "{minutes} دقیقه",
+      "handle": "بردن «{title}» به برنامه‌ریز"
+    },
+    "block": {
+      "edit": "ویرایش «{title}»، {start} تا {end}",
+      "handle": "جابه‌جایی «{title}»",
+      "resize": "تغییر طول «{title}»",
+      "time": "{start}–{end}",
+      "buffers": "زمان حاشیه: {before} پیش و {after} پس"
+    },
+    "keyboard": {
+      "hint": "با فاصله یا Enter آن را بردارید. کلیدهای بالا و پایین آن را ۱۵ دقیقه، و چپ و راست در نمای هفته یک روز جابه‌جا می‌کنند. با فاصله یا Enter رها کنید و با Escape لغو کنید.",
+      "pickedUp": "«{title}» برداشته شد: {day}، {start} تا {end}.",
+      "moved": "{day}، {start} تا {end}.",
+      "dropped": "«{title}» در {day}، {start} تا {end} گذاشته شد.",
+      "cancelled": "جابه‌جایی «{title}» لغو شد.",
+      "dayOnlyInWeek": "برای بردن به روز دیگر، به نمای هفته بروید."
+    },
+    "dialog": {
+      "createTitle": "برنامه‌ریزی یک بلوک",
+      "scheduleTitle": "زمان‌بندی «{title}»",
+      "editTitle": "ویرایش بلوک",
+      "description": "زمان‌ها به وقت منطقهٔ زمانی شماست. تداخل‌ها نشان داده می‌شوند، ولی مانع نمی‌شوند.",
+      "kind": "نوع",
+      "title": "عنوان",
+      "task": "کار",
+      "date": "تاریخ",
+      "start": "شروع",
+      "end": "پایان",
+      "bufferBefore": "زمان حاشیه پیش از آن",
+      "bufferAfter": "زمان حاشیه پس از آن",
+      "minutesOption": "{minutes} دقیقه",
+      "notes": "یادداشت",
+      "save": "ذخیره",
+      "delete": "حذف",
+      "cancel": "انصراف",
+      "close": "بستن",
+      "endBeforeStart": "پایان باید پس از شروع باشد.",
+      "titleRequired": "عنوانی بنویسید."
+    },
+    "availability": {
+      "title": "ساعت‌های آزاد",
+      "description": "ساعت‌هایی که هر روز هفته می‌توانید برنامه‌ریزی کنید. بلوک‌های بیرون از آن‌ها علامت می‌خورند.",
+      "available": "آزاد در {weekday}",
+      "start": "از",
+      "end": "تا",
+      "save": "ذخیرهٔ ساعت‌ها",
+      "invalid": "پایان هر روز آزاد باید پس از شروع آن باشد.",
+      "isDefault": "هنوز ساعت‌هایتان را تنظیم نکرده‌اید: هر روز ۰۹:۰۰ تا ۱۷:۰۰."
+    },
+    "toast": {
+      "created": "«{title}» برنامه‌ریزی شد.",
+      "saved": "«{title}» ذخیره شد.",
+      "deleted": "«{title}» برداشته شد.",
+      "conflict": "این بلوک جای دیگری تغییر کرده بود؛ تغییر برگردانده شد.",
+      "failed": "ذخیرهٔ تغییر ممکن نشد.",
+      "availabilitySaved": "ساعت‌های آزاد ذخیره شد."
+    }
   }
 }
