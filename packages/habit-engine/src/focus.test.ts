@@ -122,6 +122,7 @@ describe('applyFocusEvent (state machine)', () => {
       status: 'completed',
       endedAt: T0 + 12 * MIN + 999,
       actualSeconds: 12 * 60,
+      pausedMs: 0,
       pausedSeconds: 0,
       interruptions: 0,
     });
@@ -137,6 +138,7 @@ describe('applyFocusEvent (state machine)', () => {
       status: 'completed',
       endedAt: T0 + 30 * MIN,
       actualSeconds: 10 * 60,
+      pausedMs: 1_200_000,
       pausedSeconds: 20 * 60,
       interruptions: 1,
     });
@@ -155,6 +157,7 @@ describe('applyFocusEvent (state machine)', () => {
       status: 'completed',
       endedAt: T0 + 27 * MIN,
       actualSeconds: 25 * 60,
+      pausedMs: 120_000,
       pausedSeconds: 120,
       interruptions: 0,
     });
@@ -226,6 +229,7 @@ describe('settleFocusTimer', () => {
       status: 'completed',
       endedAt: T0 + 26 * MIN,
       actualSeconds: 25 * 60,
+      pausedMs: 60_000,
       pausedSeconds: 60,
       interruptions: 1,
     });
@@ -237,6 +241,7 @@ describe('settleFocusTimer', () => {
       status: 'abandoned',
       endedAt: T0 + 7 * MIN,
       actualSeconds: 7 * 60,
+      pausedMs: 0,
       pausedSeconds: 0,
       interruptions: 1,
     });

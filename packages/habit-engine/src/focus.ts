@@ -92,7 +92,8 @@ export interface FocusEnding {
   endedAt: number;
   /** Seconds counted (pauses excluded), capped at the planned length. */
   actualSeconds: number;
-  /** Seconds spent paused. */
+  /** Time spent paused, in milliseconds and in whole seconds. */
+  pausedMs: number;
   pausedSeconds: number;
   interruptions: number;
 }
@@ -209,6 +210,7 @@ function ending(
     status,
     endedAt,
     actualSeconds: toSeconds(Math.min(elapsedMs, timer.plannedMinutes * MINUTE_MS)),
+    pausedMs,
     pausedSeconds: toSeconds(pausedMs),
     interruptions: timer.interruptions,
   };

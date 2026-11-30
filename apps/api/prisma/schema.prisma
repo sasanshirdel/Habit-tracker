@@ -189,6 +189,8 @@ model User {
   plannerBlocks        PlannerBlock[]
   plannerAvailability  PlannerAvailability[]
   reviews              Review[]
+  focusSettings        FocusSettings?
+  focusSessions        FocusSession[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -787,6 +789,7 @@ model Goal {
   progressEntries GoalProgressEntry[]
   habits          Habit[]
   tasks           Task[]
+  focusSessions   FocusSession[]
 
   /// Target for P4-02/P4-03 children's composite (goal, owner) foreign keys.
   @@unique([id, userId])
@@ -944,6 +947,7 @@ model Task {
   checklist        TaskChecklistItem[]
   tagLinks         TaskTagLink[]
   plannerBlocks    PlannerBlock[]
+  focusSessions    FocusSession[]
 
   /// Target of the children's composite (task, owner) foreign keys.
   @@unique([id, userId])
@@ -1135,4 +1139,80 @@ model Review {
   @@unique([userId, kind, periodStart])
   @@index([userId, periodStart])
   @@map("reviews")
+}
+
+/// What a focus timer segment is (P5-01, ADR-0049).
+enum FocusKind {
+  focus
+  short_break
+  long_break
+
+  @@map("focus_kind")
+}
+
+/// Lifecycle of a focus timer segment (P5-01, ADR-0049).
+enum FocusStatus {
+  active
+  completed
+  abandoned
+
+  @@map("focus_status")
+}
+
+/// The owner's Pomodoro settings (P5-01, ADR-0049); no row = the defaults. Bounds are CHECKs.
+model FocusSettings {
+  userId             String   @id @map("user_id") @db.Uuid
+  focusMinutes       Int      @default(25) @map("focus_minutes")
+  shortBreakMinutes  Int      @default(5) @map("short_break_minutes")
+  longBreakMinutes   Int      @default(15) @map("long_break_minutes")
+  longBreakEvery     Int      @default(4) @map("long_break_every")
+  /// 0 = no daily target.
+  dailyTargetMinutes Int      @default(120) @map("daily_target_minutes")
+  autoStartBreaks    Boolean  @default(true) @map("auto_start_breaks")
+  soundEnabled       Boolean  @default(true) @map("sound_enabled")
+  version            Int      @default(1)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("focus_settings")
+}
+
+/// One timer segment — a focus block or a break (P5-01, ADR-0049). Timing is server timestamps;
+/// `actualSeconds` is written when it ends (capped at the planned length). At most one active
+/// segment per user: partial unique index `focus_sessions_one_active_key` (SQL only — Prisma
+/// cannot declare a partial index). CHECKs tie status ↔ ended_at ↔ actual_seconds, and only
+/// focus blocks link a task or goal.
+model FocusSession {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  userId         String      @map("user_id") @db.Uuid
+  kind           FocusKind   @default(focus)
+  status         FocusStatus @default(active)
+  /// The owner's task / goal. Composite FKs `ON DELETE SET NULL (task_id|goal_id)` in SQL; the
+  /// relations below say `SetNull` (same action, no drift), as planner blocks (ADR-0045).
+  taskId         String?     @map("task_id") @db.Uuid
+  goalId         String?     @map("goal_id") @db.Uuid
+  startedAt      DateTime    @map("started_at") @db.Timestamptz(3)
+  pausedAt       DateTime?   @map("paused_at") @db.Timestamptz(3)
+  pausedMs       Int         @default(0) @map("paused_ms")
+  endedAt        DateTime?   @map("ended_at") @db.Timestamptz(3)
+  /// 1..240, extensions included.
+  plannedMinutes Int         @map("planned_minutes")
+  actualSeconds  Int?        @map("actual_seconds")
+  interruptions  Int         @default(0)
+  /// Up to 500 characters.
+  note           String?
+  version        Int         @default(1)
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task? @relation(fields: [taskId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
+  goal Goal? @relation(fields: [goalId, userId], references: [id, userId], onDelete: SetNull, onUpdate: NoAction)
+
+  @@index([userId, startedAt])
+  @@index([taskId, userId])
+  @@index([goalId, userId])
+  @@map("focus_sessions")
 }

@@ -343,3 +343,23 @@ export {
   type ReviewSaveInput,
   type ReviewSaveRequest,
 } from './reviews.js';
+export {
+  FOCUS_KIND_VALUES,
+  FOCUS_VALIDATION_LIMITS,
+  focusActionSchema,
+  focusCompleteSchema,
+  focusExtendSchema,
+  focusHistoryQuerySchema,
+  focusKindSchema,
+  focusNoteSchema,
+  focusSettingsSaveSchema,
+  focusStartSchema,
+  type FocusActionRequest,
+  type FocusCompleteRequest,
+  type FocusExtendRequest,
+  type FocusHistoryQuery,
+  type FocusSettingsSaveInput,
+  type FocusSettingsSaveRequest,
+  type FocusStartInput,
+  type FocusStartRequest,
+} from './focus.js';
