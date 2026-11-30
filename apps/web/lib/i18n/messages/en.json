@@ -1821,6 +1821,137 @@
       "conflict": "This block changed elsewhere, so the change was undone.",
       "failed": "Couldn’t save the change.",
       "availabilitySaved": "Available hours saved."
+    },
+    "review": {
+      "today": "Review today",
+      "day": "Review this day",
+      "thisWeek": "Review this week",
+      "week": "Review this week"
+    }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "description": "Look back on a day or a week: what you planned, what got done, and what to focus on next.",
+    "loading": "Loading the review…",
+    "range": "{from} – {to}",
+    "kinds": {
+      "label": "Review period",
+      "daily": "Daily",
+      "weekly": "Weekly"
+    },
+    "nav": {
+      "label": "Dates",
+      "previousDay": "Previous day",
+      "nextDay": "Next day",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "today": "Today",
+      "thisWeek": "This week"
+    },
+    "steps": {
+      "label": "Review steps",
+      "summary": "Summary",
+      "reflect": "Reflect",
+      "focus": "Next focus",
+      "finish": "Finish",
+      "number": "{n, number}",
+      "heading": "Step {n, number} of {total, number}: {title}",
+      "done": "(done)",
+      "current": "(current step)"
+    },
+    "save": {
+      "saving": "Saving…",
+      "saved": "Draft saved",
+      "error": "Not saved — it will retry when you type again.",
+      "conflict": "Not saved",
+      "conflictHint": "This review changed in another tab or was deleted. Reload the page to see the latest version before you continue."
+    },
+    "notStarted": "This period has not started yet. You can look at the plan, but answers can be saved once it starts.",
+    "frozen": "These numbers were frozen when you completed this review.",
+    "questions": {
+      "wentWell": "What went well?",
+      "wentBadly": "What didn’t go as planned?",
+      "lessons": "What did you learn?",
+      "nextFocus": "What will you focus on next?"
+    },
+    "hints": {
+      "wentWell": "Wins, however small.",
+      "wentBadly": "Missed blocks, interruptions, anything that got in the way.",
+      "lessons": "One thing you would do differently.",
+      "nextFocus": "The one or two things that matter most for the next period."
+    },
+    "rating": {
+      "label": "How did it go overall?",
+      "hint": "1 = poorly, 5 = very well. Optional.",
+      "value": "{value, number}",
+      "option": "{value, number} out of 5",
+      "clear": "Clear rating"
+    },
+    "finishHint": "Check your answers, then complete the review. Completing freezes the numbers; you can still edit your answers later.",
+    "completedNote": "Review completed. Your answers stay editable; the numbers stay as they were.",
+    "noAnswer": "No answer",
+    "complete": "Complete review",
+    "backToPlanner": "Back to the planner",
+    "delete": "Delete review",
+    "deleteConfirm": "Yes, delete it",
+    "deleteCancel": "Keep it",
+    "back": "Back",
+    "next": "Next",
+    "toast": {
+      "completed": "Review completed",
+      "deleted": "Review deleted",
+      "failed": "That didn’t work"
+    },
+    "metrics": {
+      "completion": {
+        "title": "Planned tasks done",
+        "none": "No tasks were planned in this period.",
+        "value": "{doneCount, number} of {plannedCount, number} done ({ratio, number, ::percent})",
+        "minutes": "Planned time on done tasks: {done}. On the rest: {notDone}."
+      },
+      "planned": {
+        "title": "Planned time",
+        "value": "{planned} planned of {available} available",
+        "kind": "{kind}: {minutes}"
+      },
+      "completed": {
+        "title": "Tasks completed",
+        "value": "{count, plural, =0 {No tasks completed} one {# task completed} other {# tasks completed}}",
+        "split": "{plannedCount, number} planned, {unplannedCount, number} without a block"
+      },
+      "estimates": {
+        "title": "Estimate vs actual",
+        "none": "No completed task has both an estimate and an actual time.",
+        "value": "Estimated {estimated}, took {actual} ({count, plural, one {# task} other {# tasks}})",
+        "longer": "{minutes} longer than estimated",
+        "shorter": "{minutes} shorter than estimated",
+        "exact": "Exactly as estimated"
+      },
+      "attention": {
+        "title": "Needs attention",
+        "overdue": "{count, plural, =0 {No open tasks overdue} one {# open task overdue} other {# open tasks overdue}}",
+        "conflicts": "{count, plural, =0 {No planner conflicts} one {# planner conflict} other {# planner conflicts}}",
+        "conflictKind": "{kind}: {count, number}"
+      },
+      "days": {
+        "caption": "Day by day",
+        "day": "Day",
+        "planned": "Planned",
+        "completed": "Completed",
+        "plannedValue": "{minutes} in {blocks, plural, one {# block} other {# blocks}}",
+        "completedValue": "{count, plural, one {# task} other {# tasks}}"
+      }
+    },
+    "history": {
+      "title": "Past reviews",
+      "loading": "Loading past reviews…",
+      "empty": "No reviews yet. Your completed and draft reviews will appear here.",
+      "item": "{kind} · {period}",
+      "focus": "Focus: {focus}",
+      "completed": "Completed",
+      "completedRate": "Completed · {ratio, number, ::percent} of planned tasks done",
+      "draft": "Draft",
+      "more": "Show more"
     }
   }
 }

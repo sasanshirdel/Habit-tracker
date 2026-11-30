@@ -9,6 +9,7 @@ import {
   CalendarClockIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ClipboardCheckIcon,
   PlusIcon,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -19,7 +20,7 @@ import { usePreferences } from '@/lib/account/preferences';
 import { useErrorMessage } from '@/lib/api/error-messages';
 import { isApiError } from '@/lib/api/errors';
 import type { Locale } from '@/lib/i18n/config';
-import { usePathname, useRouter } from '@/lib/i18n/navigation';
+import { Link, usePathname, useRouter } from '@/lib/i18n/navigation';
 import {
   blockLengthFor,
   parsePlannerView,
@@ -244,6 +245,20 @@ export function PlannerView() {
           )}
         </p>
         <div className="ms-auto flex flex-wrap gap-2">
+          <Button asChild variant="outline" className="min-h-11" data-planner-review="">
+            <Link
+              href={
+                view === 'week'
+                  ? `/reviews?kind=weekly&date=${date}`
+                  : `/reviews?kind=daily&date=${date}`
+              }
+            >
+              <ClipboardCheckIcon aria-hidden="true" />
+              {view === 'week'
+                ? t(from <= today && today <= to ? 'review.thisWeek' : 'review.week')
+                : t(date === today ? 'review.today' : 'review.day')}
+            </Link>
+          </Button>
           <Button
             type="button"
             variant="outline"
