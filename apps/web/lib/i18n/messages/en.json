@@ -1828,6 +1828,69 @@
       "day": "Review this day",
       "thisWeek": "Review this week",
       "week": "Review this week"
+    },
+    "suggestions": {
+      "button": "Suggest a schedule",
+      "title": "Suggested schedule for {day}",
+      "description": "A proposal from your tasks’ due dates, urgency, priority and estimates, fitted into your free available time. Nothing changes until you apply it.",
+      "loading": "Working out suggestions…",
+      "close": "Close",
+      "listLabel": "Suggested blocks",
+      "badge": "Suggestion",
+      "time": "{start}–{end}",
+      "why": "Why: {reasons}",
+      "reasons": {
+        "none": "fits your free time",
+        "overdue": "overdue",
+        "due_today": "due today",
+        "do_first": "urgent and important",
+        "due_soon": "due soon",
+        "important": "important",
+        "high_priority": "high priority",
+        "in_progress": "in progress"
+      },
+      "source": {
+        "estimate": "{duration} — your estimate",
+        "estimate_adjusted": "{duration} — your estimate, adjusted by your history",
+        "default": "{duration} — no estimate, so a default length"
+      },
+      "totals": "Free time: {free} · Suggested: {planned} · Left after: {after}",
+      "history": "Estimates are scaled to {percent} because your recent tasks took that long compared with their estimates.",
+      "start": "Start",
+      "end": "End",
+      "remove": "Remove “{title}” from the suggestions",
+      "problems": {
+        "grid": "Use 15-minute steps.",
+        "past": "That time has already passed.",
+        "outside_availability": "Outside your available hours (with its buffer).",
+        "overlap": "Overlaps another block or buffer.",
+        "duplicate_task": "This task is listed twice.",
+        "over_capacity": "These blocks would plan more time than you have available.",
+        "block_limit": "That day would have too many blocks."
+      },
+      "unfitTitle": "{count, plural, one {# task didn’t fit} other {# tasks didn’t fit}}",
+      "unfitItem": "{title} ({duration}): {reason}",
+      "unfit": {
+        "day_unavailable": "you are not available that day",
+        "day_past": "the day’s available time is over",
+        "block_limit": "the day has the most blocks",
+        "too_long": "longer than your whole available time",
+        "no_room": "no free slot long enough is left"
+      },
+      "empty": "No open tasks to suggest for this day.",
+      "emptyUnfit": "Nothing fits this day.",
+      "refresh": "Get new suggestions",
+      "cancel": "Cancel",
+      "apply": "{count, plural, =0 {Apply blocks} one {Apply # block} other {Apply # blocks}}",
+      "applied": "{count, plural, one {Added # block to your plan.} other {Added # blocks to your plan.}}",
+      "failed": "Couldn’t apply the suggestions.",
+      "announce": {
+        "loaded": "{count, plural, =0 {No blocks suggested.} one {# block suggested.} other {# blocks suggested.}}",
+        "included": "“{title}” will be applied.",
+        "excluded": "“{title}” will not be applied.",
+        "moved": "“{title}”: {start}–{end}.",
+        "removed": "Removed “{title}” from the suggestions."
+      }
     }
   },
   "reviews": {

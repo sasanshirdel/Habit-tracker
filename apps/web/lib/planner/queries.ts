@@ -4,10 +4,16 @@ import type {
   PlannerAvailability,
   PlannerAvailabilityDay,
   PlannerBlock,
+  PlannerSuggestions,
+  PlannerSuggestionsApplied,
   PlannerView,
   TaskList,
 } from '@habit/shared-types';
-import type { PlannerBlockCreateInput, PlannerBlockUpdateInput } from '@habit/shared-validation';
+import type {
+  PlannerBlockCreateInput,
+  PlannerBlockUpdateInput,
+  PlannerSuggestionsApplyInput,
+} from '@habit/shared-validation';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/api';
 
@@ -124,5 +130,32 @@ export function useSaveAvailability() {
     mutationFn: (days: PlannerAvailabilityDay[]) =>
       api.put<PlannerAvailability>('/planner/availability', { days }),
     onSettled: () => refresh(queryClient),
+  });
+}
+
+/**
+ * A proposed schedule for one day (P4-10, ADR-0048). Read-only on the server; fetched fresh each
+ * time the dialog opens (never cached across openings, never refetched behind the user's edits).
+ */
+export function usePlannerSuggestions(date: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['planner-suggestions', date] as const,
+    queryFn: ({ signal }) =>
+      api.get<PlannerSuggestions>('/planner/suggestions', { query: { date }, signal }),
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+/** Creates the confirmed suggested blocks (all or none), then refetches the plan. */
+export function useApplySuggestions() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: PlannerSuggestionsApplyInput) =>
+      api.post<PlannerSuggestionsApplied>('/planner/suggestions/apply', body),
+    onSuccess: () => refresh(queryClient),
   });
 }

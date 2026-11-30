@@ -11,6 +11,7 @@ import {
   ChevronRightIcon,
   ClipboardCheckIcon,
   PlusIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
@@ -29,6 +30,7 @@ import {
   type PlannerViewMode,
 } from '@/lib/planner/grid';
 import {
+  useApplySuggestions,
   useCreateBlock,
   useDeleteBlock,
   usePlanner,
@@ -40,6 +42,7 @@ import { shortDate } from '@/lib/tasks/format';
 import { AvailabilityDialog } from './availability-dialog';
 import { BlockDialog, type BlockDialogState, type BlockDraft } from './block-dialog';
 import { PlannerBoard } from './planner-board';
+import { SuggestionsDialog } from './suggestions-dialog';
 
 const LOCAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -73,6 +76,9 @@ export function PlannerView() {
   const update = useUpdateBlock();
   const remove = useDeleteBlock();
   const saveHours = useSaveAvailability();
+  const applySuggestions = useApplySuggestions();
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestError, setSuggestError] = useState<unknown>(null);
   const [dialog, setDialog] = useState<BlockDialogState | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [hoursOpen, setHoursOpen] = useState(false);
@@ -264,6 +270,19 @@ export function PlannerView() {
             variant="outline"
             className="min-h-11"
             onClick={() => {
+              setSuggestError(null);
+              setSuggestOpen(true);
+            }}
+            data-planner-suggest=""
+          >
+            <SparklesIcon aria-hidden="true" />
+            {t('suggestions.button')}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => {
               setHoursError(null);
               setHoursOpen(true);
             }}
@@ -352,6 +371,31 @@ export function PlannerView() {
         onSave={saveDraft}
         onDelete={deleteBlock}
         onClose={() => setDialog(null)}
+      />
+      <SuggestionsDialog
+        open={suggestOpen}
+        date={date}
+        plan={plan.data}
+        calendar={calendar}
+        pending={applySuggestions.isPending}
+        error={suggestError}
+        onApply={(day, blocks) => {
+          setSuggestError(null);
+          applySuggestions.mutate(
+            { date: day, blocks },
+            {
+              onSuccess: (result) => {
+                toast({
+                  variant: 'success',
+                  title: t('suggestions.applied', { count: result.blocks.length }),
+                });
+                setSuggestOpen(false);
+              },
+              onError: (error) => setSuggestError(error),
+            },
+          );
+        }}
+        onClose={() => setSuggestOpen(false)}
       />
       <AvailabilityDialog
         open={hoursOpen}
