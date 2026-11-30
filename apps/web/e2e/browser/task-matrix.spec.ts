@@ -230,7 +230,15 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(page.locator('[data-matrix-tab="eliminate"]')).toContainText(q.eliminate!);
     await expectNoPageOverflow(page);
     await expectTouchTargets(page, '[data-tasks-view]');
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/phone-360-${locale}.png`, fullPage: true });
+    if (SHOTS) {
+      // Let the "created" toast close, then capture only the matrix so neither the toast nor the
+      // fixed bottom bar covers the tab strip.
+      await page.mouse.move(0, 0);
+      await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
+      const matrix = page.locator('[data-task-matrix]');
+      await matrix.scrollIntoViewIfNeeded();
+      await matrix.screenshot({ path: `${SHOTS}/phone-360-${locale}.png` });
+    }
 
     // "Move to" from the card's menu, then its tab shows it there.
     await card(page, 'do_first', title).locator('[data-task-menu]').click();

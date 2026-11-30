@@ -264,7 +264,7 @@
     },
     "tasks": {
       "emptyTitle": "No tasks yet",
-      "emptyDescription": "Tasks with subtasks, priorities and due dates will appear here, in list, calendar and board views."
+      "emptyDescription": "Tasks with subtasks, priorities and due dates will appear here, in list, calendar, board and matrix views."
     },
     "planner": {
       "emptyTitle": "Nothing planned yet",
@@ -1403,7 +1403,7 @@
     }
   },
   "tasks": {
-    "description": "Plan and finish your work: a list, a calendar of due dates and a board by status.",
+    "description": "Plan and finish your work: a list, a calendar of due dates, a board by status and an Eisenhower matrix by urgency and importance.",
     "loading": "Loading tasks…",
     "newTask": "New task",
     "truncated": "Showing the first {count, number} tasks. Narrow the filters to see the rest.",
