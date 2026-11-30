@@ -320,3 +320,21 @@ export {
   type PlannerExpectedVersionQuery,
   type PlannerRangeQuery,
 } from './planner.js';
+export {
+  REVIEW_KIND_VALUES,
+  REVIEW_VALIDATION_LIMITS,
+  reviewAnswerSchema,
+  reviewCompleteSchema,
+  reviewExpectedVersionQuerySchema,
+  reviewKindSchema,
+  reviewListQuerySchema,
+  reviewPreviewQuerySchema,
+  reviewRatingSchema,
+  reviewSaveSchema,
+  type ReviewCompleteRequest,
+  type ReviewExpectedVersionQuery,
+  type ReviewListQuery,
+  type ReviewPreviewQuery,
+  type ReviewSaveInput,
+  type ReviewSaveRequest,
+} from './reviews.js';
