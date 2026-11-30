@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as engine from './index.js';
 
 describe('public surface', () => {
-  it('exports exactly the documented runtime API (README, ADR-0029, ADR-0031, ADR-0034, ADR-0044, ADR-0045, ADR-0047)', () => {
+  it('exports exactly the documented runtime API (README, ADR-0029, ADR-0031, ADR-0034, ADR-0044, ADR-0045, ADR-0047, ADR-0048)', () => {
     expect(Object.keys(engine).sort()).toEqual(
       [
         'addDays',
@@ -64,6 +64,15 @@ describe('public surface', () => {
         'ReviewInputError',
         'reviewMetrics',
         'reviewPeriod',
+        'checkSuggestionApply',
+        'historyFactor',
+        'rankSuggestionTasks',
+        'suggestDaySchedule',
+        'SUGGESTION_LIMITS',
+        'SUGGESTION_REASONS',
+        'SUGGESTION_UNFIT_REASONS',
+        'suggestionDuration',
+        'suggestionReasons',
       ].sort(),
     );
   });

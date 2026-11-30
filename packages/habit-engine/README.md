@@ -161,3 +161,23 @@ per-day figures. Tasks carry `completedOn`, the local date of `completedAt` in t
 zone, which the caller converts. Pure, deterministic and order-independent; `ReviewInputError` on
 malformed input. Constants `REVIEW_KINDS`, `REVIEW_BLOCK_KINDS`. Tests: `reviews.test.ts` and
 `reviews.property.test.ts` (seeded invariants and an oracle).
+
+## Schedule suggestions (P4-10, ADR-0048)
+
+`suggestions.ts` proposes a day's schedule — a deterministic heuristic, never an AI, and never
+applied by itself. `suggestDaySchedule({ date, today, nowMinute, availability, blocks, tasks,
+historyFactor?, bufferBeforeMinutes?, bufferAfterMinutes? })` ranks the open tasks not already
+planned that day (overdue, due today, "do first", due within 3 days, important, then priority,
+in progress, due date, id) and places them first-fit into the free 15-minute slots of the day's
+window: existing blocks stay fixed, buffers (default 0 before / 5 after) stay clear of every other
+block's reserved time and inside the window, nothing starts before now on today, the day's
+capacity (durations plus buffers) and the 50-block cap are never exceeded. Durations: the
+estimate (times the clamped 0.5–2 `historyFactor` of recent completed tasks, see
+`historyFactor()`), rounded up to 15 minutes, or 30 minutes without one. Answers the proposed
+blocks with reason codes, the tasks that did not fit with a reason (`day_unavailable`,
+`day_past`, `block_limit`, `too_long`, `no_room`) and totals. `checkSuggestionApply` re-checks a
+confirmed (possibly edited) proposal against the current blocks with the same rules. Constants
+`SUGGESTION_LIMITS`, `SUGGESTION_REASONS`, `SUGGESTION_UNFIT_REASONS`. Tests:
+`suggestions.test.ts` (fixtures) and `suggestions.property.test.ts` (seeded: `analyzePlanner` on
+existing + proposed shows no new overlap / buffer / outside-hours / over-capacity conflict;
+deterministic and order-independent).
