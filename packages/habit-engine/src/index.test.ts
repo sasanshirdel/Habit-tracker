@@ -2,13 +2,21 @@ import { describe, expect, it } from 'vitest';
 import * as engine from './index.js';
 
 describe('public surface', () => {
-  it('exports exactly the documented runtime API (README, ADR-0029, ADR-0031, ADR-0034, ADR-0044, ADR-0045, ADR-0047, ADR-0048, ADR-0049, ADR-0050)', () => {
+  it('exports exactly the documented runtime API (README, ADR-0029, ADR-0031, ADR-0034, ADR-0044, ADR-0045, ADR-0047, ADR-0048, ADR-0049, ADR-0050, ADR-0051)', () => {
     expect(Object.keys(engine).sort()).toEqual(
       [
         'addDays',
         'FOCUS_ANALYTICS_LIMITS',
         'focusAnalytics',
         'FocusAnalyticsInputError',
+        'buildSearchText',
+        'highlightRanges',
+        'JOURNAL_SEARCH_LIMITS',
+        'normalizeSearchText',
+        'queryTokens',
+        'searchSnippet',
+        'searchTokens',
+        'toPrefixTsQuery',
         'checkInRefusal',
         'computeStatuses',
         'computeMetrics',

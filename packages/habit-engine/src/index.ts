@@ -183,3 +183,15 @@ export {
   type FocusAnalyticsSegment,
   type FocusAnalyticsWeek,
 } from './focus-analytics.js';
+export {
+  buildSearchText,
+  highlightRanges,
+  JOURNAL_SEARCH_LIMITS,
+  normalizeSearchText,
+  queryTokens,
+  searchSnippet,
+  searchTokens,
+  toPrefixTsQuery,
+  type SearchSnippet,
+  type TextRange,
+} from './journal-search.js';
