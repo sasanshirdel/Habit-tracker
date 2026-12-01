@@ -79,13 +79,13 @@ describe('analytics (whole API on PostgreSQL + Redis)', () => {
         position: 0,
       })
     ).habit;
-  const checkIn = (who: Signed, habitId: string, localDate: string) =>
+  const checkIn = (who: Signed, habitId: string, localDate: string, value = 1) =>
     http()
       .post(`/api/v1/habits/${habitId}/check-ins`)
       .set('Cookie', who.cookie)
       .set('Origin', ORIGIN)
       .set('X-CSRF-Token', who.csrf)
-      .send({ operationId: randomUUID(), localDate, action: 'set', value: 1 })
+      .send({ operationId: randomUUID(), localDate, action: 'set', value })
       .expect(200);
   const get = (who: Signed | null, path: string) => {
     const req = http().get(`/api/v1${path}`);
@@ -248,7 +248,8 @@ describe('analytics (whole API on PostgreSQL + Redis)', () => {
       where: { userId: { in: [a.id, b.id] } },
       data: { staleSince: null },
     });
-    await checkIn(a, habit.id, addDays(t, -8));
+    // A real change (done → not done); re-sending the same value changes no row.
+    await checkIn(a, habit.id, addDays(t, -8), 0);
     expect(await staleRows(a.id)).toBeGreaterThan(0);
     expect(await staleRows(b.id)).toBe(0);
     expect(await analytics.recomputeStale(b.id)).toBe(0);

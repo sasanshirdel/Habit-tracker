@@ -221,3 +221,14 @@ kept), `searchTokens` / `buildSearchText` (distinct index tokens; a ZWNJ word jo
 `queryTokens` (query words, ZWNJ-joined), `toPrefixTsQuery` (`'a':* & 'b':*`), and
 `highlightRanges` / `searchSnippet` (match ranges mapped back to the original UTF-16 offsets).
 Unit tests in `journal-search.test.ts`.
+
+## Metric registry (P6-01, ADR-0055)
+
+`METRIC_REGISTRY` lists every dashboard metric (id, family, version, unit, granularities, label key,
+written definition — the same text as `docs/metrics.md` §7). `metricPeriods(granularity, from, to,
+{ weekStart, calendar })` cuts a range into whole days, weeks (from the user's week start) or months
+(Gregorian or Solar Hijri), and `computeAnalytics(input, ids, periods)` computes the values from a
+typed snapshot of one user's habits, goals, tasks and focus segments. It composes the engine's own
+code: the units of `computeMetrics` (internal `completionSeries` / `streaksAsOf`, one pass per
+habit for all periods), `computeStatuses`, `focusAnalytics` and goal progress (`summarizeProgress`,
+moved here from the API in P6-01). Golden datasets: `src/test-support/fixtures/analytics/*.json`.

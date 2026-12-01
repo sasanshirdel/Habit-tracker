@@ -2462,5 +2462,37 @@
       "unsupported": "Dictation isn’t available in this browser. You can still type.",
       "unknown": "Dictation stopped unexpectedly. You can try again or type."
     }
+  },
+  "analytics": {
+    "metrics": {
+      "habits": {
+        "active": "Active habits",
+        "completed": "Completed occurrences",
+        "missed": "Missed occurrences",
+        "skipped": "Skipped occurrences",
+        "completionRate": "Habit completion",
+        "consistency": "Consistency",
+        "currentStreak": "Current streak",
+        "longestStreak": "Longest streak",
+        "weekdayCompletion": "Completion by weekday",
+        "heatmap": "Habit heatmap"
+      },
+      "goals": {
+        "active": "Active goals",
+        "completed": "Goals completed",
+        "progressAverage": "Average goal progress",
+        "onTrack": "Goals on track",
+        "offTrack": "Goals off track"
+      },
+      "tasks": {
+        "completed": "Tasks completed",
+        "overdue": "Overdue tasks",
+        "onTimeRate": "Tasks done on time"
+      },
+      "focus": {
+        "time": "Focus time",
+        "sessions": "Focus sessions"
+      }
+    }
   }
 }
