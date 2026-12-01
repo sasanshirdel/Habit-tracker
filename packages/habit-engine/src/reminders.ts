@@ -41,8 +41,8 @@ function wallFormatter(timeZone: string): Intl.DateTimeFormat {
   return formatter;
 }
 
-/** The wall clock at `ms` in `timeZone`, read as if it were UTC (epoch ms). */
-function wallClockMs(ms: number, timeZone: string): number {
+/** The wall clock at `ms` in `timeZone`, read as if it were UTC (epoch ms, whole seconds). */
+export function wallClockMs(ms: number, timeZone: string): number {
   const v: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
   for (const part of wallFormatter(timeZone).formatToParts(ms)) v[part.type] = part.value;
   return Date.UTC(

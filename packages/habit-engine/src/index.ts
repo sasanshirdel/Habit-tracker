@@ -1,7 +1,7 @@
 /**
  * `@habit/habit-engine` — pure, deterministic habit logic shared by the API (and, later, the web
  * app's offline mode). Backlog P3-02, ADR-0029: the schedule engine; P3-04, ADR-0031: occurrence
- * statuses and check-in rules; P3-05, ADR-0034: streaks and consistency metrics; P4-05, ADR-0044: task recurrence and reminder instants; P4-07, ADR-0045: planner conflicts; P4-09, ADR-0047: review metrics; P4-10, ADR-0048: schedule suggestions. No I/O, no clock, no dependencies but the workspace's type/constant
+ * statuses and check-in rules; P3-05, ADR-0034: streaks and consistency metrics; P4-05, ADR-0044: task recurrence and reminder instants; P4-07, ADR-0045: planner conflicts; P4-09, ADR-0047: review metrics; P4-10, ADR-0048: schedule suggestions; P5-01, ADR-0049: the focus timer; P5-02, ADR-0050: focus analytics. No I/O, no clock, no dependencies but the workspace's type/constant
  * packages.
  */
 export {
@@ -171,3 +171,15 @@ export {
   type FocusTransition,
   type FocusTransitionErrorCode,
 } from './focus.js';
+export {
+  FOCUS_ANALYTICS_LIMITS,
+  focusAnalytics,
+  FocusAnalyticsInputError,
+  type FocusAnalytics,
+  type FocusAnalyticsDay,
+  type FocusAnalyticsInput,
+  type FocusAnalyticsLink,
+  type FocusAnalyticsPeriodTotals,
+  type FocusAnalyticsSegment,
+  type FocusAnalyticsWeek,
+} from './focus-analytics.js';
