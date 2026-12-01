@@ -288,3 +288,11 @@ export type {
   JournalTagRef,
   JournalTextRange,
 } from './journal.js';
+export { CAPTURE_CONVERT_KINDS, CAPTURE_LIMITS, CAPTURE_STATUS_VALUES } from './captures.js';
+export type {
+  Capture,
+  CaptureConversion,
+  CaptureConvertKind,
+  CaptureList,
+  CaptureStatus,
+} from './captures.js';

@@ -275,4 +275,31 @@ describe('structured logging (P1-07)', () => {
       forRequest(search.headers['x-request-id'] as string).find((r) => r.context === 'HttpAccess'),
     ).toMatchObject({ http: { route: '/api/v1/journal/entries', status: 401 } });
   });
+
+  it('never logs capture text or the dialog draft (P5-04, ADR-0052)', async () => {
+    const payload = {
+      text: 'capture-text-secret یادداشت محرمانه',
+      capture: { text: 'capture-nested-secret' },
+      captureText: 'capture-field-secret',
+      draft: 'capture-draft-secret',
+    };
+    const careless = await http().post('/api/v1/logging-test/sensitive').send(payload).expect(201);
+    const write = await http().post('/api/v1/captures').send({ text: payload.text });
+    await settle();
+    expect(write.status).toBeGreaterThanOrEqual(400);
+    const output = lines.join('\n');
+    for (const leak of [
+      'capture-text-secret',
+      'یادداشت محرمانه',
+      'capture-nested-secret',
+      'capture-field-secret',
+      'capture-draft-secret',
+    ]) {
+      expect(output).not.toContain(leak);
+    }
+    expect(forRequest(careless.headers['x-request-id'] as string).length).toBeGreaterThan(0);
+    expect(
+      forRequest(write.headers['x-request-id'] as string).find((r) => r.context === 'HttpAccess'),
+    ).toMatchObject({ http: { route: '/api/v1/captures' } });
+  });
 });

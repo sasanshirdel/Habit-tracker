@@ -315,82 +315,92 @@ export class TaskService {
   ): Promise<Task> {
     const now = options.now ?? new Date();
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const parentId = request.parentId?.toLowerCase() ?? null;
-        if (parentId !== null) {
-          const parent = await lockTaskRow(tx, userId, parentId);
-          if (!parent) throw new TaskNotFoundError('parent');
-          if (parent.parentId !== null) {
-            throw invalidInput('parentId', 'A subtask cannot have subtasks');
-          }
-          if (parent.archivedAt !== null) throw archived();
-          const siblings = await tx.task.count({ where: { parentId, userId } });
-          if (siblings >= TASK_SUBTASKS_MAX) {
-            throw conflict(
-              'subtask_limit',
-              `A task holds at most ${TASK_SUBTASKS_MAX} subtasks.`,
-              TASK_SUBTASKS_MAX,
-            );
-          }
-        }
-        const categoryId = request.categoryId?.toLowerCase() ?? null;
-        await assertCategory(tx, userId, categoryId);
-        const goalId = request.goalId?.toLowerCase() ?? null;
-        if (goalId !== null) {
-          if (parentId !== null) throw invalidInput('goalId', SUBTASK_GOAL_MESSAGE);
-          await assertLinkableGoal(tx, userId, goalId);
-        }
-        const tagIds = await resolveTags(tx, userId, request.tags);
-        let series: { id: string; anchorDate: string } | null = null;
-        if (request.recurrence !== null) {
-          if (parentId !== null) throw invalidInput('recurrence', SUBTASK_RECURRENCE_MESSAGE);
-          const anchorDate = request.dueDate ?? request.startDate;
-          if (anchorDate === null)
-            throw invalidInput('recurrence', 'A repeating task needs a date');
-          const created = await createSeries(tx, userId, request.recurrence, anchorDate);
-          series = { id: created.id, anchorDate };
-        }
-        const row = await tx.task.create({
-          data: {
-            userId,
-            parentId,
-            categoryId,
-            goalId,
-            title: request.title,
-            notes: request.notes,
-            status: request.status,
-            priority: request.priority,
-            urgent: request.urgent,
-            important: request.important,
-            startDate: request.startDate === null ? null : toDbDate(request.startDate),
-            dueDate: request.dueDate === null ? null : toDbDate(request.dueDate),
-            estimatedMinutes: request.estimatedMinutes,
-            actualMinutes: request.actualMinutes,
-            completedAt: request.status === 'completed' ? now : null,
-            recurrenceSeriesId: series?.id ?? null,
-            recurrenceDate: series === null ? null : toDbDate(series.anchorDate),
-            reminders: request.reminders as unknown as Prisma.InputJsonValue,
-          },
-        });
-        if (request.checklist.length > 0) {
-          await tx.taskChecklistItem.createMany({
-            data: request.checklist.map((item, position) => ({
-              taskId: row.id,
-              userId,
-              title: item.title,
-              done: item.done,
-              position,
-            })),
-          });
-        }
-        await setTags(tx, userId, row.id, tagIds);
-        return readTask(tx, userId, row.id);
-      });
+      return await this.prisma.$transaction((tx) => this.createWithin(tx, userId, request, now));
     } catch (error) {
       // The category or parent vanished concurrently.
       if (isPrismaError(error, FOREIGN_KEY_VIOLATION)) throw new TaskNotFoundError('category');
       throw error;
     }
+  }
+
+  /**
+   * `create` inside the caller's transaction (P5-04, ADR-0052: a quick capture becomes a task in
+   * the same transaction that marks it converted). Same rules and errors as `create`.
+   */
+  async createWithin(
+    tx: DatabaseTransaction,
+    userId: string,
+    request: TaskCreateRequest,
+    now: Date = new Date(),
+  ): Promise<Task> {
+    const parentId = request.parentId?.toLowerCase() ?? null;
+    if (parentId !== null) {
+      const parent = await lockTaskRow(tx, userId, parentId);
+      if (!parent) throw new TaskNotFoundError('parent');
+      if (parent.parentId !== null) {
+        throw invalidInput('parentId', 'A subtask cannot have subtasks');
+      }
+      if (parent.archivedAt !== null) throw archived();
+      const siblings = await tx.task.count({ where: { parentId, userId } });
+      if (siblings >= TASK_SUBTASKS_MAX) {
+        throw conflict(
+          'subtask_limit',
+          `A task holds at most ${TASK_SUBTASKS_MAX} subtasks.`,
+          TASK_SUBTASKS_MAX,
+        );
+      }
+    }
+    const categoryId = request.categoryId?.toLowerCase() ?? null;
+    await assertCategory(tx, userId, categoryId);
+    const goalId = request.goalId?.toLowerCase() ?? null;
+    if (goalId !== null) {
+      if (parentId !== null) throw invalidInput('goalId', SUBTASK_GOAL_MESSAGE);
+      await assertLinkableGoal(tx, userId, goalId);
+    }
+    const tagIds = await resolveTags(tx, userId, request.tags);
+    let series: { id: string; anchorDate: string } | null = null;
+    if (request.recurrence !== null) {
+      if (parentId !== null) throw invalidInput('recurrence', SUBTASK_RECURRENCE_MESSAGE);
+      const anchorDate = request.dueDate ?? request.startDate;
+      if (anchorDate === null) throw invalidInput('recurrence', 'A repeating task needs a date');
+      const created = await createSeries(tx, userId, request.recurrence, anchorDate);
+      series = { id: created.id, anchorDate };
+    }
+    const row = await tx.task.create({
+      data: {
+        userId,
+        parentId,
+        categoryId,
+        goalId,
+        title: request.title,
+        notes: request.notes,
+        status: request.status,
+        priority: request.priority,
+        urgent: request.urgent,
+        important: request.important,
+        startDate: request.startDate === null ? null : toDbDate(request.startDate),
+        dueDate: request.dueDate === null ? null : toDbDate(request.dueDate),
+        estimatedMinutes: request.estimatedMinutes,
+        actualMinutes: request.actualMinutes,
+        completedAt: request.status === 'completed' ? now : null,
+        recurrenceSeriesId: series?.id ?? null,
+        recurrenceDate: series === null ? null : toDbDate(series.anchorDate),
+        reminders: request.reminders as unknown as Prisma.InputJsonValue,
+      },
+    });
+    if (request.checklist.length > 0) {
+      await tx.taskChecklistItem.createMany({
+        data: request.checklist.map((item, position) => ({
+          taskId: row.id,
+          userId,
+          title: item.title,
+          done: item.done,
+          position,
+        })),
+      });
+    }
+    await setTags(tx, userId, row.id, tagIds);
+    return readTask(tx, userId, row.id);
   }
 
   /** Edits a task; an edit that changes nothing answers the task as is. */

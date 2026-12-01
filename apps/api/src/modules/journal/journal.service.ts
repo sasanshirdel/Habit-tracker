@@ -169,6 +169,33 @@ async function lockEntry(tx: DatabaseTransaction, userId: string, id: string): P
 }
 
 /**
+ * Creates an entry inside the caller's transaction, with the normalised `search_text` (ADR-0051).
+ * Write-only: it is exported (through the module's index) so a quick capture can become an entry
+ * in the same transaction that marks it converted (P5-04, ADR-0052); it reads no other entry.
+ */
+export async function createJournalEntryWithin(
+  tx: DatabaseTransaction,
+  userId: string,
+  request: JournalEntryCreateRequest,
+): Promise<JournalEntry> {
+  const tagIds = await resolveTags(tx, userId, request.tags);
+  const row = await tx.journalEntry.create({
+    data: {
+      userId,
+      entryDate: toDbDate(request.entryDate),
+      title: request.title,
+      body: request.body,
+      mood: request.mood,
+      searchText: buildSearchText(request.title, request.body),
+    },
+  });
+  await setTags(tx, userId, row.id, tagIds);
+  return toJournalEntry(
+    await tx.journalEntry.findUniqueOrThrow({ where: { id: row.id }, include: ENTRY_INCLUDE }),
+  );
+}
+
+/**
  * The journal (backlog P5-03, ADR-0051): entries (several per local date) with tags, a mood and a
  * version; Persian-aware prefix search over the app-normalised `search_text`; per-day counts for
  * the calendar; the user's journal tags. Owner-scoped everywhere: another user's entry or tag is
@@ -238,23 +265,7 @@ export class JournalService {
   }
 
   async create(userId: string, request: JournalEntryCreateRequest): Promise<JournalEntry> {
-    return this.prisma.$transaction(async (tx) => {
-      const tagIds = await resolveTags(tx, userId, request.tags);
-      const row = await tx.journalEntry.create({
-        data: {
-          userId,
-          entryDate: toDbDate(request.entryDate),
-          title: request.title,
-          body: request.body,
-          mood: request.mood,
-          searchText: buildSearchText(request.title, request.body),
-        },
-      });
-      await setTags(tx, userId, row.id, tagIds);
-      return toJournalEntry(
-        await tx.journalEntry.findUniqueOrThrow({ where: { id: row.id }, include: ENTRY_INCLUDE }),
-      );
-    });
+    return this.prisma.$transaction((tx) => createJournalEntryWithin(tx, userId, request));
   }
 
   async update(
