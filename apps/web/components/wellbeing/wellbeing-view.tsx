@@ -321,13 +321,15 @@ function Chart({ summary, titleId }: { summary: WellbeingSummary; titleId: strin
       calendar: display.calendar,
       timeZone: 'UTC',
     });
-  const W = 360;
-  const H = 150;
-  const top = 10;
-  const bottom = 22;
+  const W = 480;
+  const H = 180;
+  const top = 12;
+  const bottom = 24;
+  /** Room for the 1 / 3 / 5 scale labels at the inline start. */
+  const gutter = 18;
   const plot = H - top - bottom;
-  const slot = W / drawn.length;
-  const x = (i: number) => slot * i + slot / 2;
+  const slot = (W - gutter) / drawn.length;
+  const x = (i: number) => (rtl ? 0 : gutter) + slot * i + slot / 2;
   const y = (v: number) => top + plot * (1 - (v - 1) / 4);
   const labelEvery = Math.max(1, Math.ceil(drawn.length / 8));
   const digits = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
@@ -336,23 +338,34 @@ function Chart({ summary, titleId }: { summary: WellbeingSummary; titleId: strin
     <figure className="flex flex-col gap-2" data-wellbeing-summary-days={summary.days.length}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="h-auto w-full"
+        className="h-auto w-full max-w-2xl"
         role="img"
         aria-labelledby={`${titleId} ${id}-desc`}
       >
         <desc id={`${id}-desc`}>{tc('summary', { count: summary.days.length })}</desc>
         {[1, 3, 5].map((v) => (
-          <line
-            key={v}
-            x1={0}
-            x2={W}
-            y1={y(v)}
-            y2={y(v)}
-            className="stroke-border"
-            strokeWidth={1}
-          />
+          <g key={v}>
+            <line
+              x1={rtl ? 0 : gutter}
+              x2={rtl ? W - gutter : W}
+              y1={y(v)}
+              y2={y(v)}
+              className="stroke-border"
+              strokeWidth={1}
+            />
+            <text
+              x={rtl ? W - 4 : 4}
+              y={y(v) + 3.5}
+              textAnchor={rtl ? 'end' : 'start'}
+              className="fill-text-secondary text-[10px]"
+            >
+              {digits.format(v)}
+            </text>
+          </g>
         ))}
-        {WELLBEING_METRICS.map((metric) => {
+        {WELLBEING_METRICS.map((metric, m) => {
+          /** Nudged sideways so equal values on one day stay visible. */
+          const dx = (m - 1) * 4;
           const points = drawn
             .map((date, i) => ({ i, v: byDate.get(date)?.[metric] ?? null }))
             .filter((p): p is { i: number; v: number } => p.v !== null);
@@ -361,7 +374,7 @@ function Chart({ summary, titleId }: { summary: WellbeingSummary; titleId: strin
             <g key={metric} data-series={metric} data-points={points.length}>
               {points.length > 1 ? (
                 <polyline
-                  points={points.map((p) => `${x(p.i)},${y(p.v)}`).join(' ')}
+                  points={points.map((p) => `${x(p.i) + dx},${y(p.v)}`).join(' ')}
                   fill="none"
                   className={cn(style.stroke, 'fill-none')}
                   strokeWidth={2}
@@ -372,7 +385,7 @@ function Chart({ summary, titleId }: { summary: WellbeingSummary; titleId: strin
                 <Marker
                   key={p.i}
                   shape={style.marker}
-                  x={x(p.i)}
+                  x={x(p.i) + dx}
                   y={y(p.v)}
                   className={style.stroke}
                 />

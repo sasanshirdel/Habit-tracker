@@ -2391,7 +2391,7 @@
       "title": "Check in",
       "hint": "Choose any of the three; one is enough. Press a chosen value again to clear it.",
       "note": "Note (optional)",
-      "noteHint": "Up to {max} characters.",
+      "noteHint": "Up to {max, number} characters.",
       "save": "Save check-in",
       "saving": "Saving…",
       "saved": "Check-in saved",
@@ -2411,7 +2411,7 @@
     },
     "recent": {
       "title": "Recent check-ins",
-      "empty": "No check-ins in the last {days} days.",
+      "empty": "No check-ins in the last {days, number} days.",
       "value": "{metric}: {value} of 5 ({name})",
       "delete": "Delete",
       "deleteLabel": "Delete the check-in of {when}"
