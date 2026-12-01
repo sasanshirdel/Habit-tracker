@@ -275,3 +275,16 @@ export type {
   FocusState,
   FocusStatus,
 } from './focus.js';
+export { JOURNAL_LIMITS } from './journal.js';
+export type {
+  JournalCalendar,
+  JournalCalendarDay,
+  JournalEntry,
+  JournalEntryList,
+  JournalEntrySummary,
+  JournalSnippet,
+  JournalTag,
+  JournalTagList,
+  JournalTagRef,
+  JournalTextRange,
+} from './journal.js';
