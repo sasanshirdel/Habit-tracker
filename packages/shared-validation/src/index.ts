@@ -429,3 +429,11 @@ export {
   type WellbeingSettingsSaveInput,
   type WellbeingSettingsSaveRequest,
 } from './wellbeing.js';
+export {
+  ANALYTICS_DEFAULT_DAYS,
+  ANALYTICS_GRANULARITY_VALUES,
+  ANALYTICS_MAX_DAYS,
+  ANALYTICS_METRIC_ID_VALUES,
+  analyticsMetricsQuerySchema,
+  type AnalyticsMetricsQuery,
+} from './analytics.js';

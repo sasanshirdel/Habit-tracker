@@ -93,6 +93,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/account/sessions',
       '/account/sessions/{id}',
       '/account/sessions/revoke-others',
+      '/analytics/definitions',
+      '/analytics/metrics',
       '/auth/account-restore',
       '/auth/login',
       '/auth/logout',
@@ -184,6 +186,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
     expect(op(doc, '/health/ready', 'get').operationId).toBe('getReadiness');
     expect(doc.tags.map((t) => t.name)).toEqual([
       'Account',
+      'Analytics',
       'Auth',
       'Captures',
       'Focus',
@@ -328,6 +331,9 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/captures/{captureId}', 'delete', 'deleteCapture'],
       ['/captures/{captureId}/convert', 'post', 'convertCapture'],
       ['/captures/{captureId}/discard', 'post', 'discardCapture'],
+      // P6-01 (ADR-0055): the metric registry.
+      ['/analytics/definitions', 'get', 'listAnalyticsDefinitions'],
+      ['/analytics/metrics', 'get', 'getAnalyticsMetrics'],
       ['/captures/{captureId}/restore', 'post', 'restoreCapture'],
       // P5-05 (ADR-0053): wellbeing check-ins.
       ['/wellbeing/settings', 'get', 'getWellbeingSettings'],
@@ -357,6 +363,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'AccountRestoreResponse',
       'AccountSession',
       'AccountSessionList',
+      'AnalyticsDefinitions',
+      'AnalyticsMetrics',
       'ApiError',
       'ApiErrorCode',
       'AuthenticatedUser',

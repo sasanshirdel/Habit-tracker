@@ -12,7 +12,9 @@ import {
   metricPeriods,
   type AnalyticsInput,
 } from './analytics.js';
+import { computeMetrics, completionSeries, streaksAsOf } from './metrics.js';
 import { loadAnalyticsFixtures } from './test-support/analytics-fixtures.js';
+import { loadMetricsFixtures } from './test-support/metrics-fixtures.js';
 
 const cases = loadAnalyticsFixtures();
 
@@ -165,4 +167,57 @@ describe('computeAnalytics input checks', () => {
       computeAnalytics({ ...input, timeZone: 'Mars/Base' }, ['habits.active'], [week]),
     ).toThrow(AnalyticsInputError);
   });
+});
+
+describe('docs/metrics.md §7', () => {
+  it('documents every registry metric with exactly its definition', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const doc = readFileSync(
+      join(import.meta.dirname, '..', '..', '..', 'docs', 'metrics.md'),
+      'utf8',
+    );
+    const section = doc.slice(doc.indexOf('## 7. Metric registry'));
+    for (const m of METRIC_REGISTRY) {
+      const line = `- **\`${m.id}\`** (${m.unit}; ${m.granularities.join(', ')}; v${m.version}) — ${m.definition}`;
+      expect(section, m.id).toContain(line);
+    }
+    const documented = [...section.matchAll(/^- \*\*`([a-z]+\.[a-z_]+)`\*\*/gm)].map((x) => x[1]);
+    expect(documented).toEqual(METRIC_REGISTRY.map((m) => m.id));
+  });
+});
+
+describe('registry series reuse computeMetrics (every P3-05 golden case)', () => {
+  for (const c of loadMetricsFixtures()) {
+    it(`${c.file}: ${c.name}`, () => {
+      const metrics = computeMetrics(c.input);
+      const strip = (b: { partial: boolean }[]) => b.map(({ partial: _p, ...rest }) => rest);
+      const to = c.input.range.to < c.input.today ? c.input.range.to : c.input.today;
+      if (c.input.range.from <= to) {
+        expect(strip(completionSeries(c.input, 'week'))).toEqual(
+          strip(metrics.weekly.filter((b) => b.start <= to)),
+        );
+        expect(strip(completionSeries(c.input, 'month'))).toEqual(
+          strip(metrics.monthly.filter((b) => b.start <= to)),
+        );
+        const days = completionSeries(c.input, 'day');
+        const sum = (k: 'completed' | 'missed' | 'skipped' | 'open') =>
+          days.reduce((s, d) => s + d[k], 0);
+        expect({
+          completed: sum('completed'),
+          missed: sum('missed'),
+          skipped: sum('skipped'),
+          open: sum('open'),
+        }).toEqual({
+          completed: metrics.completion.completed,
+          missed: metrics.completion.missed,
+          skipped: metrics.completion.skipped,
+          open: metrics.completion.open,
+        });
+      }
+      expect(streaksAsOf(c.input, [c.input.today])).toEqual([
+        { current: metrics.currentStreak.length, longest: metrics.longestStreak.length },
+      ]);
+    });
+  }
 });

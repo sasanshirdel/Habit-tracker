@@ -5,7 +5,8 @@
  * user's today, and the same input always gives the same values.
  *
  * The registry composes the engine's existing computations rather than re-deriving them:
- * `computeMetrics` (P3-05) for completion and streaks, `computeStatuses` (P3-04) for day statuses,
+ * the units of `computeMetrics` (P3-05; `completionSeries`, `streaksAsOf`) for completion and
+ * streaks, `computeStatuses` (P3-04) for day statuses,
  * `summarizeProgress` (P4-02) for goal progress and `focusAnalytics` (P5-02) for focus time.
  *
  * Periods are local dates of the profile time zone: a day, the week containing it from the user's
@@ -26,7 +27,12 @@ import type { CalendarSystem, WeekStart } from '@habit/localization';
 import { addDays, daysBetween, isLocalDate, isoWeekdayOf, parseLocalDate } from './dates.js';
 import { focusAnalytics, type FocusAnalyticsSegment } from './focus-analytics.js';
 import { summarizeProgress, type ProgressEntryFact } from './goal-progress.js';
-import { computeMetrics, type CompletionSummary, type MetricsInput } from './metrics.js';
+import {
+  completionSeries,
+  streaksAsOf,
+  type CompletionSummary,
+  type MetricsInput,
+} from './metrics.js';
 import { assertCalendar, assertWeekStart, periodContaining } from './periods.js';
 import { computeStatuses } from './status.js';
 import type { ReviewTaskStatus } from './reviews.js';
@@ -111,7 +117,7 @@ export class AnalyticsInputError extends Error {
   }
 }
 
-// ── Period facts (computed once per period, shared by the metrics of a family) ─────────────────
+// ── Facts shared by the periods of one computation ─────────────────────────────────────────────
 
 interface HabitPeriodFacts {
   /** Habits tracked on at least one day of the period. */
@@ -125,20 +131,136 @@ interface StreakFacts {
   longest: { day: number | null; period: number | null };
 }
 
+interface DayFact {
+  date: string;
+  status: string;
+  dayUnit: boolean;
+}
+
+const lastOf = (period: MetricPeriod, today: string): string =>
+  period.end < today ? period.end : today;
+
+/**
+ * Per-habit series computed once for all periods of a granularity — one completion pass, one
+ * streak pass and one status pass per habit over the whole span — then sliced by period, so a
+ * year of daily periods costs about as much as one.
+ */
+class SharedFacts {
+  private readonly completion = new Map<string, Map<string, CompletionSummary>>();
+  private readonly streakCache = new Map<
+    string,
+    Map<string, { current: number; longest: number }>
+  >();
+  private readonly statusCache = new Map<string, Map<string, DayFact[]>>();
+
+  constructor(
+    readonly input: AnalyticsInput,
+    private readonly periods: readonly MetricPeriod[],
+  ) {}
+
+  private span(granularity: AnalyticsGranularity): { from: string; to: string } {
+    const of = this.periods.filter((p) => p.granularity === granularity);
+    let from = of[0]!.start;
+    let to = lastOf(of[0]!, this.input.today);
+    for (const p of of) {
+      if (p.start < from) from = p.start;
+      const last = lastOf(p, this.input.today);
+      if (last > to) to = last;
+    }
+    return { from, to };
+  }
+
+  private metricsInput(habit: AnalyticsHabitInput, range: { from: string; to: string }) {
+    return {
+      ...habit,
+      today: this.input.today,
+      range,
+      weekStart: this.input.weekStart,
+      calendar: this.input.calendar,
+    };
+  }
+
+  /** The habit's completion of the period starting `start` (whole period, up to today). */
+  completionOf(habit: AnalyticsHabitInput, period: MetricPeriod): CompletionSummary | undefined {
+    const cacheKey = `${habit.id}|${period.granularity}`;
+    let byStart = this.completion.get(cacheKey);
+    if (!byStart) {
+      byStart = new Map();
+      if (habit.startsOn <= this.span(period.granularity).to) {
+        const buckets = completionSeries(
+          this.metricsInput(habit, this.span(period.granularity)),
+          period.granularity,
+        );
+        for (const b of buckets) byStart.set(b.start, b);
+      }
+      this.completion.set(cacheKey, byStart);
+    }
+    return byStart.get(period.start);
+  }
+
+  /** Streak lengths after the units attributed on or before `last`. */
+  streakAt(habit: AnalyticsHabitInput, granularity: AnalyticsGranularity, last: string) {
+    const cacheKey = `${habit.id}|${granularity}`;
+    let byDate = this.streakCache.get(cacheKey);
+    if (!byDate) {
+      const dates = [
+        ...new Set(
+          this.periods
+            .filter((p) => p.granularity === granularity)
+            .map((p) => lastOf(p, this.input.today)),
+        ),
+      ].sort();
+      const values = streaksAsOf(
+        this.metricsInput(habit, { from: dates[0]!, to: dates.at(-1)! }),
+        dates,
+      );
+      byDate = new Map(dates.map((d, i) => [d, values[i]!]));
+      this.streakCache.set(cacheKey, byDate);
+    }
+    return byDate.get(last)!;
+  }
+
+  /** Day statuses of every started habit, by date, over the granularity's span. */
+  daysOf(period: MetricPeriod): DayFact[] {
+    let byDate = this.statusCache.get(period.granularity);
+    if (!byDate) {
+      byDate = new Map();
+      const range = this.span(period.granularity);
+      for (const habit of this.input.habits) {
+        if (habit.startsOn > range.to) continue;
+        const result = computeStatuses({ ...habit, today: this.input.today, range });
+        const dayUnit = habit.habitType !== 'frequency';
+        for (const day of result.days) {
+          const list = byDate.get(day.date) ?? [];
+          list.push({ date: day.date, status: day.status, dayUnit });
+          byDate.set(day.date, list);
+        }
+      }
+      this.statusCache.set(period.granularity, byDate);
+    }
+    const out: DayFact[] = [];
+    for (let d = period.start; d <= lastOf(period, this.input.today); d = addDays(d, 1)) {
+      out.push(...(byDate.get(d) ?? []));
+    }
+    return out;
+  }
+}
+
 class PeriodContext {
   private habitFacts?: HabitPeriodFacts;
   private streakFacts?: StreakFacts;
-  private statusDays?: { date: string; status: string; dayUnit: boolean }[];
   private focus?: { seconds: number; sessions: number };
 
   /** Last counted date: the period's end, or today when the period is still running. */
   readonly last: string;
+  readonly input: AnalyticsInput;
 
   constructor(
-    readonly input: AnalyticsInput,
+    private readonly shared: SharedFacts,
     readonly period: MetricPeriod,
   ) {
-    this.last = period.end < input.today ? period.end : input.today;
+    this.input = shared.input;
+    this.last = lastOf(period, shared.input.today);
   }
 
   private started(habit: AnalyticsHabitInput): boolean {
@@ -147,20 +269,19 @@ class PeriodContext {
 
   habits(): HabitPeriodFacts {
     if (this.habitFacts) return this.habitFacts;
-    const { input, period } = this;
     let active = 0;
     const completions: HabitPeriodFacts['completions'] = [];
-    for (const habit of input.habits) {
-      if (tracked(habit, period.start, this.last)) active += 1;
+    for (const habit of this.input.habits) {
+      if (tracked(habit, this.period.start, this.last)) active += 1;
       if (!this.started(habit)) continue;
-      const result = computeMetrics({
-        ...habit,
-        today: input.today,
-        range: { from: period.start, to: this.last },
-        weekStart: input.weekStart,
-        calendar: input.calendar,
-      });
-      completions.push({ unit: result.unit, summary: result.completion });
+      const summary = this.shared.completionOf(habit, this.period) ?? {
+        completed: 0,
+        missed: 0,
+        skipped: 0,
+        open: 0,
+        rate: null,
+      };
+      completions.push({ unit: habit.habitType === 'frequency' ? 'period' : 'day', summary });
     }
     this.habitFacts = { active, completions };
     return this.habitFacts;
@@ -168,47 +289,25 @@ class PeriodContext {
 
   streaks(): StreakFacts {
     if (this.streakFacts) return this.streakFacts;
-    const { input } = this;
     const out: StreakFacts = {
       current: { day: null, period: null },
       longest: { day: null, period: null },
     };
-    for (const habit of input.habits) {
+    for (const habit of this.input.habits) {
       if (!this.started(habit)) continue;
-      // Streaks as of the period's last counted day: the engine's "today" is that day.
-      const result = computeMetrics({
-        ...habit,
-        today: this.last,
-        range: { from: this.last, to: this.last },
-        weekStart: input.weekStart,
-        calendar: input.calendar,
-      });
-      const key = result.unit === 'day' ? 'day' : 'period';
-      out.longest[key] = Math.max(out.longest[key] ?? 0, result.longestStreak.length);
+      const at = this.shared.streakAt(habit, this.period.granularity, this.last);
+      const kind = habit.habitType === 'frequency' ? 'period' : 'day';
+      out.longest[kind] = Math.max(out.longest[kind] ?? 0, at.longest);
       if (tracked(habit, this.last, this.last)) {
-        out.current[key] = Math.max(out.current[key] ?? 0, result.currentStreak.length);
+        out.current[kind] = Math.max(out.current[kind] ?? 0, at.current);
       }
     }
     this.streakFacts = out;
     return out;
   }
 
-  days(): { date: string; status: string; dayUnit: boolean }[] {
-    if (this.statusDays) return this.statusDays;
-    const { input, period } = this;
-    const out: { date: string; status: string; dayUnit: boolean }[] = [];
-    for (const habit of input.habits) {
-      if (!this.started(habit)) continue;
-      const result = computeStatuses({
-        ...habit,
-        today: input.today,
-        range: { from: period.start, to: this.last },
-      });
-      const dayUnit = habit.habitType !== 'frequency';
-      for (const day of result.days) out.push({ date: day.date, status: day.status, dayUnit });
-    }
-    this.statusDays = out;
-    return out;
+  days(): DayFact[] {
+    return this.shared.daysOf(this.period);
   }
 
   focusTotals(): { seconds: number; sessions: number } {
@@ -373,7 +472,7 @@ const ENTRIES: readonly RegistryEntry[] = [
     unit: 'streak',
     granularities: WEEK_MONTH,
     definition:
-      'The longest current streak among habits tracked on the period’s last counted day, as of that day (§2): day = scheduled days of day habits, period = weeks/months of frequency habits; each null when no habit of that kind counts.',
+      'The longest current streak among habits tracked on the period’s last counted day, counting the units attributed on or before that day as judged today (§2; a unit still open is transparent): day = scheduled days of day habits, period = weeks/months of frequency habits; each null when no habit of that kind counts.',
     compute: (ctx) => ({ ...ctx.streaks().current }),
   },
   {
@@ -382,7 +481,7 @@ const ENTRIES: readonly RegistryEntry[] = [
     unit: 'streak',
     granularities: WEEK_MONTH,
     definition:
-      'The longest streak ever reached by any habit (archived included) as of the period’s last counted day, within the five-year streak history (§2); split into day and period units like habits.current_streak.',
+      'The longest streak reached by any habit (archived included) among the units attributed on or before the period’s last counted day, within the five-year streak history (§2); split into day and period units like habits.current_streak.',
     compute: (ctx) => ({ ...ctx.streaks().longest }),
   },
   {
@@ -630,12 +729,13 @@ export function computeAnalytics(
   if (periods.length > ANALYTICS_ENGINE_LIMITS.maxPeriods) {
     throw new AnalyticsInputError('too many periods');
   }
+  const shared = new SharedFacts(input, periods);
   const contexts = periods.map((period) => {
     if (!isLocalDate(period.start) || !isLocalDate(period.end) || period.end < period.start) {
       throw new AnalyticsInputError('a period must be local dates with start ≤ end');
     }
     if (period.start > input.today) throw new AnalyticsInputError('a period starts after today');
-    return new PeriodContext(input, period);
+    return new PeriodContext(shared, period);
   });
   return ids.map((id) => {
     const entry = BY_ID.get(id);

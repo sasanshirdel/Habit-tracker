@@ -71,6 +71,7 @@ export {
   type SchedulePlan,
 } from './schedule-versioning.js';
 export { HabitMetricsService } from './habit-metrics.service.js';
+export { engineHabitOf, loadHabitFacts, type HabitFacts } from './habit-facts.js';
 export {
   HabitDetailService,
   HabitNoteError,

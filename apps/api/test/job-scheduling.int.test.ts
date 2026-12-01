@@ -100,12 +100,23 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
 
     const schedulers = await system().getJobSchedulers(0, -1);
     expect(schedulers.map((s) => s.key).sort()).toEqual([
+      'analytics.materialise-daily',
+      'analytics.recompute-stale-15m',
       'goals.deleted-purge-daily',
       'habits.deleted-purge-daily',
       'identity.account-purge-daily',
       'identity.retention-cleanup-daily',
       'tasks.deleted-purge-daily',
     ]);
+    // P6-01 (ADR-0055): nightly materialisation and the 15-minute stale sweep.
+    expect(await system().getJobScheduler('analytics.materialise-daily')).toMatchObject({
+      name: 'analytics.materialise',
+      pattern: '10 0 * * *',
+    });
+    expect(await system().getJobScheduler('analytics.recompute-stale-15m')).toMatchObject({
+      name: 'analytics.recompute-stale',
+      pattern: '*/15 * * * *',
+    });
     // P3-06 (ADR-0032): the daily purge of habits deleted more than 30 days ago.
     const habitPurge = await system().getJobScheduler('habits.deleted-purge-daily');
     expect(habitPurge).toMatchObject({ name: 'habits.deleted-purge', pattern: '55 23 * * *' });

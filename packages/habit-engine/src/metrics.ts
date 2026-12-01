@@ -482,3 +482,69 @@ export function computeMetrics(input: MetricsInput): MetricsResult {
     monthly: series('month', window.from, window.to, windowUnits, options),
   };
 }
+
+// ── Series for the metric registry (P6-01, ADR-0055) ────────────────────────────────────────────
+// Not part of the package's public surface: `analytics.ts` composes these so a year of periods
+// costs one pass over each habit instead of one `computeMetrics` call per period.
+
+/**
+ * Completion per day, week or month of `input.range` up to today: the same units and attribution
+ * as {@link computeMetrics}' `completion` (a period's unit counts on its last covered day, or
+ * today while running), bucketed by day or by the user's weeks/months. Buckets are whole periods.
+ */
+export function completionSeries(
+  input: MetricsInput,
+  granularity: 'day' | 'week' | 'month',
+): ConsistencyBucket[] {
+  assertWeekStart(input.weekStart);
+  assertCalendar(input.calendar);
+  const today = parseLocalDate(input.today, 'today');
+  const window = parseWindow(input.range);
+  const windowTo = Math.min(window.to, today);
+  if (window.from > windowTo) return [];
+  const units = unitsOf(input, window.from, windowTo, today).filter(
+    (u) => u.attribution >= window.from && u.attribution <= windowTo,
+  );
+  const options = { weekStart: input.weekStart, calendar: input.calendar };
+  if (granularity !== 'day') return series(granularity, window.from, windowTo, units, options);
+  const tallies = new Map<number, Tally>();
+  for (let day = window.from; day <= windowTo; day += 1) tallies.set(day, emptyTally());
+  for (const u of units) add(tallies.get(u.attribution)!, u);
+  return [...tallies].map(([day, tally]) => ({
+    start: formatLocalDate(day),
+    end: formatLocalDate(day),
+    partial: false,
+    ...finish(tally),
+  }));
+}
+
+/**
+ * Current and longest streak lengths after the units attributed on or before each of `dates`
+ * (judged as of the real today, like the completion counts; open units are transparent), over
+ * the streak history of {@link computeMetrics}. `dates` must be ascending.
+ */
+export function streaksAsOf(
+  input: MetricsInput,
+  dates: readonly string[],
+): { current: number; longest: number }[] {
+  const today = parseLocalDate(input.today, 'today');
+  const history = historyWindow(input);
+  const units = history ? unitsOf(input, history.from, history.to, today) : [];
+  units.sort((a, b) => a.attribution - b.attribution || a.from - b.from);
+  const out: { current: number; longest: number }[] = [];
+  let i = 0;
+  let current = 0;
+  let longest = 0;
+  for (const date of dates) {
+    const until = parseLocalDate(date, 'date');
+    for (; i < units.length && units[i]!.attribution <= until; i += 1) {
+      const u = units[i]!;
+      if (u.outcome === 'completed') {
+        current += 1;
+        longest = Math.max(longest, current);
+      } else if (u.outcome === 'missed') current = 0;
+    }
+    out.push({ current, longest });
+  }
+  return out;
+}

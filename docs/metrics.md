@@ -1,4 +1,4 @@
-# Habit metrics: streaks and consistency
+# Metrics: habit streaks and consistency, and the dashboard metric registry
 
 Precise definitions of the streak and consistency numbers the product shows for a habit (backlog
 P3-05, issue #35, [ADR-0034](decisions/0034-streaks-and-consistency-metrics.md)). They are computed
@@ -160,3 +160,103 @@ GET), rate-limit class `default`, owner-scoped (another user's habit, a deleted 
 neither (the last 365 days up to today); anything else → 400 `VALIDATION_FAILED`. Response
 `HabitMetrics` (OpenAPI): `{ habitId, today, unit, from, to, history, currentStreak,
 longestStreak, streaks, completion, weekly, monthly }`.
+
+## 7. Metric registry (dashboard metrics)
+
+Every number the analytics dashboard (P6-02) shows is one metric of the registry (backlog P6-01,
+issue #57, [ADR-0055](decisions/0055-metrics-engine-and-analytics-snapshots.md)):
+`METRIC_REGISTRY` and `computeAnalytics` in `@habit/habit-engine`
+(`packages/habit-engine/src/analytics.ts`), with the ids in `@habit/shared-types`
+(`ANALYTICS_METRIC_IDS`). A metric has an id (`<family>.<name>`), a family, a **version** (bumped
+when its formula changes), a unit, the granularities it has values for, a label key
+(`analytics.metrics.<family>.<camelName>` in the web messages, en + fa) and the definition below.
+The list here is checked against the registry by a test (`analytics.test.ts`): every id must appear
+with exactly this text.
+
+Common rules:
+
+- **Periods** are local dates of the profile time zone: a **day**, a **week** from the user's week
+  start (Saturday, Sunday or Monday), or a **month** of the user's calendar (Gregorian, or Solar
+  Hijri months of 29–31 days). Periods are whole: the first may start before `from` and the last
+  end after `to`. Only periods that start on or before today exist, and nothing after **today**
+  counts ("up to today"); a period that ends before today is **closed**.
+- **Completion and streaks** are judged as of the real **today** (so grace days that are over
+  resolve to Missed) over the units attributed to the period (§3 attribution). Streak metrics take
+  the units attributed on or before the period's **last counted day** — its end, or today while it
+  runs; a unit still open is transparent.
+- **Goal metrics** (open goals, progress, on/off track) are "as of" the last counted day: only
+  entries dated by then (corrections and voids among them applied) and milestones done by then.
+- **Units:** `count` (whole ≥ 0), `ratio` (0..1, not a percent; `null` when nothing was judged —
+  never 0 for "no data"), `seconds`, `streak` (`{ day, period }`: scheduled days of day habits and
+  weeks/months of frequency habits, each `null` when no such habit counts), `by_weekday`
+  (`{ "1".."7": { completed, missed, rate } }`, ISO weekdays, 1 = Monday), `by_date`
+  (`{ "YYYY-MM-DD": count }` for every date of the period up to today).
+- Deleted habits, goals and tasks never count; archived ones count up to their archive date.
+  Wellbeing (mood, energy, stress) is **not** aggregated: ADR-0053 keeps those values out of
+  analytics; journal text is never read.
+- Streaks look back at most five years (§2, history bound).
+
+### Habits
+
+- **`habits.active`** (count; day, week, month; v1) — Habits tracked on at least one day of the period up to today: started on or before the last counted day, not ended before the period, and not archived on or before its first day. A paused habit still counts (it is not archived); deleted habits never count.
+- **`habits.completed`** (count; day, week, month; v1) — Completed occurrences in the period up to today, summed over habits: scheduled days completed (day habits) and completions counted up to each target (frequency habits, attributed to the period’s last covered day), as in computeMetrics (§2–§3).
+- **`habits.missed`** (count; day, week, month; v1) — Missed occurrences in the period up to today, summed over habits: required occurrences not completed once their grace days are over (frequency habits: the shortfall of a missed period). Days still open are not counted.
+- **`habits.skipped`** (count; day, week, month; v1) — Skipped (excused) scheduled days in the period up to today, summed over habits. Paused and unscheduled days are not skips.
+- **`habits.completion_rate`** (ratio; day, week, month; v1) — Overall habit completion: completed ÷ (completed + missed) occurrences of all habits in the period up to today (pooled, so a habit with more occurrences weighs more); null when nothing was judged. Open, skipped, paused and unscheduled days are left out.
+- **`habits.consistency`** (ratio; week, month; v1) — Weekly or monthly consistency: the mean of the per-habit completion rates of the week or month (each habit with at least one judged occurrence weighs the same); null when no habit was judged.
+- **`habits.current_streak`** (streak; week, month; v1) — The longest current streak among habits tracked on the period’s last counted day, counting the units attributed on or before that day as judged today (§2; a unit still open is transparent): day = scheduled days of day habits, period = weeks/months of frequency habits; each null when no habit of that kind counts.
+- **`habits.longest_streak`** (streak; week, month; v1) — The longest streak reached by any habit (archived included) among the units attributed on or before the period’s last counted day, within the five-year streak history (§2); split into day and period units like habits.current_streak.
+- **`habits.weekday_completion`** (by_weekday; week, month; v1) — Weekday comparison: for each ISO weekday (1 = Monday … 7 = Sunday), the Completed and Missed days of day habits in the period up to today and rate = completed ÷ (completed + missed), null without judged days. Frequency habits are left out (their unit is a period, not a day).
+- **`habits.heatmap`** (by_date; week, month; v1) — Heatmap counts: for every date of the period up to today, how many habits have the status Completed on that date (any habit type; a frequency habit counts on the days it was done).
+
+### Goals
+
+- **`goals.active`** (count; day, week, month; v1) — Goals open on the period’s last counted day: started by then, not completed or archived by then, and not abandoned (an abandoned goal never counts, since the day it was abandoned is not stored). Deleted goals never count.
+- **`goals.completed`** (count; day, week, month; v1) — Goal completion: goals whose status is completed and whose completion date (local date of completedAt) falls in the period.
+- **`goals.progress_average`** (ratio; day, week, month; v1) — Mean progress (0..1, as summarizeProgress, ADR-0041) of the open goals that are measured (a target amount, or milestones), as of the period’s last counted day: entries dated on or before it (corrections and voids applied among them) and milestones done by then; null without measured open goals.
+- **`goals.on_track`** (count; day, week, month; v1) — Open measured goals with a target date that are on track as of the period’s last counted day: reached, or progress ≥ elapsed share of their planned span (days from the start date to that day ÷ days from the start date to the target date, both inclusive). A goal past its target date and not reached is off track.
+- **`goals.off_track`** (count; day, week, month; v1) — Open measured goals with a target date that are not on track (see goals.on_track). Goals without a target date or without a measure are neither on nor off track.
+
+### Tasks
+
+- **`tasks.completed`** (count; day, week, month; v1) — Task completion: tasks and subtasks (archived included, deleted not) whose status is completed and whose completion date (local date of completedAt) falls in the period.
+- **`tasks.overdue`** (count; day, week, month; v1) — Tasks overdue at the period’s reference date R (the day after the period, or today when that is earlier): due before R, created before R, not completed before R, not cancelled and not archived before R.
+- **`tasks.on_time_rate`** (ratio; day, week, month; v1) — Of the tasks completed in the period that have a due date, the share completed on or before it (0..1); null when none.
+
+### Focus
+
+- **`focus.time`** (seconds; day, week, month; v1) — Focus time: counted seconds of completed focus blocks that fall in the period up to today, spread over local hours as in focusAnalytics (ADR-0050: a block crossing midnight is split between the days). Breaks and abandoned blocks add nothing.
+- **`focus.sessions`** (count; day, week, month; v1) — Completed focus blocks that started on a date of the period up to today (ADR-0050 attribution to the start day).
+
+### Golden datasets
+
+`packages/habit-engine/src/test-support/fixtures/analytics/golden.json` holds three users with the
+expected value of every metric worked out by hand from the definitions above: Gregorian with
+Monday weeks in UTC (a skip, a pause, an archived habit, a "3 times a week" habit, goal corrections
+and milestones, late, cancelled and archived tasks, a focus block across midnight); Asia/Tehran
+with Solar Hijri months (Dey and Bahman 1404) and Saturday weeks (a focus block across local
+midnight split between the two days); and an account with no data (zeros and `null`s only).
+Every metric id has at least one expectation, and shuffled inputs give identical values.
+
+## 8. Snapshots and the analytics API
+
+- **Snapshots** (`analytics_snapshots`) store the value of one metric for one closed period of one
+  user (unique per user, metric, granularity and period start) with the definition version and the
+  time it was computed. They are derived data: left out of the data export (the `analytics`
+  section is empty) and erased with the account (cascade).
+- **Nightly** (`analytics.materialise-daily`, 00:10 UTC): for every user, the closed days, weeks
+  and months that ended within the last **8** local days are (re)computed — longer than the
+  longest grace period (7 days), so a value settles before it stops being refreshed.
+- **Corrections**: database triggers on check-ins, schedule versions, pauses, habits, tasks,
+  goals, goal progress entries, milestones and focus sessions mark every snapshot of that user
+  whose period ends on or after the earliest affected local date as stale; the sweep
+  (`analytics.recompute-stale-15m`, every 15 minutes) recomputes them. A changed time zone, week
+  start or calendar deletes the user's snapshots (the periods are cut differently).
+- **Reads** never serve a stale snapshot, one of an older definition version, or a missing one:
+  those periods, and the running period, are computed live for the read.
+- `GET /api/v1/analytics/definitions` — the registry. `GET /api/v1/analytics/metrics?ids=&period=&from=&to=`
+  — `ids` comma-separated (default: every metric of the granularity), `period` `day` / `week`
+  (default) / `month`, `from` and `to` together (≤ 366 days; default the last 30 days / 12 weeks
+  / 12 months to today); a metric without values at that granularity → 400 `VALIDATION_FAILED`.
+  Signed in, own data only, rate-limit class `default`. Each period carries `start`, `end`,
+  `closed`, `source` (`snapshot` / `live`), `value` and `computedAt`.
