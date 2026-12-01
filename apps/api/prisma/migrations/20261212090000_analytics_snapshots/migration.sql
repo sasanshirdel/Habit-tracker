@@ -28,7 +28,7 @@ CREATE TABLE "analytics_snapshots" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "analytics_snapshots_user_id_metric_id_granularity_period_start_key" ON "analytics_snapshots"("user_id", "metric_id", "granularity", "period_start");
+CREATE UNIQUE INDEX "analytics_snapshots_user_id_metric_id_granularity_period_st_key" ON "analytics_snapshots"("user_id", "metric_id", "granularity", "period_start");
 
 -- CreateIndex
 CREATE INDEX "analytics_snapshots_user_id_period_end_idx" ON "analytics_snapshots"("user_id", "period_end");
