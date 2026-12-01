@@ -191,6 +191,9 @@ model User {
   reviews              Review[]
   focusSettings        FocusSettings?
   focusSessions        FocusSession[]
+  journalEntries       JournalEntry[]
+  journalTags          JournalTag[]
+  journalEntryTags     JournalEntryTag[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1215,4 +1218,69 @@ model FocusSession {
   @@index([taskId, userId])
   @@index([goalId, userId])
   @@map("focus_sessions")
+}
+
+/// One journal entry (P5-03, ADR-0051): private to its owner — never logged, never in analytics,
+/// insights or admin views. Several entries may share a local `entry_date`. `search_text` is the
+/// app-maintained, normalised token list of title + body (`@habit/habit-engine` journal search);
+/// the GIN index `journal_entries_search_idx` on `array_to_tsvector(string_to_array(search_text,
+/// ' '))` is SQL only (Prisma cannot declare an expression index). Hard delete.
+model JournalEntry {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  entryDate  DateTime @map("entry_date") @db.Date
+  /// 1..200 characters when set.
+  title      String?
+  /// 0..20,000 characters.
+  body       String   @default("")
+  /// 1..5 when set.
+  mood       Int?     @db.SmallInt
+  /// Derived from title + body on every write; not exported.
+  searchText String   @default("") @map("search_text")
+  version    Int      @default(1)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tags JournalEntryTag[]
+
+  @@unique([id, userId])
+  @@index([userId, entryDate(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@map("journal_entries")
+}
+
+/// A user's journal tag; names unique per user case-insensitively (`name_key` = lower-cased name).
+/// Separate from task tags (ADR-0040): journal content stays apart from everything else.
+model JournalTag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// 1..40 characters, the spelling first used (or the last rename).
+  name      String
+  nameKey   String   @map("name_key")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries JournalEntryTag[]
+
+  @@unique([id, userId])
+  @@unique([userId, nameKey])
+  @@map("journal_tags")
+}
+
+/// A tag on a journal entry (both the owner's: composite keys).
+model JournalEntryTag {
+  entryId   String   @map("entry_id") @db.Uuid
+  tagId     String   @map("tag_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entry JournalEntry @relation(fields: [entryId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
+  tag   JournalTag   @relation(fields: [tagId, userId], references: [id, userId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([entryId, tagId])
+  @@index([tagId, userId])
+  @@index([entryId, userId])
+  @@map("journal_entry_tags")
 }

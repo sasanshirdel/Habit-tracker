@@ -66,6 +66,14 @@ const SENSITIVE_KEYS = new Set([
   'mood',
   'energy',
   'stress',
+  // Journal (P5-03, ADR-0051): titles, tags, search queries, derived search text and snippets.
+  'title',
+  'tags',
+  'q',
+  'searchtext',
+  'snippet',
+  'snippets',
+  'highlight',
 ]);
 
 /**

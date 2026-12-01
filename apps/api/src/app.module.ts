@@ -5,6 +5,7 @@ import { DataExportModule } from './data-export/index.js';
 import { DatabaseModule } from './database/index.js';
 import { HealthModule } from './health/health.module.js';
 import { FocusModule } from './modules/focus/index.js';
+import { JournalModule } from './modules/journal/index.js';
 import { GoalsModule } from './modules/goals/index.js';
 import { HabitsModule } from './modules/habits/index.js';
 import { IdentityModule } from './modules/identity/index.js';
@@ -39,6 +40,7 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     PlannerModule,
     ReviewsModule,
     FocusModule,
+    JournalModule,
   ],
 })
 export class AppModule {}

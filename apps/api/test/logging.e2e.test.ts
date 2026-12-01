@@ -239,4 +239,40 @@ describe('structured logging (P1-07)', () => {
     expect(own.some((r) => r.level === 'error')).toBe(false);
     expect(lines.join('')).not.toContain(SECRETS.password);
   });
+
+  it('never logs journal content: entry fields, search queries or snippets (P5-03, ADR-0051)', async () => {
+    const entry = {
+      title: 'journal-title-secret',
+      body: 'بدن خصوصی journal-body-secret',
+      tags: ['journal-tag-secret'],
+      mood: 2,
+      searchText: 'journal-search-text-secret',
+      snippet: { text: 'journal-snippet-secret' },
+      q: 'journal-query-secret',
+    };
+    // A careless log of a journal-shaped payload is masked field by field.
+    const careless = await http().post('/api/v1/logging-test/sensitive').send(entry).expect(201);
+    // The real routes: the access line has the route pattern only — never the query string or body.
+    const write = await http().post('/api/v1/journal/entries').send(entry);
+    const search = await http().get('/api/v1/journal/entries?q=journal-query-secret');
+    await settle();
+    expect(write.status).toBeGreaterThanOrEqual(400);
+    expect(search.status).toBe(401);
+    const output = lines.join('\n');
+    for (const leak of [
+      'journal-title-secret',
+      'journal-body-secret',
+      'بدن خصوصی',
+      'journal-tag-secret',
+      'journal-search-text-secret',
+      'journal-snippet-secret',
+      'journal-query-secret',
+    ]) {
+      expect(output).not.toContain(leak);
+    }
+    expect(forRequest(careless.headers['x-request-id'] as string).length).toBeGreaterThan(0);
+    expect(
+      forRequest(search.headers['x-request-id'] as string).find((r) => r.context === 'HttpAccess'),
+    ).toMatchObject({ http: { route: '/api/v1/journal/entries', status: 401 } });
+  });
 });

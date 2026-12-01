@@ -125,6 +125,15 @@ Next.js 16 App Router frontend, bilingual from the first page:
   table; mirrored in RTL, Persian digits and the profile calendar; empty state. Tests:
   `focus-analytics.test.tsx`, Playwright `e2e/browser/focus-analytics.spec.ts` (en, fa, 360 px,
   empty).
+- **Journal** (P5-03, ADR-0051): `/{locale}/journal` (the Journal section) renders
+  `components/journal/journal-view.tsx`: search box (debounced `?q=`; matches highlighted from the
+  API's ranges by `highlighted.tsx`), tag / mood / day filters in the URL, the month calendar
+  (`journal-calendar.tsx`: the user's calendar and week start, locale digits, counts in the
+  accessible names), the list with "Show more", empty states, and `journal-editor.tsx` on
+  `?entry=new|<id>` (title, `dir="auto"` body, date, `mood-picker.tsx`, tag chips; autosave 800 ms
+  after typing with `expectedVersion`, a load-newer / keep-mine choice on 409, delete with
+  confirmation). Data: `lib/journal/queries.ts`. Tests: `journal.test.tsx`, Playwright
+  `e2e/browser/journal.spec.ts` (en, fa with the Arabic ي query, calendar, two-tab conflict, 360 px).
 - **Reviews** (P4-09, ADR-0047): `/{locale}/reviews` renders `components/reviews/reviews-view.tsx`
   (`?kind=daily|weekly&date=`, prev / today / next) over `GET /reviews/preview`. `review-flow.tsx`
   is the four-step guided review (summary, reflect with a 1–5 rating, next focus, finish) keyed by

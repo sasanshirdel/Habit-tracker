@@ -55,5 +55,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0048](0048-schedule-suggestions.md)                          | Smart schedule suggestions: deterministic proposal, confirmed before it is applied     | Accepted          |
 | [0049](0049-focus-sessions.md)                                | Focus sessions and the Pomodoro timer: server timestamps, never a client counter       | Accepted          |
 | [0050](0050-focus-analytics.md)                               | Focus analytics: pure aggregation of settled blocks, split by local hour               | Accepted          |
+| [0051](0051-journal.md)                                       | Journal: private entries, tags, Persian-aware prefix search, calendar history          | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

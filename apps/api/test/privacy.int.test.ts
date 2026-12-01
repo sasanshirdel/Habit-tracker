@@ -184,10 +184,12 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'focus',
         'goals',
         'habits',
+        'journal',
         'planner',
         'reviews',
         'tasks',
       ]);
+      expect(doc.sections.journal).toEqual({ entries: [], tags: [] });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
       expect(doc.sections.reviews).toEqual({ reviews: [] });
       expect(doc.sections.focus).toMatchObject({ settings: { version: 0 }, sessions: [] });

@@ -2178,5 +2178,93 @@
         "action": "Go to the timer"
       }
     }
+  },
+  "journal": {
+    "description": "Write freely, tag your entries and find them again. Only you can read your journal.",
+    "privacy": "Your journal is private: it is never shared, used for analytics or shown to anyone else.",
+    "loading": "Loading your journal…",
+    "new": "New entry",
+    "search": {
+      "label": "Search your journal",
+      "placeholder": "Words from a title or entry"
+    },
+    "filters": {
+      "tag": "Tag",
+      "allTags": "All tags",
+      "mood": "Mood",
+      "anyMood": "Any mood",
+      "clearDay": "Show all days (now {day})",
+      "clear": "Clear filters"
+    },
+    "list": {
+      "label": "Entries",
+      "untitled": "Untitled",
+      "more": "Show more",
+      "noMatches": "No entries match",
+      "noMatchesHint": "Try other words, or clear the filters."
+    },
+    "empty": {
+      "title": "No journal entries yet",
+      "description": "Write about your day, an idea or how you feel. Your journal stays private.",
+      "action": "Write your first entry"
+    },
+    "mood": {
+      "label": "Mood (optional)",
+      "value": "Mood: {name}",
+      "levels": {
+        "1": "Very low",
+        "2": "Low",
+        "3": "Okay",
+        "4": "Good",
+        "5": "Very good"
+      }
+    },
+    "editor": {
+      "newTitle": "New entry",
+      "editTitle": "Edit entry",
+      "back": "Back to entries",
+      "date": "Date",
+      "titleLabel": "Title (optional)",
+      "titlePlaceholder": "Give it a title",
+      "bodyLabel": "Entry",
+      "bodyPlaceholder": "What is on your mind?",
+      "characters": "{count, number} / {max, number} characters",
+      "tags": "Tags",
+      "tagPlaceholder": "Add a tag",
+      "tagHint": "Press Enter or comma to add a tag.",
+      "addTag": "Add",
+      "removeTag": "Remove tag {name}",
+      "tooManyTags": "An entry can have at most {max, number} tags.",
+      "done": "Done",
+      "delete": "Delete entry",
+      "confirmDelete": "Delete this entry for good?",
+      "confirmDeleteYes": "Delete",
+      "cancel": "Cancel"
+    },
+    "save": {
+      "idle": "Changes save automatically.",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "error": "Not saved.",
+      "retry": "Try saving again"
+    },
+    "conflict": {
+      "title": "This entry changed somewhere else",
+      "description": "It was edited in another tab or on another device after you opened it. Load the newer version, or keep yours and replace it.",
+      "reload": "Load the newer version",
+      "keepMine": "Keep mine",
+      "gone": "This entry was deleted somewhere else."
+    },
+    "toast": {
+      "deleted": "Entry deleted",
+      "failed": "That did not work"
+    },
+    "calendar": {
+      "label": "Journal calendar",
+      "previous": "Previous month",
+      "next": "Next month",
+      "current": "This month",
+      "day": "{day}: {count, plural, =0 {no entries} one {# entry} other {# entries}}"
+    }
   }
 }
