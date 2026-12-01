@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { SIGNED_OUT, directionOf, viewports, type Locale } from './env';
-import { UNAUTHENTICATED_CONSOLE_ERROR, expect, messages, test } from './fixtures';
+import { expect, messages, test } from './fixtures';
 import { apiToday, signUpAndSignIn } from './habits-helpers';
 
 /**
@@ -12,10 +12,9 @@ import { apiToday, signUpAndSignIn } from './habits-helpers';
  */
 test.use({
   storageState: SIGNED_OUT,
-  expectedConsoleErrors: [
-    UNAUTHENTICATED_CONSOLE_ERROR,
-    /Failed to load resource: the server responded with a status of 409/,
-  ],
+  // One pattern: an array option of two would be read as [value, fixture options]. 401 = the
+  // signed-out session check; 409 = the stale tab's refused save (the conflict test).
+  expectedConsoleErrors: [/Failed to load resource: the server responded with a status of 40[19]/],
 });
 
 type JournalMessages = {
@@ -39,7 +38,9 @@ async function shot(page: Page, name: string, fullPage = true): Promise<void> {
   const bar = page.locator('[data-nav="bottom"]');
   const hasBar = (await bar.count()) > 0;
   if (hasBar) await bar.evaluate((el: HTMLElement) => (el.style.visibility = 'hidden'));
-  if (!fullPage) await page.evaluate(() => window.scrollTo(0, 0));
+  // From the top, so the sticky header is not drawn over the middle of a full-page capture.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => window.scrollY === 0);
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
   if (hasBar) await bar.evaluate((el: HTMLElement) => (el.style.visibility = ''));
 }
@@ -88,7 +89,7 @@ async function writeEntry(
   await expect(page.getByRole('heading', { name: t.editor.newTitle })).toBeVisible();
   await page.getByLabel(t.editor.titleLabel!).fill(entry.title);
   await page.getByLabel(t.editor.bodyLabel!, { exact: true }).fill(entry.body);
-  const tagInput = page.getByRole('textbox', { name: t.editor.tags });
+  const tagInput = page.getByRole('combobox', { name: t.editor.tags, exact: true });
   for (const tag of entry.tags) {
     await tagInput.fill(tag);
     await tagInput.press('Enter');
@@ -129,7 +130,7 @@ test('/en: write an entry with tags, find it by search, tag and the calendar', a
   await writeEntry(page, 'en', { title: 'Reading', body: 'Finished a novel.', tags: [], mood: 3 });
   const cards = page.locator('[data-journal-list] [data-entry]');
   await expect(cards).toHaveCount(2);
-  await expect(cards.first()).toContainText('#Health');
+  await expect(cards.filter({ hasText: 'Morning run' })).toContainText('#Health');
 
   // Stemming-free prefix search, highlighted.
   await page.getByLabel(t.search.label!).fill('runn calm');
@@ -140,7 +141,7 @@ test('/en: write an entry with tags, find it by search, tag and the calendar', a
   // Tag filter.
   await page.getByLabel(t.search.label!).fill('');
   await expect(cards).toHaveCount(2);
-  await page.getByRole('combobox', { name: 'Tag' }).selectOption({ label: 'Health' });
+  await page.getByRole('combobox', { name: 'Tag', exact: true }).selectOption({ label: 'Health' });
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('Morning run');
   await page.getByRole('button', { name: 'Clear filters' }).click();

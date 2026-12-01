@@ -106,8 +106,9 @@ export function JournalCalendar({
           <tr>
             {headers.map((h, i) => (
               <th key={i} scope="col" className="text-xs font-medium text-text-secondary">
-                <span className="max-md:hidden">{h.short}</span>
-                <span className="md:hidden">{h.narrow}</span>
+                {/* The calendar is a narrow column on every screen: one-letter weekdays. */}
+                <span aria-hidden="true">{h.narrow}</span>
+                <span className="sr-only">{h.short}</span>
               </th>
             ))}
           </tr>

@@ -155,6 +155,7 @@ function JournalBrowser({
   useEffect(() => {
     navigateRef.current = navigate;
   });
+  const pendingSearch = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Debounced search: the URL (and the query) follows the box.
   useEffect(() => {
     if (text.trim() === q.trim()) return;
@@ -162,8 +163,17 @@ function JournalBrowser({
       () => navigateRef.current({ q: text.trim() || null }),
       JOURNAL_SEARCH_DELAY_MS,
     );
+    pendingSearch.current = handle;
     return () => clearTimeout(handle);
   }, [text, q]);
+  /**
+   * Opens the editor. The search box's pending text goes along, and the pending debounced write
+   * is cancelled: it was built from the URL before `?entry=` and would replace the editor's URL.
+   */
+  const openEntry = (entry: string) => {
+    clearTimeout(pendingSearch.current);
+    navigate({ entry, q: text.trim() || null }, true);
+  };
 
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start" data-journal="">
@@ -179,11 +189,12 @@ function JournalBrowser({
               <Input
                 id={`${ids}-q`}
                 type="search"
-                dir="auto"
                 value={text}
                 maxLength={JOURNAL_LIMITS.searchMaxLength}
                 placeholder={t('search.placeholder')}
-                className="min-h-11 ps-9"
+                // The box keeps the page's direction (the icon's padding stays on its side, even
+                // while empty); each query still reads in its own direction.
+                className="min-h-11 ps-9 [unicode-bidi:plaintext]"
                 onChange={(e) => setText(e.target.value)}
               />
             </div>
@@ -191,7 +202,7 @@ function JournalBrowser({
           <Button
             type="button"
             className="min-h-11 gap-2"
-            onClick={() => navigate({ entry: 'new' }, true)}
+            onClick={() => openEntry('new')}
             data-journal-new=""
           >
             <PlusIcon aria-hidden="true" className="size-4" />
@@ -291,11 +302,7 @@ function JournalBrowser({
               title={t('empty.title')}
               description={t('empty.description')}
               action={
-                <Button
-                  type="button"
-                  className="min-h-11"
-                  onClick={() => navigate({ entry: 'new' }, true)}
-                >
+                <Button type="button" className="min-h-11" onClick={() => openEntry('new')}>
                   {t('empty.action')}
                 </Button>
               }
@@ -310,7 +317,7 @@ function JournalBrowser({
                   <EntryCard
                     item={item}
                     calendar={options.calendar}
-                    onOpen={() => navigate({ entry: item.id }, true)}
+                    onOpen={() => openEntry(item.id)}
                   />
                 </li>
               ))}
