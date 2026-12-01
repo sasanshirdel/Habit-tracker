@@ -18,6 +18,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { useSession } from '@/lib/auth/session';
 import { useCreateCapture, useInboxCount } from '@/lib/captures/queries';
 import { Link } from '@/lib/i18n/navigation';
+import { DictationButton } from '@/components/voice/dictation-button';
 
 /**
  * Global quick capture (backlog P5-04, ADR-0052): one dialog for the whole signed-in app, opened
@@ -270,6 +271,14 @@ function CaptureForm() {
           if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
           event.preventDefault();
           void save();
+        }}
+      />
+      <DictationButton
+        target={() => document.getElementById(CAPTURE_TEXT_ID) as HTMLTextAreaElement | null}
+        maxLength={CAPTURE_LIMITS.textMaxLength}
+        onInsert={(value) => {
+          setText(value);
+          writeDraft(value);
         }}
       />
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-secondary">

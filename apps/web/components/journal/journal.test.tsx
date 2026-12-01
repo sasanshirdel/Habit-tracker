@@ -7,7 +7,7 @@ import type {
 } from '@habit/shared-types';
 import { Toaster, UiProvider } from '@habit/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,6 +15,8 @@ import { ApiError } from '@/lib/api/errors';
 import type { Locale } from '@/lib/i18n/config';
 import { formats } from '@/lib/i18n/formats';
 import { messages } from '@/lib/i18n/messages';
+import { VOICE_CONSENT_KEY } from '@/lib/voice/consent';
+import { resetDictationDetection } from '@/components/voice/dictation-button';
 import { Highlighted } from './highlighted';
 import { JournalView } from './journal-view';
 
@@ -42,6 +44,50 @@ vi.mock('@/lib/api/api', () => ({
   publicApi: { post: vi.fn() },
   csrfTokens: { remember: vi.fn(), get: vi.fn(), forget: vi.fn() },
 }));
+
+// Dictation (P5-06, ADR-0054): a fake Web Speech recogniser the tests drive.
+class FakeSpeech {
+  static last: FakeSpeech | null = null;
+  lang = '';
+  continuous = true;
+  interimResults = false;
+  maxAlternatives = 0;
+  onstart: (() => void) | null = null;
+  onresult: ((event: unknown) => void) | null = null;
+  onerror: ((event: { error: string }) => void) | null = null;
+  onend: (() => void) | null = null;
+  constructor() {
+    FakeSpeech.last = this;
+  }
+  start() {
+    this.onstart?.();
+  }
+  stop() {
+    this.onend?.();
+  }
+  abort() {
+    this.onend?.();
+  }
+  say(text: string) {
+    act(() => {
+      this.onresult?.({
+        resultIndex: 0,
+        results: [Object.assign([{ transcript: text }], { isFinal: true })],
+      });
+    });
+  }
+}
+function installFakeSpeech() {
+  (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition = FakeSpeech;
+  Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
+  window.localStorage.setItem(VOICE_CONSENT_KEY, 'v1');
+  resetDictationDetection();
+}
+function removeFakeSpeech() {
+  delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+  window.localStorage.clear();
+  resetDictationDetection();
+}
 
 const E1 = '00000000-0000-4000-8000-0000000000e1';
 const T1 = '00000000-0000-4000-8000-0000000000a1';
@@ -236,6 +282,29 @@ describe('journal screen (P5-03)', () => {
       mood: 5,
       tags: [],
     });
+  });
+
+  it('dictates into the entry body and autosaves the text (P5-06)', async () => {
+    installFakeSpeech();
+    try {
+      const user = userEvent.setup();
+      nav.query = 'entry=new';
+      http.post.mockResolvedValue(entry({ title: null, body: 'Ran far', tags: [], mood: null }));
+      renderView();
+      expect(await screen.findByRole('heading', { name: 'New entry' })).toBeTruthy();
+      const body = screen.getByLabelText<HTMLTextAreaElement>('Entry');
+      await user.type(body, 'Ran');
+      await user.click(screen.getByRole('button', { name: messages.en.voice.start }));
+      FakeSpeech.last!.say('far');
+      expect(body.value).toBe('Ran far');
+      await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1), { timeout: 3000 });
+      expect(http.post).toHaveBeenCalledWith(
+        '/journal/entries',
+        expect.objectContaining({ body: 'Ran far' }),
+      );
+    } finally {
+      removeFakeSpeech();
+    }
   });
 
   it('adds and removes tags with the keyboard', async () => {
