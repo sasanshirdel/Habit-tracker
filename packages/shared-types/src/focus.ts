@@ -117,3 +117,74 @@ export interface FocusSessionList {
   from: string;
   to: string;
 }
+
+/** Ranges of the focus analytics (backlog P5-02, ADR-0050). */
+export const FOCUS_ANALYTICS_RANGES = ['7d', '30d', '90d', 'custom'] as const;
+export type FocusAnalyticsRange = (typeof FOCUS_ANALYTICS_RANGES)[number];
+
+/** A linked task or goal with its focus time in the range (`title` is `null` once purged). */
+export interface FocusAnalyticsLinkTotals {
+  id: string;
+  title: string | null;
+  focusSeconds: number;
+  completedBlocks: number;
+}
+
+/** One local day of the analytics range. */
+export interface FocusAnalyticsDayTotals {
+  date: string;
+  focusSeconds: number;
+  completedBlocks: number;
+  abandonedBlocks: number;
+  metTarget: boolean;
+}
+
+/**
+ * `GET /focus/analytics` (ADR-0050): computed by `focusAnalytics` in `@habit/habit-engine`.
+ * Focus time counts completed focus blocks only (breaks never), spread over local days and hours;
+ * block counts go to the day a block started.
+ */
+export interface FocusAnalyticsReport {
+  range: FocusAnalyticsRange;
+  from: string;
+  to: string;
+  /** Today in the profile time zone. */
+  today: string;
+  timeZone: string;
+  dayCount: number;
+  focusSeconds: number;
+  completedBlocks: number;
+  abandonedBlocks: number;
+  startedBlocks: number;
+  /** completed ÷ started × 100, rounded; `null` when nothing started. */
+  completionPercent: number | null;
+  /** Planned length of the blocks started in the range (completed and abandoned). */
+  plannedSeconds: number;
+  /** Counted seconds of the completed blocks started in the range. */
+  completedSeconds: number;
+  averageBlockSeconds: number | null;
+  dailyAverageSeconds: number;
+  activeDays: number;
+  target: {
+    dailyTargetMinutes: number;
+    daysMet: number;
+    currentStreak: number;
+    longestStreak: number;
+  };
+  bestDay: { date: string; focusSeconds: number } | null;
+  days: FocusAnalyticsDayTotals[];
+  weeks: { start: string; end: string; focusSeconds: number; completedBlocks: number }[];
+  /** Focus seconds by local hour, 0–23. */
+  hours: number[];
+  topTasks: FocusAnalyticsLinkTotals[];
+  topGoals: FocusAnalyticsLinkTotals[];
+  previous: {
+    from: string;
+    to: string;
+    focusSeconds: number;
+    completedBlocks: number;
+    abandonedBlocks: number;
+  };
+  /** Change of focus time against the previous period, rounded %; `null` when it had none. */
+  trendPercent: number | null;
+}

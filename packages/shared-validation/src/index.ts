@@ -344,6 +344,10 @@ export {
   type ReviewSaveRequest,
 } from './reviews.js';
 export {
+  FOCUS_ANALYTICS_MAX_DAYS,
+  FOCUS_ANALYTICS_RANGE_VALUES,
+  focusAnalyticsQuerySchema,
+  type FocusAnalyticsQuery,
   FOCUS_KIND_VALUES,
   FOCUS_VALIDATION_LIMITS,
   focusActionSchema,

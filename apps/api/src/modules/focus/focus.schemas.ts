@@ -1,7 +1,13 @@
 import { z } from 'zod';
-import { FOCUS_KINDS, FOCUS_LIMITS, FOCUS_STATUSES } from '@habit/shared-types';
+import {
+  FOCUS_ANALYTICS_RANGES,
+  FOCUS_KINDS,
+  FOCUS_LIMITS,
+  FOCUS_STATUSES,
+} from '@habit/shared-types';
 import {
   focusActionSchema,
+  focusAnalyticsQuerySchema,
   focusCompleteSchema,
   focusExtendSchema,
   focusHistoryQuerySchema,
@@ -28,6 +34,7 @@ export const focusSessionIdParamSchema = z
   .uuid()
   .meta({ description: 'Id of one of your focus sessions.' });
 export const focusHistoryParamsSchema = focusHistoryQuerySchema;
+export const focusAnalyticsParamsSchema = focusAnalyticsQuerySchema;
 
 export const focusSettingsBodySchema = focusSettingsSaveSchema.meta({
   description:
@@ -178,5 +185,74 @@ export const focusConflictErrorSchema = component(
     id: 'FocusConflictError',
     description:
       '409: `VERSION_CONFLICT` (`details.currentVersion`), `TASK_ARCHIVED` / `GOAL_ARCHIVED`, or `CONFLICT` with `details.reason`: `session_active` (another segment is running, `details.activeId`), `session_ended`, `already_paused`, `not_paused`, `phase_over` (it already ran out — only finishing is allowed), `extend_limit`.',
+  },
+);
+
+const seconds = (description: string) => count.meta({ description });
+const analyticsLink = z.strictObject({
+  id: z.uuid(),
+  title: z.string().nullable().meta({ description: '`null` once the task or goal is purged.' }),
+  focusSeconds: count,
+  completedBlocks: count,
+});
+
+export const focusAnalyticsSchema = component(
+  z.strictObject({
+    range: z.enum(FOCUS_ANALYTICS_RANGES),
+    from: localDate('First date of the range.'),
+    to: localDate('Last date of the range.'),
+    today: localDate('Today in your profile time zone.'),
+    timeZone: z.string(),
+    dayCount: z.int().min(1),
+    focusSeconds: seconds('Counted seconds of completed focus blocks, spread over local days.'),
+    completedBlocks: count,
+    abandonedBlocks: count,
+    startedBlocks: count,
+    completionPercent: z.int().min(0).max(100).nullable(),
+    plannedSeconds: seconds('Planned length of the blocks started in the range.'),
+    completedSeconds: seconds('Counted seconds of the completed blocks started in the range.'),
+    averageBlockSeconds: count.nullable(),
+    dailyAverageSeconds: count,
+    activeDays: count,
+    target: z.strictObject({
+      dailyTargetMinutes: count,
+      daysMet: count,
+      currentStreak: count,
+      longestStreak: count,
+    }),
+    bestDay: z.strictObject({ date: z.iso.date(), focusSeconds: count }).nullable(),
+    days: z.array(
+      z.strictObject({
+        date: z.iso.date(),
+        focusSeconds: count,
+        completedBlocks: count,
+        abandonedBlocks: count,
+        metTarget: z.boolean(),
+      }),
+    ),
+    weeks: z.array(
+      z.strictObject({
+        start: z.iso.date(),
+        end: z.iso.date(),
+        focusSeconds: count,
+        completedBlocks: count,
+      }),
+    ),
+    hours: z.array(count).length(24).meta({ description: 'Focus seconds by local hour 0–23.' }),
+    topTasks: z.array(analyticsLink),
+    topGoals: z.array(analyticsLink),
+    previous: z.strictObject({
+      from: z.iso.date(),
+      to: z.iso.date(),
+      focusSeconds: count,
+      completedBlocks: count,
+      abandonedBlocks: count,
+    }),
+    trendPercent: z.int().nullable(),
+  }),
+  {
+    id: 'FocusAnalytics',
+    description:
+      'Focus analytics of a range of local dates (ADR-0050). Breaks never count; abandoned blocks count as blocks but add no time; a block that ran out is credited its plan; a block crossing midnight is split between the days; block counts go to the day a block started.',
   },
 );
