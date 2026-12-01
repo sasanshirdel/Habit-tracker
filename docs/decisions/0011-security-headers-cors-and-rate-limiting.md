@@ -89,7 +89,7 @@ details: { retryAfterSeconds, policy }, requestId } }` (`RateLimitErrorDetails` 
   `Origin-Agent-Cluster`, `X-DNS-Prefetch-Control: off`, `X-Permitted-Cross-Domain-Policies: none`
   and a `Permissions-Policy` that turns off camera, microphone, geolocation, payment, USB, serial,
   Bluetooth and topics until a feature needs one (voice journal, P5, will re-enable microphone for
-  self).
+  self — done in P5-06: `microphone=(self)`, ADR-0054).
 
 ## Alternatives considered
 

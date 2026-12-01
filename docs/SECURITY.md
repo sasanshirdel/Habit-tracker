@@ -94,7 +94,7 @@ no admin UI can edit or delete entries. Retention defined before launch.
   `Referrer-Policy: no-referrer`, COOP/CORP and `Cache-Control: no-store`. Web documents get a
   per-request **nonce CSP** from `apps/web/proxy.ts` (no inline or injected scripts, no `eval` in
   production, no framing, `connect-src` limited to self + the API origin) and static headers (HSTS,
-  `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` with sensors/payment off) from
+  `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` with camera/sensors/payment off and the microphone allowed for this origin only — `microphone=(self)` for dictation, P5-06, ADR-0054) from
   `next.config.ts`. CORS: only exact `CORS_ORIGINS` get CORS headers (credentials, explicit methods
   and request headers, nothing reflected); other origins get none. Rate limiting: a global guard with
   Redis counters — `default` 300/min per user-or-address on every route, `auth` 10/5 min per address
@@ -146,6 +146,7 @@ no admin UI can edit or delete entries. Retention defined before launch.
 ## 9. AI and privacy
 
 - AI provider keys are server-side only. AI reads journal/private data only with explicit user opt-in.
+- **Voice dictation (P5-06, ADR-0054):** speech recognition is done by the user's browser (Web Speech API). Our app never receives, uploads, stores or logs audio; only the recognised text enters the field, and it is saved like typed text (journal and capture rules apply). The browser vendor may process the audio on its own servers (e.g. Google for Chrome) under its own terms; a one-time notice says so before the first use and recognition starts only after the user agrees (remembered per browser in `localStorage`). No speech provider, key or external service is configured; the server `TranscriptionProvider` seam is disabled. A future provider requires an owner decision and an ADR reviewing its data processing, with no audio retention by default.
 - AI tools enforce the same authz as the API; any data-changing action requires user confirmation (or an explicit, limited automation permission).
 - Data minimisation, export and account deletion are product requirements. Export, deletion with a 30-day restore window and the purge exist since P2-10 (ADR-0025, see §5); every new module with user rows must register its export section and cascade from `users`. A jurisdictional privacy/tax/payment review is required before commercial launch.
 
