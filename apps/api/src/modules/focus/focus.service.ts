@@ -3,12 +3,15 @@ import {
   addDays,
   applyFocusEvent,
   daysBetween,
+  focusAnalytics,
+  FocusAnalyticsInputError,
   FOCUS_DEFAULT_SETTINGS,
   focusTargetPercent,
   FocusTransitionError,
   localDateAt,
   nextBreakKind,
   plannedMinutesFor,
+  ScheduleInputError,
   settleFocusTimer,
   zonedInstant,
   type FocusEnding,
@@ -17,12 +20,15 @@ import {
 } from '@habit/habit-engine';
 import {
   FOCUS_LIMITS,
+  type FocusAnalyticsLinkTotals,
+  type FocusAnalyticsReport,
   type FocusSession,
   type FocusSessionList,
   type FocusSettings,
   type FocusState,
 } from '@habit/shared-types';
 import type {
+  FocusAnalyticsQuery,
   FocusCompleteRequest,
   FocusHistoryQuery,
   FocusSettingsSaveRequest,
@@ -355,6 +361,107 @@ export class FocusService {
   }
 
   /**
+   * Focus analytics of a range (backlog P5-02, ADR-0050). Settles the active segment first (an
+   * expired block is completed with its plan, ROADMAP #39), then reads the focus blocks of the
+   * range and of the equal-length period before it and hands them to the pure `focusAnalytics`.
+   */
+  async analytics(
+    userId: string,
+    query: FocusAnalyticsQuery,
+    options: { now?: Date } = {},
+  ): Promise<FocusAnalyticsReport> {
+    const now = options.now ?? new Date();
+    return this.prisma.$transaction(async (tx) => {
+      await lockUser(tx, userId);
+      await this.settle(tx, userId, now);
+      const [prefs, settingsRow] = await Promise.all([
+        tx.userPreference.findUnique({
+          where: { userId },
+          select: { timezone: true, weekStart: true },
+        }),
+        tx.focusSettings.findUnique({ where: { userId } }),
+      ]);
+      const timeZone = prefs?.timezone ?? 'UTC';
+      const today = localDateAt(now, timeZone);
+      const length = ANALYTICS_RANGE_DAYS[query.range];
+      const to = query.range === 'custom' ? (query.to ?? today) : today;
+      const from = query.range === 'custom' ? (query.from ?? to) : addDays(to, -(length - 1));
+      const dayCount = daysBetween(from, to) + 1;
+      let windowStart: Date;
+      try {
+        windowStart = new Date(zonedInstant(addDays(from, -dayCount), '00:00', timeZone));
+      } catch (error) {
+        throw analyticsInputError(error);
+      }
+      const windowEnd = new Date(zonedInstant(addDays(to, 1), '00:00', timeZone));
+      const rows = await tx.focusSession.findMany({
+        where: {
+          userId,
+          kind: 'focus',
+          status: { in: ['completed', 'abandoned'] },
+          startedAt: { lt: windowEnd },
+          endedAt: { gte: windowStart },
+        },
+        select: {
+          id: true,
+          kind: true,
+          status: true,
+          startedAt: true,
+          endedAt: true,
+          plannedMinutes: true,
+          actualSeconds: true,
+          taskId: true,
+          goalId: true,
+        },
+      });
+      let result;
+      try {
+        result = focusAnalytics({
+          segments: rows.map((r) => ({
+            ...r,
+            startedAt: r.startedAt.getTime(),
+            endedAt: r.endedAt?.getTime() ?? null,
+          })),
+          from,
+          to,
+          timeZone,
+          weekStart: prefs?.weekStart ?? 'monday',
+          dailyTargetMinutes: toFocusSettings(settingsRow).dailyTargetMinutes,
+          today,
+        });
+      } catch (error) {
+        throw analyticsInputError(error);
+      }
+      const [tasks, goals] = await Promise.all([
+        tx.task.findMany({
+          where: { userId, id: { in: result.topTasks.map((t) => t.id) } },
+          select: { id: true, title: true },
+        }),
+        tx.goal.findMany({
+          where: { userId, id: { in: result.topGoals.map((g) => g.id) } },
+          select: { id: true, title: true },
+        }),
+      ]);
+      const titled = (
+        links: typeof result.topTasks,
+        named: { id: string; title: string }[],
+      ): FocusAnalyticsLinkTotals[] =>
+        links.map((link) => ({
+          ...link,
+          title: named.find((n) => n.id === link.id)?.title ?? null,
+        }));
+      return {
+        ...result,
+        range: query.range,
+        today,
+        timeZone,
+        topTasks: titled(result.topTasks, tasks),
+        topGoals: titled(result.topGoals, goals),
+      };
+    });
+  }
+
+  /**
    * Ends what ran out or went stale before `now` (ADR-0049 §1), including a break that started
    * automatically and also ran out. Callers hold the user's lock.
    */
@@ -459,6 +566,16 @@ export class FocusService {
       },
     };
   }
+}
+
+const ANALYTICS_RANGE_DAYS = { '7d': 7, '30d': 30, '90d': 90, custom: 0 } as const;
+
+/** An analytics range the engine cannot take (e.g. its previous period before 2000): 400. */
+function analyticsInputError(error: unknown): Error {
+  if (error instanceof FocusAnalyticsInputError || error instanceof ScheduleInputError) {
+    return validationFailed([{ field: 'query.from', code: 'custom', message: error.message }]);
+  }
+  return error instanceof Error ? error : new Error(String(error));
 }
 
 /** Serialises the owner's timer writes (and the settle each one starts with). */

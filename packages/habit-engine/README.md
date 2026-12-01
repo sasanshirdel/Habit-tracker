@@ -198,3 +198,16 @@ the plan — never the overrun) or was paused 12 hours (abandoned at its pause).
 `FOCUS_LIMITS`, `FOCUS_DEFAULT_SETTINGS` (25 / 5 / 15 minutes, a long break every 4, 120-minute
 target). Tests: `focus.test.ts` (injected clock) and `focus.property.test.ts` (seeded event
 sequences with long sleeps).
+
+## Focus analytics (P5-02, ADR-0050)
+
+`focusAnalytics({ segments, from, to, timeZone, weekStart, dailyTargetMinutes, today })` turns
+settled focus segments into the numbers of the analytics page: focus seconds of completed focus
+blocks (breaks and abandoned time never count), completed / abandoned / started blocks, completion
+%, planned vs counted seconds, average block, daily average, active days, per-day series, weekly
+buckets, days on the daily target with current / longest streak, best day, seconds per local hour,
+the top 5 tasks and goals, and the previous equal-length period with the change in %. A block's
+counted seconds are spread over its wall-clock span, cut at local hour boundaries (a block across
+midnight is split; integer shares add up exactly); block counts go to the start day. Ranges up to
+366 days (`FOCUS_ANALYTICS_LIMITS`); bad input throws `FocusAnalyticsInputError`. Tests:
+`focus-analytics.test.ts` (fixture with exact numbers) and `focus-analytics.property.test.ts`.

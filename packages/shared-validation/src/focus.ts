@@ -118,3 +118,45 @@ export const focusHistoryQuerySchema = z.strictObject({
   cursor: z.string().min(1).max(CURSOR_MAX_LENGTH).optional(),
 });
 export type FocusHistoryQuery = z.output<typeof focusHistoryQuerySchema>;
+
+/** Ranges of `GET /focus/analytics` (repeats `@habit/shared-types`, tested in the API). */
+export const FOCUS_ANALYTICS_RANGE_VALUES = ['7d', '30d', '90d', 'custom'] as const;
+/** The longest custom analytics range, in days. */
+export const FOCUS_ANALYTICS_MAX_DAYS = 366;
+
+/**
+ * `GET /focus/analytics?range&from&to` (ADR-0050): `range` defaults to `7d` (the last 7 days to
+ * today); `custom` needs `from` and `to` (local dates, at most 366 days, `from` ≤ `to`), which the
+ * other ranges refuse.
+ */
+export const focusAnalyticsQuerySchema = z
+  .strictObject({
+    range: z.enum(FOCUS_ANALYTICS_RANGE_VALUES).default('7d'),
+    from: habitDateSchema.optional(),
+    to: habitDateSchema.optional(),
+  })
+  .superRefine((q, ctx) => {
+    if (q.range !== 'custom') {
+      if (q.from !== undefined || q.to !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['from'],
+          message: 'from and to are only for range=custom',
+        });
+      }
+      return;
+    }
+    if (q.from === undefined || q.to === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['from'], message: 'range=custom needs from and to' });
+      return;
+    }
+    const days = (Date.parse(q.to) - Date.parse(q.from)) / 86_400_000 + 1;
+    if (days < 1 || days > FOCUS_ANALYTICS_MAX_DAYS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['from'],
+        message: `from must be on or before to, at most ${FOCUS_ANALYTICS_MAX_DAYS} days`,
+      });
+    }
+  });
+export type FocusAnalyticsQuery = z.output<typeof focusAnalyticsQuerySchema>;

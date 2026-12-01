@@ -11,12 +11,14 @@ import {
 } from '@nestjs/common';
 import {
   FOCUS_LIMITS,
+  type FocusAnalyticsReport,
   type FocusSessionList,
   type FocusSettings,
   type FocusState,
 } from '@habit/shared-types';
 import type {
   FocusActionRequest,
+  FocusAnalyticsQuery,
   FocusCompleteRequest,
   FocusExtendRequest,
   FocusHistoryQuery,
@@ -29,6 +31,8 @@ import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index
 import { toFocusApiError } from './focus-api.errors.js';
 import {
   focusActionBodySchema,
+  focusAnalyticsParamsSchema,
+  focusAnalyticsSchema,
   focusCompleteBodySchema,
   focusConflictErrorSchema,
   focusExtendBodySchema,
@@ -113,6 +117,28 @@ export class FocusController {
   @Get('state')
   getState(@CurrentUser() user: RequestPrincipal): Promise<FocusState> {
     return mapped(() => this.focus.state(user.userId));
+  }
+
+  @ApiDoc({
+    operationId: 'getFocusAnalytics',
+    summary: 'Your focus analytics',
+    description:
+      'Focus time, blocks, completion rate, planned vs counted minutes, daily and weekly series, ' +
+      'target days and streaks, best day, hour-of-day distribution, top tasks and goals, and the ' +
+      'change against the equal-length period before (ADR-0050). `range` `7d` (default) / `30d` ' +
+      '/ `90d` end today; `custom` takes `from` and `to` (local dates, at most 366 days). Read-only ' +
+      `apart from settling a segment that already ran out. ${PROTECTED_NOTE}`,
+    responses: {
+      200: { description: 'The analytics.', schema: focusAnalyticsSchema },
+      400: invalid,
+    },
+  })
+  @Get('analytics')
+  analytics(
+    @CurrentUser() user: RequestPrincipal,
+    @Query(new ZodValidationPipe(focusAnalyticsParamsSchema)) query: FocusAnalyticsQuery,
+  ): Promise<FocusAnalyticsReport> {
+    return mapped(() => this.focus.analytics(user.userId, query));
   }
 
   @ApiDoc({

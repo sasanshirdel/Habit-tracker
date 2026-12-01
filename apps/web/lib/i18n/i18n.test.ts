@@ -54,6 +54,11 @@ function formatter(locale: Locale) {
 const NOWRUZ = new Date(Date.UTC(2026, 2, 21, 12));
 const SAMPLE_VALUES = {
   count: 3,
+  started: 4,
+  met: 2,
+  longest: 5,
+  best: '3 Mar',
+  hour: '09–10',
   value: 0.42,
   date: NOWRUZ,
   time: NOWRUZ,

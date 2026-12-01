@@ -1,9 +1,21 @@
 'use client';
 
 import { clockOffsetMs } from '@habit/habit-engine';
-import type { FocusSessionList, FocusSettings, FocusState } from '@habit/shared-types';
+import type {
+  FocusAnalyticsRange,
+  FocusAnalyticsReport,
+  FocusSessionList,
+  FocusSettings,
+  FocusState,
+} from '@habit/shared-types';
 import type { FocusSettingsSaveInput, FocusStartInput } from '@habit/shared-validation';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { api } from '@/lib/api/api';
 
 /**
@@ -15,6 +27,7 @@ import { api } from '@/lib/api/api';
 export const focusKey = ['focus'] as const;
 const stateKey = ['focus', 'state'] as const;
 const historyKey = ['focus', 'history'] as const;
+const analyticsKey = ['focus', 'analytics'] as const;
 export const FOCUS_HISTORY_PAGE = 10;
 
 /** The timer state plus how far the server clock is ahead of this browser's. */
@@ -65,6 +78,7 @@ export function useFocusCommand() {
     onSuccess: (snapshot) => {
       queryClient.setQueryData(stateKey, snapshot);
       void queryClient.invalidateQueries({ queryKey: historyKey });
+      void queryClient.invalidateQueries({ queryKey: analyticsKey });
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: stateKey }),
   });
@@ -88,5 +102,25 @@ export function useFocusHistory() {
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+}
+
+/** The range of `GET /focus/analytics`: a preset ending today, or custom local dates. */
+export type FocusAnalyticsSelection =
+  { range: Exclude<FocusAnalyticsRange, 'custom'> } | { range: 'custom'; from: string; to: string };
+
+/** Focus analytics (backlog P5-02, ADR-0050), computed by the server; the previous range stays
+ * on screen while the next loads. */
+export function useFocusAnalytics(selection: FocusAnalyticsSelection) {
+  const params = new URLSearchParams({ range: selection.range });
+  if (selection.range === 'custom') {
+    params.set('from', selection.from);
+    params.set('to', selection.to);
+  }
+  return useQuery({
+    queryKey: [...analyticsKey, params.toString()],
+    queryFn: ({ signal }) =>
+      api.get<FocusAnalyticsReport>(`/focus/analytics?${params.toString()}`, { signal }),
+    placeholderData: keepPreviousData,
   });
 }

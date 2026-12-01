@@ -254,8 +254,18 @@ export type {
   ReviewPreview,
   ReviewStatus,
 } from './reviews.js';
-export { FOCUS_KINDS, FOCUS_LIMITS, FOCUS_SETTINGS_LIMITS, FOCUS_STATUSES } from './focus.js';
+export {
+  FOCUS_ANALYTICS_RANGES,
+  FOCUS_KINDS,
+  FOCUS_LIMITS,
+  FOCUS_SETTINGS_LIMITS,
+  FOCUS_STATUSES,
+} from './focus.js';
 export type {
+  FocusAnalyticsDayTotals,
+  FocusAnalyticsLinkTotals,
+  FocusAnalyticsRange,
+  FocusAnalyticsReport,
   FocusDayTotals,
   FocusKind,
   FocusLinkRef,

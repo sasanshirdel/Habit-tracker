@@ -2100,6 +2100,83 @@
       "completed": "{minutes, number} دقیقه",
       "abandoned": "رها شده پس از {minutes, number} دقیقه",
       "more": "نمایش بیشتر"
+    },
+    "views": {
+      "label": "نماهای تمرکز",
+      "timer": "زمان‌سنج",
+      "analytics": "تحلیل"
+    },
+    "analytics": {
+      "heading": "تحلیل تمرکز",
+      "loading": "در حال بارگذاری تحلیل تمرکز…",
+      "rangeSummary": "{from} تا {to}",
+      "duration": "{hours, number} ساعت و {minutes, number} دقیقه",
+      "durationMinutes": "{minutes, number} دقیقه",
+      "underMinute": "کمتر از ۱ دقیقه",
+      "showTable": "نمایش به صورت جدول",
+      "tableCaption": "{title} به صورت جدول",
+      "range": {
+        "label": "بازه",
+        "7d": "۷ روز",
+        "30d": "۳۰ روز",
+        "90d": "۹۰ روز",
+        "custom": "دلخواه",
+        "from": "از",
+        "to": "تا",
+        "apply": "نمایش",
+        "invalid": "شروع باید پیش از پایان یا همان روز باشد و بازه حداکثر {max, number} روز."
+      },
+      "kpi": {
+        "focus": "زمان تمرکز",
+        "dailyAverage": "به طور میانگین {duration} در روز",
+        "blocks": "بلوک‌های کامل‌شده",
+        "abandoned": "{count, plural, =0 {بدون بلوک رهاشده} one {# رهاشده} other {# رهاشده}}",
+        "average": "میانگین هر بلوک",
+        "completion": "نرخ تکمیل",
+        "completionDetail": "{completed, number} از {started, number} بلوک شروع‌شده",
+        "planned": "تمرکز در برابر برنامه",
+        "plannedDetail": "از {planned, number} دقیقهٔ برنامه‌ریزی‌شده",
+        "target": "روزهای رسیده به هدف",
+        "targetValue": "{met, number} از {days, number}",
+        "streak": "زنجیره {current, number} · بهترین {longest, number}",
+        "noTarget": "هدف روزانه‌ای تنظیم نشده",
+        "trend": "تغییر",
+        "trendDetail": "نسبت به {days, number} روز قبل ({duration})",
+        "trendNone": "در دورهٔ قبل تمرکزی نبود",
+        "best": "بهترین روز"
+      },
+      "daily": {
+        "title": "تمرکز در هر روز",
+        "weeklyTitle": "تمرکز در هر هفته",
+        "targetLegend": "خط‌چین: هدف روزانه ({target, number} دقیقه)",
+        "summary": "{count, plural, one {# ستون} other {# ستون}}، در مجموع {duration}؛ بهترین روز {best}.",
+        "day": "روز",
+        "week": "هفته",
+        "focus": "تمرکز",
+        "blocks": "بلوک‌ها",
+        "onTarget": "رسیده به هدف",
+        "yes": "بله",
+        "no": "خیر"
+      },
+      "hours": {
+        "title": "ساعت‌های روز",
+        "summary": "بیشترین تمرکز شما بین {hour} است.",
+        "none": "هنوز در این بازه تمرکزی نیست.",
+        "hour": "ساعت",
+        "focus": "تمرکز"
+      },
+      "top": {
+        "tasks": "کارهای برتر",
+        "goals": "هدف‌های برتر",
+        "none": "در این بازه چیزی پیوند نشده.",
+        "untitled": "مورد حذف‌شده",
+        "detail": "{duration} · {count, plural, one {# بلوک} other {# بلوک}}"
+      },
+      "empty": {
+        "title": "هنوز در این بازه تمرکزی نیست",
+        "body": "یک بلوک تمرکز را تمام کنید تا تحلیل‌ها اینجا نمایش داده شوند.",
+        "action": "رفتن به زمان‌سنج"
+      }
     }
   }
 }

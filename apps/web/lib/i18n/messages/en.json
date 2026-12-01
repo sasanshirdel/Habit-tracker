@@ -2100,6 +2100,83 @@
       "completed": "{minutes, number} min",
       "abandoned": "Abandoned after {minutes, number} min",
       "more": "Show more"
+    },
+    "views": {
+      "label": "Focus views",
+      "timer": "Timer",
+      "analytics": "Analytics"
+    },
+    "analytics": {
+      "heading": "Focus analytics",
+      "loading": "Loading your focus analytics…",
+      "rangeSummary": "{from} – {to}",
+      "duration": "{hours, number} h {minutes, number} min",
+      "durationMinutes": "{minutes, number} min",
+      "underMinute": "under 1 min",
+      "showTable": "Show as a table",
+      "tableCaption": "{title} as a table",
+      "range": {
+        "label": "Range",
+        "7d": "7 days",
+        "30d": "30 days",
+        "90d": "90 days",
+        "custom": "Custom",
+        "from": "From",
+        "to": "To",
+        "apply": "Show",
+        "invalid": "Choose a start on or before the end, at most {max, number} days."
+      },
+      "kpi": {
+        "focus": "Focus time",
+        "dailyAverage": "{duration} a day on average",
+        "blocks": "Completed blocks",
+        "abandoned": "{count, plural, =0 {None abandoned} one {# abandoned} other {# abandoned}}",
+        "average": "Average block",
+        "completion": "Completion rate",
+        "completionDetail": "{completed, number} of {started, number} started blocks",
+        "planned": "Focused vs planned",
+        "plannedDetail": "of {planned, number} min planned",
+        "target": "Days on target",
+        "targetValue": "{met, number} of {days, number}",
+        "streak": "Streak {current, number} · best {longest, number}",
+        "noTarget": "No daily target set",
+        "trend": "Change",
+        "trendDetail": "vs the previous {days, number} days ({duration})",
+        "trendNone": "No focus in the previous period",
+        "best": "Best day"
+      },
+      "daily": {
+        "title": "Focus per day",
+        "weeklyTitle": "Focus per week",
+        "targetLegend": "Dashed line: daily target ({target, number} min)",
+        "summary": "{count, plural, one {# bar} other {# bars}}, {duration} in total; best day {best}.",
+        "day": "Day",
+        "week": "Week",
+        "focus": "Focus",
+        "blocks": "Blocks",
+        "onTarget": "On target",
+        "yes": "Yes",
+        "no": "No"
+      },
+      "hours": {
+        "title": "Time of day",
+        "summary": "Most of your focus falls between {hour}.",
+        "none": "No focus in this range yet.",
+        "hour": "Hour",
+        "focus": "Focus"
+      },
+      "top": {
+        "tasks": "Top tasks",
+        "goals": "Top goals",
+        "none": "Nothing linked in this range.",
+        "untitled": "Deleted item",
+        "detail": "{duration} · {count, plural, one {# block} other {# blocks}}"
+      },
+      "empty": {
+        "title": "No focus in this range yet",
+        "body": "Finish a focus block and your analytics appear here.",
+        "action": "Go to the timer"
+      }
     }
   }
 }

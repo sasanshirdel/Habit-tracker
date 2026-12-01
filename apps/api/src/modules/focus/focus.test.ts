@@ -1,21 +1,27 @@
 import { HttpStatus } from '@nestjs/common';
 import {
   API_ERROR_CODES,
+  FOCUS_ANALYTICS_RANGES,
   FOCUS_KINDS,
   FOCUS_LIMITS,
   FOCUS_SETTINGS_LIMITS,
   FOCUS_STATUSES,
+  type FocusAnalyticsReport,
   type FocusSession,
   type FocusSessionList,
   type FocusSettings,
   type FocusState,
 } from '@habit/shared-types';
 import {
+  FOCUS_ANALYTICS_LIMITS,
   FOCUS_KINDS as ENGINE_FOCUS_KINDS,
   FOCUS_LIMITS as ENGINE_FOCUS_LIMITS,
   FOCUS_STATUSES as ENGINE_FOCUS_STATUSES,
 } from '@habit/habit-engine';
 import {
+  FOCUS_ANALYTICS_MAX_DAYS,
+  FOCUS_ANALYTICS_RANGE_VALUES,
+  focusAnalyticsQuerySchema,
   FOCUS_KIND_VALUES,
   FOCUS_VALIDATION_LIMITS,
   focusCompleteSchema,
@@ -29,6 +35,7 @@ import type { z } from 'zod';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { toFocusApiError } from './focus-api.errors.js';
 import {
+  focusAnalyticsSchema,
   focusSessionListSchema,
   focusSessionSchema,
   focusSettingsSchema,
@@ -149,5 +156,31 @@ describe('focus (P5-01, ADR-0049)', () => {
     }
     const other = new Error('x');
     expect(toFocusApiError(other)).toBe(other);
+  });
+
+  it('analytics (P5-02, ADR-0050): the response mirrors the type; ranges and caps agree', () => {
+    expectTypeOf<z.output<typeof focusAnalyticsSchema>>().toEqualTypeOf<FocusAnalyticsReport>();
+    expect([...FOCUS_ANALYTICS_RANGE_VALUES]).toEqual([...FOCUS_ANALYTICS_RANGES]);
+    expect(FOCUS_ANALYTICS_MAX_DAYS).toBe(FOCUS_ANALYTICS_LIMITS.maxRangeDays);
+  });
+
+  it('validates analytics queries', () => {
+    expect(focusAnalyticsQuerySchema.parse({})).toEqual({ range: '7d' });
+    expect(focusAnalyticsQuerySchema.parse({ range: '90d' })).toEqual({ range: '90d' });
+    expect(focusAnalyticsQuerySchema.safeParse({ range: '1y' }).success).toBe(false);
+    expect(focusAnalyticsQuerySchema.safeParse({ range: '7d', from: '2030-01-01' }).success).toBe(
+      false,
+    );
+    expect(focusAnalyticsQuerySchema.safeParse({ range: 'custom' }).success).toBe(false);
+    const custom = { range: 'custom', from: '2030-01-01', to: '2030-12-31' };
+    expect(focusAnalyticsQuerySchema.safeParse(custom).success).toBe(true);
+    expect(focusAnalyticsQuerySchema.safeParse({ ...custom, to: '2031-01-01' }).success).toBe(true);
+    expect(focusAnalyticsQuerySchema.safeParse({ ...custom, to: '2031-01-02' }).success).toBe(
+      false,
+    );
+    expect(focusAnalyticsQuerySchema.safeParse({ ...custom, to: '2029-12-31' }).success).toBe(
+      false,
+    );
+    expect(focusAnalyticsQuerySchema.safeParse({ ...custom, extra: 1 }).success).toBe(false);
   });
 });
