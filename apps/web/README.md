@@ -143,6 +143,15 @@ Next.js 16 App Router frontend, bilingual from the first page:
   Discard with Undo; live-region confirmations). Data: `lib/captures/queries.ts`. Tests:
   `capture.test.tsx`, Playwright `e2e/browser/capture.spec.ts` (shortcut and header button from
   several pages, ≤ 2 interactions, convert to task / journal, discard + undo; fa 360 px FAB, RTL).
+- **Wellbeing** (P5-05, ADR-0053): `/{locale}/settings/wellbeing` renders
+  `components/wellbeing/wellbeing-settings.tsx` (the explicit opt-in: consent dialog with an
+  agreement box, turn-off dialog with an optional delete-all, delete all). `/{locale}/wellbeing`
+  renders `wellbeing-view.tsx` (while off only a link to settings; while on a check-in with three
+  text-labelled 1–5 scales in `scale-picker.tsx`, a 7 / 30-day SVG chart of daily averages with a
+  table, recent check-ins with confirmed deletes). `wellbeing-prompt.tsx` sits on the journal page
+  only while on. Data: `lib/wellbeing/queries.ts`. Tests: `wellbeing.test.tsx`, Playwright
+  `e2e/browser/wellbeing.spec.ts` (off by default, opt in, check in, chart, delete all, turn off;
+  fa RTL and 360 px).
 - **Reviews** (P4-09, ADR-0047): `/{locale}/reviews` renders `components/reviews/reviews-view.tsx`
   (`?kind=daily|weekly&date=`, prev / today / next) over `GET /reviews/preview`. `review-flow.tsx`
   is the four-step guided review (summary, reflect with a 1–5 rating, next focus, finish) keyed by

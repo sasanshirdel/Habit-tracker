@@ -57,5 +57,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0050](0050-focus-analytics.md)                               | Focus analytics: pure aggregation of settled blocks, split by local hour                  | Accepted          |
 | [0051](0051-journal.md)                                       | Journal: private entries, tags, Persian-aware prefix search, calendar history             | Accepted          |
 | [0052](0052-quick-capture.md)                                 | Quick capture: a private inbox, converted to a task or a journal entry in one transaction | Accepted          |
+| [0053](0053-wellbeing.md)                                     | Wellbeing check-ins: explicit opt-in, separate tables, deletable on or off                | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.
