@@ -2112,6 +2112,7 @@
       "rangeSummary": "{from} – {to}",
       "duration": "{hours, number} h {minutes, number} min",
       "durationMinutes": "{minutes, number} min",
+      "underMinute": "under 1 min",
       "showTable": "Show as a table",
       "tableCaption": "{title} as a table",
       "range": {

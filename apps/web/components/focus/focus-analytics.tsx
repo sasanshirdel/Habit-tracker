@@ -30,6 +30,7 @@ function useDuration() {
   const t = useTranslations('focus.analytics');
   return (seconds: number) => {
     const total = minutesOf(seconds);
+    if (total === 0 && seconds > 0) return t('underMinute');
     return total >= 60
       ? t('duration', { hours: Math.floor(total / 60), minutes: total % 60 })
       : t('durationMinutes', { minutes: total });
@@ -142,8 +143,10 @@ export function FocusAnalyticsView() {
           aria-busy={query.isPlaceholderData}
         >
           <KpiTiles report={report} />
-          <FocusPerDayChart report={report} />
-          <HourChart hours={report.hours} />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <FocusPerDayChart report={report} />
+            <HourChart hours={report.hours} />
+          </div>
           <div className="grid gap-6 md:grid-cols-2">
             <TopList kind="tasks" items={report.topTasks} />
             <TopList kind="goals" items={report.topGoals} />

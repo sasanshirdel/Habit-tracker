@@ -2112,6 +2112,7 @@
       "rangeSummary": "{from} تا {to}",
       "duration": "{hours, number} ساعت و {minutes, number} دقیقه",
       "durationMinutes": "{minutes, number} دقیقه",
+      "underMinute": "کمتر از ۱ دقیقه",
       "showTable": "نمایش به صورت جدول",
       "tableCaption": "{title} به صورت جدول",
       "range": {
