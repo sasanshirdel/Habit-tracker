@@ -1891,7 +1891,8 @@
         "moved": "“{title}”: {start}–{end}.",
         "removed": "Removed “{title}” from the suggestions."
       }
-    }
+    },
+    "focusTimer": "Focus timer"
   },
   "reviews": {
     "title": "Reviews",
@@ -2015,6 +2016,89 @@
       "completed": "Completed",
       "completedRate": "Completed · {ratio, number, ::percent} of planned tasks done",
       "draft": "Draft",
+      "more": "Show more"
+    }
+  },
+  "focus": {
+    "description": "Pomodoro timer: focus in timed blocks with breaks between them, linked to a task or goal.",
+    "loading": "Loading the timer…",
+    "timerHeading": "Timer",
+    "remaining": "{clock} left",
+    "progressLabel": "Progress of this phase",
+    "linkedTask": "Task: {title}",
+    "linkedGoal": "Goal: {title}",
+    "breakHint": "Focus block done. Take a break, or start the next block.",
+    "phase": {
+      "idle": "Ready to focus",
+      "focus": "Focus",
+      "short_break": "Short break",
+      "long_break": "Long break",
+      "paused": "Paused"
+    },
+    "announce": {
+      "idle": "Timer stopped.",
+      "focus": "Focus block started.",
+      "short_break": "Short break started.",
+      "long_break": "Long break started.",
+      "paused": "Timer paused."
+    },
+    "actions": {
+      "start": "Start focus",
+      "short_break": "Start short break",
+      "long_break": "Start long break",
+      "pause": "Pause",
+      "resume": "Resume",
+      "finish": "Finish",
+      "skipBreak": "Skip break",
+      "extend": "+{minutes, number} min",
+      "abandon": "Abandon",
+      "cancel": "Cancel"
+    },
+    "distractionFree": {
+      "label": "Distraction-free focus",
+      "enter": "Distraction-free",
+      "exit": "Exit (Esc)"
+    },
+    "settings": {
+      "open": "Timer settings",
+      "close": "Close",
+      "title": "Timer settings",
+      "description": "Durations of focus blocks and breaks, and your daily target.",
+      "invalid": "{field} must be a whole number from {min, number} to {max, number}.",
+      "saved": "Timer settings saved",
+      "save": "Save",
+      "fields": {
+        "focusMinutes": "Focus (minutes)",
+        "shortBreakMinutes": "Short break (minutes)",
+        "longBreakMinutes": "Long break (minutes)",
+        "longBreakEvery": "Long break after every … focus blocks",
+        "dailyTargetMinutes": "Daily target (minutes, 0 = none)",
+        "autoStartBreaks": "Start breaks automatically",
+        "soundEnabled": "Play a sound when a phase ends"
+      }
+    },
+    "today": {
+      "ofTarget": "Today: {minutes, number} of {target, number} min focused",
+      "noTarget": "Today: {minutes, number} min focused",
+      "sessions": "{count, plural, =0 {No focus blocks yet} one {# focus block} other {# focus blocks}}",
+      "label": "Progress towards today’s focus target"
+    },
+    "link": {
+      "task": "Task (optional)",
+      "goal": "Goal (optional)",
+      "none": "None",
+      "failed": "Your tasks or goals could not be loaded."
+    },
+    "toast": {
+      "failed": "The timer could not be updated"
+    },
+    "history": {
+      "title": "History (last 30 days)",
+      "totals": "{minutes, number} min in {count, plural, one {# block} other {# blocks}}",
+      "loading": "Loading the history…",
+      "empty": "No focus blocks yet. Finished blocks appear here.",
+      "completed": "{minutes, number} min",
+      "abandoned": "Abandoned after {minutes, number} min",
       "more": "Show more"
     }
   }

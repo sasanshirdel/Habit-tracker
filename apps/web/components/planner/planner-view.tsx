@@ -10,6 +10,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ClipboardCheckIcon,
+  TimerIcon,
   PlusIcon,
   SparklesIcon,
 } from 'lucide-react';
@@ -263,6 +264,12 @@ export function PlannerView() {
               {view === 'week'
                 ? t(from <= today && today <= to ? 'review.thisWeek' : 'review.week')
                 : t(date === today ? 'review.today' : 'review.day')}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="min-h-11" data-planner-focus="">
+            <Link href="/focus">
+              <TimerIcon aria-hidden="true" />
+              {t('focusTimer')}
             </Link>
           </Button>
           <Button

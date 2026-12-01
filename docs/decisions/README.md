@@ -53,5 +53,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0046](0046-eisenhower-matrix.md)                             | Eisenhower matrix: explicit urgent / important flags on tasks, matrix view             | Accepted          |
 | [0047](0047-reviews.md)                                       | Daily and weekly reviews: planned versus actual, frozen at completion                  | Accepted          |
 | [0048](0048-schedule-suggestions.md)                          | Smart schedule suggestions: deterministic proposal, confirmed before it is applied     | Accepted          |
+| [0049](0049-focus-sessions.md)                                | Focus sessions and the Pomodoro timer: server timestamps, never a client counter       | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

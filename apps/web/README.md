@@ -106,6 +106,17 @@ Next.js 16 App Router frontend, bilingual from the first page:
   writes (`POST /planner/suggestions/apply`, all or none); a 409 `SUGGESTION_CONFLICT` offers new
   suggestions. Live region, 44 px targets, RTL. Tests: `suggestions.test.tsx`, Playwright
   `e2e/browser/planner-suggestions.spec.ts` (en, fa, 360 px).
+- **Focus timer** (P5-01, ADR-0049): `/{locale}/focus` (the Focus section) renders
+  `components/focus/focus-view.tsx` over `GET /focus/state`. The countdown is drawn from the
+  server's timestamps and the measured clock offset (`use-focus-clock.ts`: animation frames, a 1 s
+  tick and `visibilitychange` only trigger redraws); when a segment runs out the page refetches
+  and the server settles it. Start / pause / resume / finish / skip break / +5 min / abandon,
+  task and goal pickers (`?taskId=` / `?goalId=` preselect), a distraction-free full-screen view
+  (Escape leaves), today against the target, `focus-history.tsx`, `focus-settings-dialog.tsx`;
+  the tab title shows the time left; a live region announces phase changes. Data layer
+  `lib/focus/queries.ts`. Entry: the nav and "Focus timer" on the planner. Tests:
+  `focus.test.tsx`, Playwright `e2e/browser/focus.spec.ts` (en, fa, 360 px, hidden tab with
+  `page.clock`).
 - **Reviews** (P4-09, ADR-0047): `/{locale}/reviews` renders `components/reviews/reviews-view.tsx`
   (`?kind=daily|weekly&date=`, prev / today / next) over `GET /reviews/preview`. `review-flow.tsx`
   is the four-step guided review (summary, reflect with a 1–5 rating, next focus, finish) keyed by
