@@ -89,8 +89,12 @@ async function checkIn(page: Page, locale: Locale, values: Record<string, number
   }
   if (note) await form.getByLabel(s(t, 'checkIn', 'note')).fill(note);
   await form.getByRole('button', { name: s(t, 'checkIn', 'save') }).click();
+  // A previous check-in's toast may still be showing: look at the newest.
   await expect(
-    page.locator('[data-slot="toast"]').filter({ hasText: s(t, 'checkIn', 'saved') }),
+    page
+      .locator('[data-slot="toast"]')
+      .filter({ hasText: s(t, 'checkIn', 'saved') })
+      .last(),
   ).toBeVisible();
 }
 
