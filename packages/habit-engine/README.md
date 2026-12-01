@@ -211,3 +211,13 @@ counted seconds are spread over its wall-clock span, cut at local hour boundarie
 midnight is split; integer shares add up exactly); block counts go to the start day. Ranges up to
 366 days (`FOCUS_ANALYTICS_LIMITS`); bad input throws `FocusAnalyticsInputError`. Tests:
 `focus-analytics.test.ts` (fixture with exact numbers) and `focus-analytics.property.test.ts`.
+
+## Journal search (P5-03, ADR-0051)
+
+`journal-search.ts` is the one Persian-aware normaliser shared by the API and the web:
+`normalizeSearchText` (per code point: NFKD, combining marks dropped, Arabic ي/ى/ك/ة → Persian
+ی/ک/ه, Persian / Arabic-Indic digits → ASCII, tatweel and bidi controls removed, lower case; ZWNJ
+kept), `searchTokens` / `buildSearchText` (distinct index tokens; a ZWNJ word joined and by part),
+`queryTokens` (query words, ZWNJ-joined), `toPrefixTsQuery` (`'a':* & 'b':*`), and
+`highlightRanges` / `searchSnippet` (match ranges mapped back to the original UTF-16 offsets).
+Unit tests in `journal-search.test.ts`.
