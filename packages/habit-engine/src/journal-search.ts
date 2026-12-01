@@ -42,9 +42,12 @@ const LETTER_MAP: Readonly<Record<string, string>> = {
   '\u0671': '\u0627', // ٱ alef wasla → ا
 };
 
-/** Removed outright: tatweel and invisible format / bidi controls (not the ZWNJ). */
+/**
+ * Removed outright: tatweel and invisible format / bidi controls (not the ZWNJ). The ZWJ is an
+ * alternative of its own, not a class member (a lone joiner inside a class is "misleading").
+ */
 const DROPPED =
-  /[\u0640\u00AD\u061C\u200D\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/u;
+  /^(?:[\u0640\u00AD\u061C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]|\u200D)$/u;
 /** Zero-width space: a word break. */
 const ZWSP = '\u200B';
 const MARK = /\p{M}/u;
