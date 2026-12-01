@@ -26,11 +26,42 @@ describe('analytics contract (P6-01, ADR-0055)', () => {
     expectTypeOf<
       z.output<typeof analyticsDefinitionsSchema>
     >().toExtend<AnalyticsDefinitionsResponse>();
-    expectTypeOf<z.output<typeof analyticsMetricsSchema>>().toExtend<AnalyticsMetricsResponse>();
     const service = new AnalyticsService(undefined as never);
     const definitions = service.definitions();
     expect(analyticsDefinitionsSchema.parse(definitions)).toEqual(definitions);
     expect(definitions.metrics.map((m) => m.id)).toEqual(METRIC_REGISTRY.map((m) => m.id));
+    // Every value shape of the registry passes the response schema.
+    const sample: AnalyticsMetricsResponse = {
+      granularity: 'week',
+      from: '2026-01-05',
+      to: '2026-01-11',
+      today: '2026-01-21',
+      timeZone: 'UTC',
+      weekStart: 'monday',
+      calendar: 'gregorian',
+      metrics: [
+        ['habits.completion_rate', 'ratio', 0.8],
+        ['habits.consistency', 'ratio', null],
+        ['habits.current_streak', 'streak', { day: 5, period: null }],
+        ['habits.weekday_completion', 'by_weekday', { '1': { completed: 3, missed: 0, rate: 1 } }],
+        ['habits.heatmap', 'by_date', { '2026-01-05': 4 }],
+      ].map(([id, unit, value]) => ({
+        id: id as AnalyticsMetricsResponse['metrics'][number]['id'],
+        unit: unit as AnalyticsMetricsResponse['metrics'][number]['unit'],
+        version: 1,
+        periods: [
+          {
+            start: '2026-01-05',
+            end: '2026-01-11',
+            closed: true,
+            source: 'snapshot' as const,
+            value: value as AnalyticsMetricsResponse['metrics'][number]['periods'][number]['value'],
+            computedAt: '2026-01-12T00:10:00.000Z',
+          },
+        ],
+      })),
+    };
+    expect(analyticsMetricsSchema.parse(sample)).toEqual(sample);
   });
 
   it('parses ids, defaults the period and refuses bad ranges', () => {

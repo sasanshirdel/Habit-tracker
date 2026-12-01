@@ -69,6 +69,8 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/account/sessions',
       '/account/sessions/{id}',
       '/account/sessions/revoke-others',
+      '/analytics/definitions',
+      '/analytics/metrics',
       '/auth/account-restore',
       '/auth/login',
       '/auth/logout',

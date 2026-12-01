@@ -86,7 +86,7 @@ byte-identical output.
 ### 3. `analytics_snapshots` and the nightly job
 
 One row per user, metric, granularity and period start (unique), with `period_end`, a JSONB
-`value`, `definition_version`, `computed_at` and `stale_since`; direct user FK with `ON DELETE
+`value`, `definition_version`, `computed_at` and `stale_at`; direct user FK with `ON DELETE
 CASCADE`; migration `20261212090000_analytics_snapshots`. Derived data: **left out of the data
 export** (the `analytics` section is empty; the privacy test's table check passes with an
 `excluded` decision).
@@ -102,7 +102,7 @@ is no backfill of older history: older periods are computed live on read (cheap,
 
 Database triggers on `habit_occurrences`, `habit_schedule_versions`, `habit_pauses`, `habits`
 (start, end, archive, delete), `tasks`, `goals`, `goal_progress_entries`, `goal_milestones` and
-`focus_sessions` set `stale_since = clock_timestamp()` on every snapshot of that user whose period
+`focus_sessions` set `stale_at = clock_timestamp()` on every snapshot of that user whose period
 ends on or after the earliest local date the write affects (instants converted with the profile
 zone; an unknown zone falls back to the UTC date minus one day, never refusing the write). Every
 write path — check-in edits and backfills, historical schedule corrections, imports, admin fixes —
@@ -112,7 +112,7 @@ differently).
 
 `analytics.recompute-stale-15m` (every 15 minutes — the debounce window: corrections in between
 coalesce) recomputes the stale snapshots of up to 500 users per run. Writes are compare-and-set on
-`stale_since`: a correction committed while a recompute ran leaves the row stale for the next
+`stale_at`: a correction committed while a recompute ran leaves the row stale for the next
 sweep, so a correction is never lost. Both jobs are idempotent.
 
 ### 5. Read API

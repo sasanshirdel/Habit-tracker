@@ -120,7 +120,7 @@ export class AnalyticsService {
           const row = byKey.get(key(id, granularity, p.start));
           return row &&
             p.end < today &&
-            row.staleSince === null &&
+            row.staleAt === null &&
             row.definitionVersion === VERSION.get(id) &&
             fromDbDate(row.periodEnd) === p.end
             ? row
@@ -203,7 +203,7 @@ export class AnalyticsService {
       async (tx) => {
         const context = await readScheduleContext(tx, userId, now);
         const rows = await tx.analyticsSnapshot.findMany({
-          where: { userId, staleSince: { not: null } },
+          where: { userId, staleAt: { not: null } },
           select: { granularity: true, periodStart: true, periodEnd: true },
           distinct: ['granularity', 'periodStart'],
         });
@@ -222,7 +222,7 @@ export class AnalyticsService {
 
   /**
    * Computes `periods` and upserts their snapshots. An existing row is replaced only if its
-   * `stale_since` is unchanged since it was read (compare-and-set): a correction committed in
+   * `stale_at` is unchanged since it was read (compare-and-set): a correction committed in
    * between leaves it stale for the next sweep. New rows are inserted, duplicates skipped.
    */
   private async write(
@@ -238,7 +238,7 @@ export class AnalyticsService {
         userId,
         OR: periods.map((p) => ({ granularity: p.granularity, periodStart: toDbDate(p.start) })),
       },
-      select: { id: true, metricId: true, granularity: true, periodStart: true, staleSince: true },
+      select: { id: true, metricId: true, granularity: true, periodStart: true, staleAt: true },
     });
     const byKey = new Map(
       existing.map((r) => [key(r.metricId, r.granularity, fromDbDate(r.periodStart)), r]),
@@ -263,8 +263,8 @@ export class AnalyticsService {
             const row = byKey.get(key(series.id, granularity, v.start));
             if (row) {
               const { count } = await tx.analyticsSnapshot.updateMany({
-                where: { id: row.id, staleSince: row.staleSince },
-                data: { ...data, staleSince: null },
+                where: { id: row.id, staleAt: row.staleAt },
+                data: { ...data, staleAt: null },
               });
               written += count;
             } else {
@@ -304,8 +304,8 @@ export class AnalyticsService {
   /** Users with stale snapshots, oldest mark first. */
   async staleUsers(take: number): Promise<string[]> {
     const rows = await this.prisma.$queryRaw<{ user_id: string }[]>`
-      SELECT "user_id" FROM "analytics_snapshots" WHERE "stale_since" IS NOT NULL
-      GROUP BY "user_id" ORDER BY MIN("stale_since") LIMIT ${take}`;
+      SELECT "user_id" FROM "analytics_snapshots" WHERE "stale_at" IS NOT NULL
+      GROUP BY "user_id" ORDER BY MIN("stale_at") LIMIT ${take}`;
     return rows.map((r) => r.user_id);
   }
 

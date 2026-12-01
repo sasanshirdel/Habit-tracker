@@ -19,7 +19,7 @@ CREATE TABLE "analytics_snapshots" (
     "value" JSONB NOT NULL,
     "definition_version" INTEGER NOT NULL,
     "computed_at" TIMESTAMPTZ(3) NOT NULL,
-    "stale_since" TIMESTAMPTZ(3),
+    "stale_at" TIMESTAMPTZ(3),
 
     CONSTRAINT "analytics_snapshots_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "analytics_snapshots_period_check" CHECK ("period_end" >= "period_start" AND "period_end" - "period_start" <= 30),
@@ -34,7 +34,7 @@ CREATE UNIQUE INDEX "analytics_snapshots_user_id_metric_id_granularity_period_st
 CREATE INDEX "analytics_snapshots_user_id_period_end_idx" ON "analytics_snapshots"("user_id", "period_end");
 
 -- CreateIndex
-CREATE INDEX "analytics_snapshots_stale_since_idx" ON "analytics_snapshots"("stale_since");
+CREATE INDEX "analytics_snapshots_stale_at_idx" ON "analytics_snapshots"("stale_at");
 
 -- AddForeignKey
 ALTER TABLE "analytics_snapshots" ADD CONSTRAINT "analytics_snapshots_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -46,7 +46,7 @@ ALTER TABLE "analytics_snapshots" ADD CONSTRAINT "analytics_snapshots_user_id_fk
 -- read the row (compare-and-set), so a correction racing a recompute is never lost.
 CREATE FUNCTION "analytics_mark_stale"(p_user_id UUID, p_from DATE) RETURNS void
 LANGUAGE sql AS $$
-  UPDATE "analytics_snapshots" SET "stale_since" = clock_timestamp()
+  UPDATE "analytics_snapshots" SET "stale_at" = clock_timestamp()
   WHERE "user_id" = p_user_id AND "period_end" >= p_from;
 $$;
 

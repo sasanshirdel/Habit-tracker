@@ -98,7 +98,7 @@ describe('analytics (whole API on PostgreSQL + Redis)', () => {
     res.metrics.find((m) => m.id === id)!.periods.find((p) => p.start === start) as
       AnalyticsPeriodValue | undefined;
   const staleRows = (userId: string) =>
-    db.analyticsSnapshot.count({ where: { userId, staleSince: { not: null } } });
+    db.analyticsSnapshot.count({ where: { userId, staleAt: { not: null } } });
 
   beforeAll(async () => {
     process.env.DATABASE_URL = databaseUrl;
@@ -191,7 +191,7 @@ describe('analytics (whole API on PostgreSQL + Redis)', () => {
     await checkIn(who, habit.id, addDays(t, -1));
     expect(await staleRows(who.id)).toBeGreaterThan(0);
     const marked = await db.analyticsSnapshot.findMany({
-      where: { userId: who.id, staleSince: { not: null } },
+      where: { userId: who.id, staleAt: { not: null } },
       select: { periodEnd: true },
     });
     for (const row of marked) {
@@ -246,7 +246,7 @@ describe('analytics (whole API on PostgreSQL + Redis)', () => {
     // A's correction marks only A's snapshots.
     await db.analyticsSnapshot.updateMany({
       where: { userId: { in: [a.id, b.id] } },
-      data: { staleSince: null },
+      data: { staleAt: null },
     });
     // A real change (done → not done); re-sending the same value changes no row.
     await checkIn(a, habit.id, addDays(t, -8), 0);
