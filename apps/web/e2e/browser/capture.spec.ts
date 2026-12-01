@@ -24,7 +24,7 @@ const SHOTS = process.env.CAPTURE_SHOTS;
 const MIN_TARGET = 44;
 const PHONE = { width: 360, height: 780 };
 
-/** Screenshot with no toast; the fixed bottom bar is hidden (CSSOM, CSP) only when asked. */
+/** Screenshot with no toast; the fixed bottom bar and button are hidden (CSSOM, CSP) only when asked. */
 async function shot(
   page: Page,
   name: string,
@@ -33,13 +33,22 @@ async function shot(
   if (!SHOTS) return;
   await page.mouse.move(0, 0);
   await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
-  const bar = page.locator('[data-nav="bottom"]');
+  // Fixed elements are drawn at their viewport offset in the middle of a full-page capture.
+  const bar = page.locator('[data-nav="bottom"], [data-capture-open="fab"]');
   const hide = options.hideBar === true && (await bar.count()) > 0;
-  if (hide) await bar.evaluate((el: HTMLElement) => (el.style.visibility = 'hidden'));
+  if (hide) {
+    await bar.evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLElement).style.visibility = 'hidden')),
+    );
+  }
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForFunction(() => window.scrollY === 0);
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: options.fullPage ?? true });
-  if (hide) await bar.evaluate((el: HTMLElement) => (el.style.visibility = ''));
+  if (hide) {
+    await bar.evaluateAll((els) =>
+      els.forEach((el) => ((el as HTMLElement).style.visibility = '')),
+    );
+  }
 }
 
 const dialog = (page: Page, locale: Locale) =>
