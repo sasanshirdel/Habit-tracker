@@ -12,6 +12,8 @@ import { useErrorMessage } from '@/lib/api/error-messages';
 import { useFocusCommand, useFocusState, type FocusSnapshot } from '@/lib/focus/queries';
 import { DEFAULT_GOAL_FILTERS, useGoals } from '@/lib/goals/queries';
 import { DEFAULT_TASK_FILTERS, useTasks } from '@/lib/tasks/queries';
+import { Link } from '@/lib/i18n/navigation';
+import { FocusAnalyticsView } from './focus-analytics';
 import { FocusHistory } from './focus-history';
 import { FocusSettingsDialog } from './focus-settings-dialog';
 import { formatClock, useFocusClock } from './use-focus-clock';
@@ -38,13 +40,54 @@ function chime() {
   }
 }
 
+/** The two views of `/focus`: the timer (default) and the analytics (`?view=analytics`). */
+export const FOCUS_VIEWS = ['timer', 'analytics'] as const;
+export type FocusViewName = (typeof FOCUS_VIEWS)[number];
+export const parseFocusView = (value: string | null): FocusViewName =>
+  value === 'analytics' ? 'analytics' : 'timer';
+
 /**
- * The focus screen (backlog P5-01, ADR-0049): a Pomodoro timer drawn from server timestamps,
+ * The focus screen: the timer (backlog P5-01, ADR-0049) or the analytics (P5-02, ADR-0050),
+ * switched with `?view=analytics` so each is a link of its own.
+ */
+export function FocusView() {
+  const t = useTranslations('focus.views');
+  const view = parseFocusView(useSearchParams().get('view'));
+  return (
+    <div className="flex flex-col gap-6">
+      <nav aria-label={t('label')} data-focus-views="">
+        <ul className="inline-flex gap-1 rounded-lg border border-border p-1">
+          {FOCUS_VIEWS.map((v) => (
+            <li key={v}>
+              <Link
+                href={v === 'timer' ? '/focus' : '/focus?view=analytics'}
+                aria-current={view === v ? 'page' : undefined}
+                className={cn(
+                  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-4 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50',
+                  view === v
+                    ? 'bg-accent/15 font-semibold text-text-primary'
+                    : 'text-text-secondary hover:text-text-primary',
+                )}
+                data-focus-view={v}
+              >
+                {t(v)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {view === 'analytics' ? <FocusAnalyticsView /> : <FocusTimerScreen />}
+    </div>
+  );
+}
+
+/**
+ * The timer screen (backlog P5-01, ADR-0049): a Pomodoro timer drawn from server timestamps,
  * start / pause / resume / finish / skip break / abandon, task and goal links, a distraction-free
  * full-screen view, today's focus against the daily target, and the history. Everything recorded
  * comes from the server; reloading or backgrounding the tab loses nothing.
  */
-export function FocusView() {
+function FocusTimerScreen() {
   const t = useTranslations('focus');
   const query = useFocusState();
   const [settingsOpen, setSettingsOpen] = useState(false);
