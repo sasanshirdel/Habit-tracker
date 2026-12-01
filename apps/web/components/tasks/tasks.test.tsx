@@ -263,15 +263,23 @@ describe('TasksView', () => {
   });
 
   it('groups the calendar view by due date', async () => {
-    nav.view = 'calendar';
-    renderView();
-    await screen.findByText('Write report');
-    expect(document.querySelector('[data-agenda-group="2026-11-30"]')).not.toBeNull();
-    expect(
-      within(document.querySelector('[data-agenda-group="none"]') as HTMLElement).getByText(
-        'Book flights',
-      ),
-    ).toBeTruthy();
+    // The fixture is due 2026-11-30: pin "today" before it (only `Date` is faked), or the task
+    // moves to the overdue group once the real date passes it.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-20T12:00:00Z'));
+    try {
+      nav.view = 'calendar';
+      renderView();
+      await screen.findByText('Write report');
+      expect(document.querySelector('[data-agenda-group="2026-11-30"]')).not.toBeNull();
+      expect(
+        within(document.querySelector('[data-agenda-group="none"]') as HTMLElement).getByText(
+          'Book flights',
+        ),
+      ).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('debounces the search into `q`', async () => {
