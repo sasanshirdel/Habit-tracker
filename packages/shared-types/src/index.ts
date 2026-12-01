@@ -305,3 +305,23 @@ export type {
   WellbeingSummary,
   WellbeingSummaryDay,
 } from './wellbeing.js';
+export {
+  ANALYTICS_GRANULARITIES,
+  ANALYTICS_LIMITS,
+  ANALYTICS_METRIC_FAMILIES,
+  ANALYTICS_METRIC_IDS,
+  ANALYTICS_VALUE_UNITS,
+} from './analytics.js';
+export type {
+  AnalyticsDefinitionsResponse,
+  AnalyticsGranularity,
+  AnalyticsMetricDefinition,
+  AnalyticsMetricFamily,
+  AnalyticsMetricId,
+  AnalyticsMetricSeries,
+  AnalyticsMetricsResponse,
+  AnalyticsPeriodValue,
+  AnalyticsValue,
+  AnalyticsValueSource,
+  AnalyticsValueUnit,
+} from './analytics.js';

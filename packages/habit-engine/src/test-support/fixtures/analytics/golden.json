@@ -1,0 +1,907 @@
+{
+  "description": "Golden datasets of the metric registry (P6-01, ADR-0055, docs/metrics.md §7). Expected values were worked out by hand from the written definitions; ratios are compared to 12 decimals. Instants are UTC; dates are local to the case's time zone.",
+  "cases": [
+    {
+      "name": "Gregorian, weeks from Monday, UTC: a skip, a pause, an archived habit, a frequency habit, goal corrections, late tasks, a focus block across midnight",
+      "input": {
+        "today": "2026-01-21",
+        "timeZone": "UTC",
+        "weekStart": "monday",
+        "calendar": "gregorian",
+        "habits": [
+          {
+            "id": "h1-daily",
+            "habitType": "binary",
+            "startsOn": "2026-01-05",
+            "versions": [
+              {
+                "effectiveFrom": "2026-01-05",
+                "schedule": {
+                  "kind": "daily"
+                }
+              }
+            ],
+            "records": [
+              ["2026-01-05", 1],
+              ["2026-01-06", 1],
+              ["2026-01-07", 1],
+              ["2026-01-08", 1],
+              ["2026-01-09", 1],
+              ["2026-01-10", "skip"],
+              ["2026-01-12", 1],
+              ["2026-01-13", 0],
+              ["2026-01-14", 1],
+              ["2026-01-15", 1],
+              ["2026-01-16", 1],
+              ["2026-01-17", 1],
+              ["2026-01-18", 1],
+              ["2026-01-19", 1],
+              ["2026-01-20", 1]
+            ]
+          },
+          {
+            "id": "h2-three-a-week",
+            "habitType": "frequency",
+            "startsOn": "2026-01-05",
+            "versions": [
+              {
+                "effectiveFrom": "2026-01-05",
+                "schedule": {
+                  "kind": "times_per_period",
+                  "period": "week",
+                  "timesPerPeriod": 3
+                }
+              }
+            ],
+            "records": [
+              ["2026-01-05", 1],
+              ["2026-01-07", 1],
+              ["2026-01-12", 1],
+              ["2026-01-13", 1],
+              ["2026-01-15", 1],
+              ["2026-01-20", 1]
+            ]
+          },
+          {
+            "id": "h3-mon-wed-fri",
+            "habitType": "binary",
+            "startsOn": "2026-01-05",
+            "versions": [
+              {
+                "effectiveFrom": "2026-01-05",
+                "schedule": {
+                  "kind": "weekdays",
+                  "daysOfWeek": [1, 3, 5]
+                }
+              }
+            ],
+            "pauses": [
+              {
+                "startsOn": "2026-01-12",
+                "endsOn": "2026-01-18"
+              }
+            ],
+            "records": [
+              ["2026-01-05", 1],
+              ["2026-01-09", 1],
+              ["2026-01-19", 1]
+            ]
+          },
+          {
+            "id": "h4-archived",
+            "habitType": "binary",
+            "startsOn": "2026-01-05",
+            "archivedOn": "2026-01-08",
+            "versions": [
+              {
+                "effectiveFrom": "2026-01-05",
+                "schedule": {
+                  "kind": "daily"
+                }
+              }
+            ],
+            "records": [
+              ["2026-01-05", 1],
+              ["2026-01-06", 1],
+              ["2026-01-07", 1]
+            ]
+          }
+        ],
+        "goals": [
+          {
+            "id": "g1-amount",
+            "status": "in_progress",
+            "startDate": "2026-01-01",
+            "targetDate": "2026-01-31",
+            "targetValue": 100,
+            "targetUnit": "km",
+            "entries": [
+              {
+                "id": "e1",
+                "kind": "progress",
+                "amount": 30,
+                "date": "2026-01-05",
+                "replacesId": null
+              },
+              {
+                "id": "e2",
+                "kind": "progress",
+                "amount": 40,
+                "date": "2026-01-15",
+                "replacesId": null
+              },
+              {
+                "id": "e3",
+                "kind": "correction",
+                "amount": 20,
+                "date": "2026-01-16",
+                "replacesId": "e1"
+              }
+            ],
+            "milestones": []
+          },
+          {
+            "id": "g2-milestones",
+            "status": "in_progress",
+            "startDate": "2026-01-05",
+            "targetDate": null,
+            "targetValue": null,
+            "targetUnit": null,
+            "entries": [],
+            "milestones": [
+              {
+                "completedOn": "2026-01-06"
+              },
+              {
+                "completedOn": "2026-01-14"
+              },
+              {
+                "completedOn": null
+              },
+              {
+                "completedOn": null
+              }
+            ]
+          },
+          {
+            "id": "g3-completed",
+            "status": "completed",
+            "startDate": "2026-01-01",
+            "targetDate": "2026-01-20",
+            "targetValue": 100,
+            "targetUnit": null,
+            "completedOn": "2026-01-10",
+            "entries": [
+              {
+                "id": "e4",
+                "kind": "progress",
+                "amount": 100,
+                "date": "2026-01-09",
+                "replacesId": null
+              }
+            ],
+            "milestones": []
+          },
+          {
+            "id": "g4-abandoned",
+            "status": "abandoned",
+            "startDate": "2026-01-01",
+            "targetDate": null,
+            "targetValue": null,
+            "targetUnit": null,
+            "entries": [],
+            "milestones": []
+          },
+          {
+            "id": "g5-unmeasured",
+            "status": "not_started",
+            "startDate": "2026-01-02",
+            "targetDate": "2026-01-30",
+            "targetValue": null,
+            "targetUnit": null,
+            "entries": [],
+            "milestones": []
+          },
+          {
+            "id": "g6-archived",
+            "status": "in_progress",
+            "startDate": "2026-01-01",
+            "targetDate": "2026-01-31",
+            "targetValue": 10,
+            "targetUnit": null,
+            "archivedOn": "2026-01-13",
+            "entries": [],
+            "milestones": []
+          }
+        ],
+        "tasks": [
+          {
+            "id": "t1-on-time",
+            "status": "completed",
+            "createdOn": "2026-01-02",
+            "dueDate": "2026-01-08",
+            "completedOn": "2026-01-07"
+          },
+          {
+            "id": "t2-late",
+            "status": "completed",
+            "createdOn": "2026-01-02",
+            "dueDate": "2026-01-08",
+            "completedOn": "2026-01-12"
+          },
+          {
+            "id": "t3-overdue",
+            "status": "todo",
+            "createdOn": "2026-01-03",
+            "dueDate": "2026-01-09"
+          },
+          {
+            "id": "t4-cancelled",
+            "status": "cancelled",
+            "createdOn": "2026-01-03",
+            "dueDate": "2026-01-06"
+          },
+          {
+            "id": "t5-no-due",
+            "status": "completed",
+            "createdOn": "2026-01-03",
+            "dueDate": null,
+            "completedOn": "2026-01-09"
+          },
+          {
+            "id": "t6-in-progress",
+            "status": "in_progress",
+            "createdOn": "2026-01-15",
+            "dueDate": "2026-01-16"
+          },
+          {
+            "id": "t7-archived",
+            "status": "todo",
+            "createdOn": "2026-01-02",
+            "dueDate": "2026-01-10",
+            "archivedOn": "2026-01-14"
+          }
+        ],
+        "focusSegments": [
+          {
+            "id": "s1",
+            "kind": "focus",
+            "status": "completed",
+            "startedAt": "2026-01-06T10:00:00Z",
+            "endedAt": "2026-01-06T10:25:00Z",
+            "plannedMinutes": 25,
+            "actualSeconds": 1500
+          },
+          {
+            "id": "s2",
+            "kind": "focus",
+            "status": "abandoned",
+            "startedAt": "2026-01-07T09:00:00Z",
+            "endedAt": "2026-01-07T09:10:00Z",
+            "plannedMinutes": 25,
+            "actualSeconds": 600
+          },
+          {
+            "id": "s3",
+            "kind": "focus",
+            "status": "completed",
+            "startedAt": "2026-01-11T23:50:00Z",
+            "endedAt": "2026-01-12T00:10:00Z",
+            "plannedMinutes": 20,
+            "actualSeconds": 1200
+          },
+          {
+            "id": "s4",
+            "kind": "focus",
+            "status": "completed",
+            "startedAt": "2026-01-20T08:00:00Z",
+            "endedAt": "2026-01-20T08:50:00Z",
+            "plannedMinutes": 50,
+            "actualSeconds": 3000
+          },
+          {
+            "id": "s5",
+            "kind": "short_break",
+            "status": "completed",
+            "startedAt": "2026-01-06T10:25:00Z",
+            "endedAt": "2026-01-06T10:30:00Z",
+            "plannedMinutes": 5,
+            "actualSeconds": 300
+          }
+        ]
+      },
+      "expect": [
+        {
+          "granularity": "week",
+          "start": "2026-01-05",
+          "end": "2026-01-11",
+          "values": {
+            "habits.active": 4,
+            "habits.completed": 12,
+            "habits.missed": 3,
+            "habits.skipped": 1,
+            "habits.completion_rate": 0.8,
+            "habits.consistency": 0.7916666666666666,
+            "habits.current_streak": {
+              "day": 5,
+              "period": 0
+            },
+            "habits.longest_streak": {
+              "day": 5,
+              "period": 0
+            },
+            "habits.weekday_completion": {
+              "1": {
+                "completed": 3,
+                "missed": 0,
+                "rate": 1
+              },
+              "2": {
+                "completed": 2,
+                "missed": 0,
+                "rate": 1
+              },
+              "3": {
+                "completed": 2,
+                "missed": 1,
+                "rate": 0.6666666666666666
+              },
+              "4": {
+                "completed": 1,
+                "missed": 0,
+                "rate": 1
+              },
+              "5": {
+                "completed": 2,
+                "missed": 0,
+                "rate": 1
+              },
+              "6": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "7": {
+                "completed": 0,
+                "missed": 1,
+                "rate": 0
+              }
+            },
+            "habits.heatmap": {
+              "2026-01-05": 4,
+              "2026-01-06": 2,
+              "2026-01-07": 3,
+              "2026-01-08": 1,
+              "2026-01-09": 2,
+              "2026-01-10": 0,
+              "2026-01-11": 0
+            },
+            "goals.active": 4,
+            "goals.completed": 1,
+            "goals.progress_average": 0.18333333333333335,
+            "goals.on_track": 0,
+            "goals.off_track": 2,
+            "tasks.completed": 2,
+            "tasks.overdue": 3,
+            "tasks.on_time_rate": 1,
+            "focus.time": 2100,
+            "focus.sessions": 2
+          }
+        },
+        {
+          "granularity": "week",
+          "start": "2026-01-12",
+          "end": "2026-01-18",
+          "values": {
+            "habits.active": 3,
+            "habits.completed": 9,
+            "habits.missed": 1,
+            "habits.skipped": 0,
+            "habits.completion_rate": 0.9,
+            "habits.consistency": 0.9285714285714286,
+            "habits.current_streak": {
+              "day": 5,
+              "period": 1
+            },
+            "habits.longest_streak": {
+              "day": 5,
+              "period": 1
+            },
+            "habits.weekday_completion": {
+              "1": {
+                "completed": 1,
+                "missed": 0,
+                "rate": 1
+              },
+              "2": {
+                "completed": 0,
+                "missed": 1,
+                "rate": 0
+              },
+              "3": {
+                "completed": 1,
+                "missed": 0,
+                "rate": 1
+              },
+              "4": {
+                "completed": 1,
+                "missed": 0,
+                "rate": 1
+              },
+              "5": {
+                "completed": 1,
+                "missed": 0,
+                "rate": 1
+              },
+              "6": {
+                "completed": 1,
+                "missed": 0,
+                "rate": 1
+              },
+              "7": {
+                "completed": 1,
+                "missed": 0,
+                "rate": 1
+              }
+            },
+            "habits.heatmap": {
+              "2026-01-12": 2,
+              "2026-01-13": 1,
+              "2026-01-14": 1,
+              "2026-01-15": 2,
+              "2026-01-16": 1,
+              "2026-01-17": 1,
+              "2026-01-18": 1
+            },
+            "goals.active": 3,
+            "goals.completed": 0,
+            "goals.progress_average": 0.55,
+            "goals.on_track": 1,
+            "goals.off_track": 0,
+            "tasks.completed": 1,
+            "tasks.overdue": 2,
+            "tasks.on_time_rate": 0,
+            "focus.time": 600,
+            "focus.sessions": 0
+          }
+        },
+        {
+          "granularity": "week",
+          "start": "2026-01-19",
+          "end": "2026-01-25",
+          "values": {
+            "habits.active": 3,
+            "habits.completed": 3,
+            "habits.missed": 0,
+            "habits.skipped": 0,
+            "habits.completion_rate": 1,
+            "habits.consistency": 1,
+            "habits.current_streak": {
+              "day": 7,
+              "period": 1
+            },
+            "habits.longest_streak": {
+              "day": 7,
+              "period": 1
+            },
+            "habits.weekday_completion": {
+              "1": {
+                "completed": 2,
+                "missed": 0,
+                "rate": 1
+              },
+              "2": {
+                "completed": 1,
+                "missed": 0,
+                "rate": 1
+              },
+              "3": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "4": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "5": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "6": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "7": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              }
+            },
+            "habits.heatmap": {
+              "2026-01-19": 2,
+              "2026-01-20": 2,
+              "2026-01-21": 0
+            },
+            "goals.active": 3,
+            "goals.completed": 0,
+            "goals.progress_average": 0.55,
+            "goals.on_track": 0,
+            "goals.off_track": 1,
+            "tasks.completed": 0,
+            "tasks.overdue": 2,
+            "tasks.on_time_rate": null,
+            "focus.time": 3000,
+            "focus.sessions": 1
+          }
+        },
+        {
+          "granularity": "day",
+          "start": "2026-01-13",
+          "end": "2026-01-13",
+          "values": {
+            "habits.completed": 0,
+            "habits.missed": 1,
+            "habits.completion_rate": 0,
+            "habits.active": 3
+          }
+        },
+        {
+          "granularity": "day",
+          "start": "2026-01-11",
+          "end": "2026-01-11",
+          "values": {
+            "habits.completed": 2,
+            "habits.missed": 2,
+            "focus.time": 600,
+            "focus.sessions": 1
+          }
+        },
+        {
+          "granularity": "day",
+          "start": "2026-01-12",
+          "end": "2026-01-12",
+          "values": {
+            "focus.time": 600,
+            "focus.sessions": 0,
+            "tasks.completed": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "Asia/Tehran, Solar Hijri months, weeks from Saturday: a Saturday habit with a skip, a focus block across local midnight, no goals or tasks",
+      "input": {
+        "today": "2026-01-25",
+        "timeZone": "Asia/Tehran",
+        "weekStart": "saturday",
+        "calendar": "solar_hijri",
+        "habits": [
+          {
+            "id": "h-saturday",
+            "habitType": "binary",
+            "startsOn": "2025-12-20",
+            "versions": [
+              {
+                "effectiveFrom": "2025-12-20",
+                "schedule": {
+                  "kind": "weekdays",
+                  "daysOfWeek": [6]
+                },
+                "weekStart": "saturday",
+                "calendar": "solar_hijri"
+              }
+            ],
+            "records": [
+              ["2025-12-27", 1],
+              ["2026-01-03", 1],
+              ["2026-01-10", "skip"],
+              ["2026-01-17", 1],
+              ["2026-01-24", 1]
+            ]
+          }
+        ],
+        "goals": [],
+        "tasks": [],
+        "focusSegments": [
+          {
+            "id": "s-midnight",
+            "kind": "focus",
+            "status": "completed",
+            "startedAt": "2026-01-14T20:00:00Z",
+            "endedAt": "2026-01-14T21:00:00Z",
+            "plannedMinutes": 60,
+            "actualSeconds": 3600
+          }
+        ]
+      },
+      "expect": [
+        {
+          "granularity": "month",
+          "start": "2025-12-22",
+          "end": "2026-01-20",
+          "values": {
+            "habits.active": 1,
+            "habits.completed": 3,
+            "habits.missed": 0,
+            "habits.skipped": 1,
+            "habits.completion_rate": 1,
+            "habits.consistency": 1,
+            "habits.current_streak": {
+              "day": 3,
+              "period": null
+            },
+            "habits.longest_streak": {
+              "day": 3,
+              "period": null
+            },
+            "habits.weekday_completion": {
+              "1": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "2": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "3": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "4": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "5": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "6": {
+                "completed": 3,
+                "missed": 0,
+                "rate": 1
+              },
+              "7": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              }
+            },
+            "habits.heatmap": {
+              "2025-12-22": 0,
+              "2025-12-23": 0,
+              "2025-12-24": 0,
+              "2025-12-25": 0,
+              "2025-12-26": 0,
+              "2025-12-27": 1,
+              "2025-12-28": 0,
+              "2025-12-29": 0,
+              "2025-12-30": 0,
+              "2025-12-31": 0,
+              "2026-01-01": 0,
+              "2026-01-02": 0,
+              "2026-01-03": 1,
+              "2026-01-04": 0,
+              "2026-01-05": 0,
+              "2026-01-06": 0,
+              "2026-01-07": 0,
+              "2026-01-08": 0,
+              "2026-01-09": 0,
+              "2026-01-10": 0,
+              "2026-01-11": 0,
+              "2026-01-12": 0,
+              "2026-01-13": 0,
+              "2026-01-14": 0,
+              "2026-01-15": 0,
+              "2026-01-16": 0,
+              "2026-01-17": 1,
+              "2026-01-18": 0,
+              "2026-01-19": 0,
+              "2026-01-20": 0
+            },
+            "goals.active": 0,
+            "goals.completed": 0,
+            "goals.progress_average": null,
+            "goals.on_track": 0,
+            "goals.off_track": 0,
+            "tasks.completed": 0,
+            "tasks.overdue": 0,
+            "tasks.on_time_rate": null,
+            "focus.time": 3600,
+            "focus.sessions": 1
+          }
+        },
+        {
+          "granularity": "month",
+          "start": "2026-01-21",
+          "end": "2026-02-19",
+          "values": {
+            "habits.completed": 1,
+            "habits.current_streak": {
+              "day": 4,
+              "period": null
+            },
+            "habits.weekday_completion": {
+              "1": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "2": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "3": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "4": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "5": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "6": {
+                "completed": 1,
+                "missed": 0,
+                "rate": 1
+              },
+              "7": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              }
+            },
+            "habits.heatmap": {
+              "2026-01-21": 0,
+              "2026-01-22": 0,
+              "2026-01-23": 0,
+              "2026-01-24": 1,
+              "2026-01-25": 0
+            }
+          }
+        },
+        {
+          "granularity": "week",
+          "start": "2026-01-17",
+          "end": "2026-01-23",
+          "values": {
+            "habits.completed": 1,
+            "habits.skipped": 0
+          }
+        },
+        {
+          "granularity": "week",
+          "start": "2025-12-20",
+          "end": "2025-12-26",
+          "values": {
+            "habits.completed": 0,
+            "habits.missed": 1,
+            "habits.completion_rate": 0
+          }
+        },
+        {
+          "granularity": "day",
+          "start": "2026-01-14",
+          "end": "2026-01-14",
+          "values": {
+            "focus.time": 1800,
+            "focus.sessions": 1
+          }
+        },
+        {
+          "granularity": "day",
+          "start": "2026-01-15",
+          "end": "2026-01-15",
+          "values": {
+            "focus.time": 1800,
+            "focus.sessions": 0
+          }
+        }
+      ]
+    },
+    {
+      "name": "no data: a new account sees zeros and nulls, never invented numbers",
+      "input": {
+        "today": "2026-03-04",
+        "timeZone": "Europe/Berlin",
+        "weekStart": "sunday",
+        "calendar": "gregorian",
+        "habits": [],
+        "goals": [],
+        "tasks": [],
+        "focusSegments": []
+      },
+      "expect": [
+        {
+          "granularity": "week",
+          "start": "2026-03-01",
+          "end": "2026-03-07",
+          "values": {
+            "habits.active": 0,
+            "habits.completed": 0,
+            "habits.missed": 0,
+            "habits.skipped": 0,
+            "habits.completion_rate": null,
+            "habits.consistency": null,
+            "habits.current_streak": {
+              "day": null,
+              "period": null
+            },
+            "habits.longest_streak": {
+              "day": null,
+              "period": null
+            },
+            "habits.weekday_completion": {
+              "1": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "2": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "3": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "4": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "5": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "6": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              },
+              "7": {
+                "completed": 0,
+                "missed": 0,
+                "rate": null
+              }
+            },
+            "habits.heatmap": {
+              "2026-03-01": 0,
+              "2026-03-02": 0,
+              "2026-03-03": 0,
+              "2026-03-04": 0
+            },
+            "goals.active": 0,
+            "goals.completed": 0,
+            "goals.progress_average": null,
+            "goals.on_track": 0,
+            "goals.off_track": 0,
+            "tasks.completed": 0,
+            "tasks.overdue": 0,
+            "tasks.on_time_rate": null,
+            "focus.time": 0,
+            "focus.sessions": 0
+          }
+        }
+      ]
+    }
+  ]
+}
