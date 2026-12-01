@@ -18,6 +18,7 @@ import {
   useJournalTags,
   useUpdateJournalEntry,
 } from '@/lib/journal/queries';
+import { DictationButton } from '@/components/voice/dictation-button';
 import { MoodPicker } from './mood-picker';
 
 /** Autosave waits this long after the last change. */
@@ -402,6 +403,11 @@ export function JournalEditor({
           placeholder={t('editor.bodyPlaceholder')}
           aria-describedby={`${ids}-count`}
           onChange={(e) => change({ body: e.target.value })}
+        />
+        <DictationButton
+          target={() => document.getElementById(`${ids}-body`) as HTMLTextAreaElement | null}
+          maxLength={JOURNAL_LIMITS.bodyMaxLength}
+          onInsert={(body) => change({ body })}
         />
         <span
           id={`${ids}-count`}

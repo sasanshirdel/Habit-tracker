@@ -2,7 +2,7 @@
 import type { Capture, CaptureList } from '@habit/shared-types';
 import { Toaster, UiProvider } from '@habit/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,8 @@ import { ApiError } from '@/lib/api/errors';
 import type { Locale } from '@/lib/i18n/config';
 import { formats } from '@/lib/i18n/formats';
 import { messages } from '@/lib/i18n/messages';
+import { VOICE_CONSENT_KEY } from '@/lib/voice/consent';
+import { resetDictationDetection } from '@/components/voice/dictation-button';
 import { InboxView } from './inbox-view';
 import {
   CAPTURE_DRAFT_KEY,
@@ -43,6 +45,50 @@ vi.mock('@/lib/api/api', () => ({
   publicApi: { post: vi.fn() },
   csrfTokens: { remember: vi.fn(), get: vi.fn(), forget: vi.fn() },
 }));
+
+// Dictation (P5-06, ADR-0054): a fake Web Speech recogniser the tests drive.
+class FakeSpeech {
+  static last: FakeSpeech | null = null;
+  lang = '';
+  continuous = true;
+  interimResults = false;
+  maxAlternatives = 0;
+  onstart: (() => void) | null = null;
+  onresult: ((event: unknown) => void) | null = null;
+  onerror: ((event: { error: string }) => void) | null = null;
+  onend: (() => void) | null = null;
+  constructor() {
+    FakeSpeech.last = this;
+  }
+  start() {
+    this.onstart?.();
+  }
+  stop() {
+    this.onend?.();
+  }
+  abort() {
+    this.onend?.();
+  }
+  say(text: string) {
+    act(() => {
+      this.onresult?.({
+        resultIndex: 0,
+        results: [Object.assign([{ transcript: text }], { isFinal: true })],
+      });
+    });
+  }
+}
+function installFakeSpeech() {
+  (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition = FakeSpeech;
+  Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
+  window.localStorage.setItem(VOICE_CONSENT_KEY, 'v1');
+  resetDictationDetection();
+}
+function removeFakeSpeech() {
+  delete (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition;
+  window.localStorage.clear();
+  resetDictationDetection();
+}
 
 const C1 = '00000000-0000-4000-8000-0000000000c1';
 const T1 = '00000000-0000-4000-8000-0000000000a1';
@@ -137,6 +183,42 @@ describe('QuickCapture', () => {
     expect((await screen.findAllByText(en.capture.saved)).length).toBeGreaterThan(0);
     expect(window.sessionStorage.getItem(CAPTURE_DRAFT_KEY)).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(main));
+  });
+
+  it('has no mic button where dictation is unsupported (jsdom has no Web Speech API)', async () => {
+    const user = userEvent.setup();
+    renderUi(<QuickCapture />);
+    await user.click(screen.getByRole('button', { name: en.capture.open }));
+    const dialog = await screen.findByRole('dialog', { name: en.capture.title });
+    expect(within(dialog).queryByRole('button', { name: en.voice.start })).toBeNull();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('dictates at the cursor; Escape stops listening and keeps the dialog open (P5-06)', async () => {
+    installFakeSpeech();
+    try {
+      const user = userEvent.setup();
+      renderUi(<QuickCapture />);
+      await user.click(screen.getByRole('button', { name: en.capture.open }));
+      const dialog = await screen.findByRole('dialog', { name: en.capture.title });
+      const box = within(dialog).getByRole<HTMLTextAreaElement>('textbox', {
+        name: en.capture.textLabel,
+      });
+      await user.type(box, 'call about');
+      box.setSelectionRange(4, 4);
+      await user.click(within(dialog).getByRole('button', { name: en.voice.start }));
+      FakeSpeech.last!.say('the bank');
+      expect(box.value).toBe('call the bank about');
+      expect(window.sessionStorage.getItem(CAPTURE_DRAFT_KEY)).toBe('call the bank about');
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      expect(within(dialog).getByRole('button', { name: en.voice.start })).toBeTruthy();
+      expect(screen.getByRole('dialog', { name: en.capture.title })).toBeTruthy();
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    } finally {
+      removeFakeSpeech();
+    }
   });
 
   it('ignores the shortcut while typing in a field', async () => {

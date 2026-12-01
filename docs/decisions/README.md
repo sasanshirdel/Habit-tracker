@@ -58,5 +58,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0051](0051-journal.md)                                       | Journal: private entries, tags, Persian-aware prefix search, calendar history             | Accepted          |
 | [0052](0052-quick-capture.md)                                 | Quick capture: a private inbox, converted to a task or a journal entry in one transaction | Accepted          |
 | [0053](0053-wellbeing.md)                                     | Wellbeing check-ins: explicit opt-in, separate tables, deletable on or off                | Accepted          |
+| [0054](0054-voice-dictation.md)                               | Voice-to-text dictation: browser speech recognition behind a provider seam, no audio kept | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

@@ -2437,5 +2437,30 @@
       "title": "How are you feeling?",
       "action": "Check in"
     }
+  },
+  "voice": {
+    "start": "Dictate",
+    "stop": "Stop",
+    "listening": "Listening… speak now.",
+    "stopHint": "Press Escape or Stop to finish.",
+    "stopped": "Dictation stopped. The text was added where your cursor was.",
+    "consent": {
+      "title": "Before you dictate",
+      "body": "Your browser turns your speech into text. This app never receives, uploads or keeps your audio — only the text is added to this field, and you can edit it before saving.",
+      "vendor": "Your browser’s maker may process the audio on its own servers (for example, Chrome sends it to Google). Your browser will also ask for microphone access.",
+      "remember": "Remember my choice on this device",
+      "accept": "Start dictation",
+      "decline": "Not now"
+    },
+    "errors": {
+      "notAllowed": "Microphone access was blocked. Allow it in your browser’s site settings to dictate.",
+      "noSpeech": "No speech was heard. Try again a little closer to the microphone.",
+      "network": "Speech recognition needs a connection to your browser’s speech service. Check your connection, or type instead.",
+      "audioCapture": "No microphone was found. Check that one is connected.",
+      "aborted": "Dictation was interrupted.",
+      "languageNotSupported": "Your browser can’t recognise this language. You can still type.",
+      "unsupported": "Dictation isn’t available in this browser. You can still type.",
+      "unknown": "Dictation stopped unexpectedly. You can try again or type."
+    }
   }
 }

@@ -121,4 +121,15 @@ describe('next.config headers', () => {
     );
     expect(nextConfig.poweredByHeader).toBe(false);
   });
+
+  it('allows the microphone for this origin only (dictation, ADR-0054) and keeps the rest off', () => {
+    const policy = WEB_SECURITY_HEADERS.find((h) => h.key === 'Permissions-Policy')?.value ?? '';
+    const features = Object.fromEntries(
+      policy.split(',').map((part) => part.trim().split('=') as [string, string]),
+    );
+    expect(features.microphone).toBe('(self)');
+    for (const off of ['camera', 'geolocation', 'payment', 'usb', 'serial', 'bluetooth']) {
+      expect(features[off], off).toBe('()');
+    }
+  });
 });

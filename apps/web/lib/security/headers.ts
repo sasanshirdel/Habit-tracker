@@ -84,10 +84,11 @@ export const WEB_SECURITY_HEADERS: ReadonlyArray<{ key: string; value: string }>
   { key: 'Origin-Agent-Cluster', value: '?1' },
   { key: 'X-DNS-Prefetch-Control', value: 'off' },
   { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
-  // Powerful features off until a feature needs one (e.g. microphone for voice journal, P5).
+  // Powerful features off unless a feature needs one: the microphone is allowed for this origin
+  // only (no iframes or other origins), for dictation (P5-06, ADR-0054).
   {
     key: 'Permissions-Policy',
     value:
-      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()',
+      'camera=(), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()',
   },
 ]);
