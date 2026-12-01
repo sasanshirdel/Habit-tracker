@@ -621,6 +621,43 @@
         "confirm": "Delete my account",
         "deleting": "Deleting…"
       }
+    },
+    "wellbeing": {
+      "title": "Wellbeing",
+      "summary": "Optional mood, energy and stress check-ins. Off unless you turn it on.",
+      "description": "A private way to note how you feel. Nothing is tracked until you turn it on, and you can delete everything at any time.",
+      "loading": "Loading your wellbeing settings…",
+      "statusOff": "Wellbeing check-ins are off.",
+      "statusOn": "Wellbeing check-ins are on.",
+      "consentedAt": "You turned them on {when}.",
+      "recordCount": "{count, plural, =0 {No check-ins saved.} one {# check-in saved.} other {# check-ins saved.}}",
+      "turnOn": "Turn on check-ins",
+      "turnOff": "Turn off check-ins",
+      "open": "Open wellbeing",
+      "consent": {
+        "title": "Turn on wellbeing check-ins?",
+        "body": "You can note your mood, energy and stress on a 1–5 scale, with an optional short note. This is sensitive personal data:",
+        "points": {
+          "private": "Only you can see it. It is not shared, used for insights or shown to anyone else.",
+          "export": "It is included when you download your data.",
+          "delete": "You can turn it off and delete it at any time."
+        },
+        "notMedical": "Check-ins are a personal note, not a medical or diagnostic tool.",
+        "agree": "I agree to store these check-ins",
+        "confirm": "Turn on",
+        "cancel": "Cancel"
+      },
+      "off": {
+        "title": "Turn off wellbeing check-ins?",
+        "body": "The wellbeing page and check-in prompts will be hidden.",
+        "deleteData": "Also delete all my wellbeing check-ins",
+        "deleteHint": "If you leave this unticked, your check-ins are kept so you can turn the feature back on later. You can delete them here at any time.",
+        "confirm": "Turn off",
+        "cancel": "Keep on"
+      },
+      "deleteAll": "Delete all check-ins",
+      "saved": "Wellbeing settings saved",
+      "failed": "Could not save. Try again."
     }
   },
   "habits": {
@@ -2312,5 +2349,93 @@
     "loadFailed": "Couldn’t load your inbox.",
     "conflict": "This note changed somewhere else. The inbox now shows the latest version.",
     "failed": "Something went wrong. Try again."
+  },
+  "wellbeing": {
+    "title": "Wellbeing",
+    "description": "Note how you feel. Only you can see your check-ins.",
+    "loading": "Loading your check-ins…",
+    "off": {
+      "title": "Wellbeing check-ins are off",
+      "description": "Turn them on in settings if you want to note your mood, energy and stress. Nothing is tracked until you do.",
+      "action": "Go to wellbeing settings"
+    },
+    "metrics": {
+      "mood": "Mood",
+      "energy": "Energy",
+      "stress": "Stress"
+    },
+    "levels": {
+      "mood": {
+        "1": "Very low",
+        "2": "Low",
+        "3": "Okay",
+        "4": "Good",
+        "5": "Very good"
+      },
+      "energy": {
+        "1": "Very low",
+        "2": "Low",
+        "3": "Moderate",
+        "4": "High",
+        "5": "Very high"
+      },
+      "stress": {
+        "1": "Very low",
+        "2": "Low",
+        "3": "Moderate",
+        "4": "High",
+        "5": "Very high"
+      }
+    },
+    "checkIn": {
+      "title": "Check in",
+      "hint": "Choose any of the three; one is enough. Press a chosen value again to clear it.",
+      "note": "Note (optional)",
+      "noteHint": "Up to {max, number} characters.",
+      "save": "Save check-in",
+      "saving": "Saving…",
+      "saved": "Check-in saved",
+      "needOne": "Choose at least one of mood, energy or stress.",
+      "failed": "Could not save the check-in. Try again."
+    },
+    "chart": {
+      "title": "Daily averages",
+      "range": "Range",
+      "days": "{days, plural, one {# day} other {# days}}",
+      "summary": "{count, plural, =0 {No check-ins in this range.} one {Averages for # day with check-ins.} other {Averages for # days with check-ins.}}",
+      "empty": "No check-ins in this range yet.",
+      "showTable": "Show as a table",
+      "tableCaption": "Daily averages",
+      "day": "Day",
+      "count": "Check-ins"
+    },
+    "recent": {
+      "title": "Recent check-ins",
+      "empty": "No check-ins in the last {days, number} days.",
+      "value": "{metric}: {value} of 5 ({name})",
+      "delete": "Delete",
+      "deleteLabel": "Delete the check-in of {when}"
+    },
+    "confirmDelete": {
+      "title": "Delete this check-in?",
+      "body": "It is deleted for good.",
+      "confirm": "Delete",
+      "cancel": "Cancel",
+      "done": "Check-in deleted",
+      "failed": "Could not delete. Try again."
+    },
+    "confirmDeleteAll": {
+      "title": "Delete all check-ins?",
+      "body": "Every wellbeing check-in you saved is deleted for good. Wellbeing stays turned on.",
+      "confirm": "Delete all",
+      "cancel": "Cancel",
+      "done": "{count, plural, =0 {Nothing to delete} one {# check-in deleted} other {# check-ins deleted}}",
+      "failed": "Could not delete. Try again."
+    },
+    "settingsLink": "Wellbeing settings",
+    "prompt": {
+      "title": "How are you feeling?",
+      "action": "Check in"
+    }
   }
 }

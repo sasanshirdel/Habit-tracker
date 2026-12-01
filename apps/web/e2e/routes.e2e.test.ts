@@ -259,6 +259,20 @@ describe('application shell (P1-11)', () => {
       expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
     });
 
+    it(`/${locale}/settings/wellbeing and /${locale}/wellbeing (P5-05) render behind the auth gate`, async () => {
+      for (const path of [`/${locale}/settings/wellbeing`, `/${locale}/wellbeing`]) {
+        const res = await get(path);
+        expect(res.status).toBe(200);
+        const html = await res.text();
+        expect(htmlTag(html)).toContain(`dir="${dir}"`);
+        expect(html).toContain('data-auth-gate="checking"');
+        // Sensitive and opt-in: no state, toggle or check-ins in the server HTML.
+        expect(html).not.toContain('data-wellbeing-settings');
+        expect(html).not.toContain('data-wellbeing-view');
+        expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
+      }
+    });
+
     it.each(['profile', 'preferences'])(
       `/${locale}/settings/%s (P2-07) renders inside the shell behind the auth gate`,
       async (page) => {

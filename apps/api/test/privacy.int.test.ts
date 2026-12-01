@@ -189,7 +189,10 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'planner',
         'reviews',
         'tasks',
+        'wellbeing',
       ]);
+      // P5-05 (ADR-0053): never opted in → no settings and no records.
+      expect(doc.sections.wellbeing).toEqual({ settings: null, records: [] });
       expect(doc.sections.journal).toEqual({ entries: [], tags: [] });
       expect(doc.sections.captures).toEqual({ captures: [] });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });

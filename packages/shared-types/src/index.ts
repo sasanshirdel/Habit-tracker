@@ -296,3 +296,12 @@ export type {
   CaptureList,
   CaptureStatus,
 } from './captures.js';
+export { WELLBEING_LIMITS, WELLBEING_METRICS } from './wellbeing.js';
+export type {
+  MoodRecord,
+  MoodRecordList,
+  WellbeingMetric,
+  WellbeingSettings,
+  WellbeingSummary,
+  WellbeingSummaryDay,
+} from './wellbeing.js';

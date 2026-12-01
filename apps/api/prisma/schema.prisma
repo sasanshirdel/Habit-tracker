@@ -195,6 +195,8 @@ model User {
   journalTags          JournalTag[]
   journalEntryTags     JournalEntryTag[]
   captures             Capture[]
+  wellbeingSettings    WellbeingSettings?
+  moodRecords          MoodRecord[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1322,4 +1324,40 @@ model Capture {
 
   @@index([userId, status, createdAt(sort: Desc), id(sort: Desc)])
   @@map("captures")
+}
+
+/// Wellbeing opt-in (P5-05, ADR-0053): one row per user once they first choose; no row = disabled.
+/// `consented_at` is when the user last opted in (kept after opting out; CHECK: enabled → set).
+model WellbeingSettings {
+  userId      String    @id @map("user_id") @db.Uuid
+  enabled     Boolean   @default(false)
+  consentedAt DateTime? @map("consented_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("wellbeing_settings")
+}
+
+/// A mood / energy / stress check-in (P5-05, ADR-0053). Each metric 1..5 or null, at least one
+/// set (CHECK); several per local date (≤ 20, enforced by the service under an advisory lock).
+model MoodRecord {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  recordedAt DateTime @map("recorded_at") @db.Timestamptz(3)
+  /// Local date of `recorded_at` in the profile time zone at write time.
+  localDate  DateTime @map("local_date") @db.Date
+  mood       Int?     @db.SmallInt
+  energy     Int?     @db.SmallInt
+  stress     Int?     @db.SmallInt
+  /// 1..500 characters when set.
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, localDate(sort: Desc), recordedAt(sort: Desc), id(sort: Desc)])
+  @@map("mood_records")
 }

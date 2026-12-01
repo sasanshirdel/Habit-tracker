@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { QueryError } from '@/components/status/query-error';
+import { WellbeingPrompt } from '@/components/wellbeing/wellbeing-prompt';
 import { usePreferences } from '@/lib/account/preferences';
 import type { PeriodOptions } from '@/lib/habits/detail';
 import { longDate } from '@/lib/habits/format';
@@ -73,13 +74,16 @@ export function JournalView() {
   }
 
   return (
-    <JournalBrowser
-      today={today}
-      selected={selected}
-      options={options}
-      params={params}
-      navigate={navigate}
-    />
+    <div className="flex flex-col gap-4">
+      <WellbeingPrompt />
+      <JournalBrowser
+        today={today}
+        selected={selected}
+        options={options}
+        params={params}
+        navigate={navigate}
+      />
+    </div>
   );
 }
 

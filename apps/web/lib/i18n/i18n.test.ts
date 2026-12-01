@@ -146,6 +146,8 @@ const SAMPLE_VALUES = {
   reasons: 'due today · high priority',
   reason: 'no free slot long enough is left',
   duration: '30 min',
+  // Wellbeing (P5-05): a metric's name.
+  metric: 'Mood',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

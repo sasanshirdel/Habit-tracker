@@ -175,6 +175,10 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/tasks/{taskId}/restore',
       '/tasks/{taskId}/undelete',
       '/tasks/recurrence-preview',
+      '/wellbeing/records',
+      '/wellbeing/records/{recordId}',
+      '/wellbeing/settings',
+      '/wellbeing/summary',
     ]);
     expect(op(doc, '/health', 'get').operationId).toBe('getLiveness');
     expect(op(doc, '/health/ready', 'get').operationId).toBe('getReadiness');
@@ -201,6 +205,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'Reviews',
       'Task tags',
       'Tasks',
+      'Wellbeing',
     ]);
     // P2-07: profile and preferences are read with GET and changed with PATCH.
     expect(op(doc, '/account/profile', 'patch').operationId).toBe('updateProfile');
@@ -324,6 +329,15 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/captures/{captureId}/convert', 'post', 'convertCapture'],
       ['/captures/{captureId}/discard', 'post', 'discardCapture'],
       ['/captures/{captureId}/restore', 'post', 'restoreCapture'],
+      // P5-05 (ADR-0053): wellbeing check-ins.
+      ['/wellbeing/settings', 'get', 'getWellbeingSettings'],
+      ['/wellbeing/settings', 'put', 'saveWellbeingSettings'],
+      ['/wellbeing/records', 'get', 'listMoodRecords'],
+      ['/wellbeing/records', 'post', 'createMoodRecord'],
+      ['/wellbeing/records', 'delete', 'deleteAllMoodRecords'],
+      ['/wellbeing/records/{recordId}', 'patch', 'updateMoodRecord'],
+      ['/wellbeing/records/{recordId}', 'delete', 'deleteMoodRecord'],
+      ['/wellbeing/summary', 'get', 'getWellbeingSummary'],
     ];
     for (const [path, method, operationId] of [...habitOps, ...goalOps, ...taskOps]) {
       expect(op(doc, path, method).operationId).toBe(operationId);
@@ -435,6 +449,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'JournalTag',
       'JournalTagList',
       'LoginResponse',
+      'MoodRecord',
+      'MoodRecordList',
       'NotFoundError',
       'NotReadyError',
       'PageInfo',
@@ -484,6 +500,12 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'ValidationFailedError',
       'ValidationIssue',
       'VerificationEmailAcceptedResponse',
+      'WellbeingBulkDelete',
+      'WellbeingConflictError',
+      'WellbeingDisabledError',
+      'WellbeingNotFoundError',
+      'WellbeingSettings',
+      'WellbeingSummary',
     ]);
     // Unused components are pruned; PageInfo is reachable since the P2-08 lists.
     expect(doc.components.schemas.PageInfo).toBeDefined();

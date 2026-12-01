@@ -13,6 +13,7 @@ import { IdentityModule } from './modules/identity/index.js';
 import { PlannerModule } from './modules/planner/index.js';
 import { ReviewsModule } from './modules/reviews/index.js';
 import { TasksModule } from './modules/tasks/index.js';
+import { WellbeingModule } from './modules/wellbeing/index.js';
 import { QueueModule } from './queue/queue.module.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 
@@ -43,6 +44,7 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     FocusModule,
     JournalModule,
     CapturesModule,
+    WellbeingModule,
   ],
 })
 export class AppModule {}
