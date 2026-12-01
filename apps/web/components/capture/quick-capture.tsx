@@ -188,7 +188,7 @@ export function QuickCapture() {
         <DialogContent
           closeLabel={t('close')}
           data-capture-dialog=""
-          className="top-[15%] translate-y-0 sm:max-w-lg"
+          className="top-[15%] max-h-[calc(85dvh-1rem)] translate-y-0 overflow-y-auto sm:max-w-lg"
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             document.getElementById(CAPTURE_TEXT_ID)?.focus();
