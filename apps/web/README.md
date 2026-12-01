@@ -117,6 +117,14 @@ Next.js 16 App Router frontend, bilingual from the first page:
   `lib/focus/queries.ts`. Entry: the nav and "Focus timer" on the planner. Tests:
   `focus.test.tsx`, Playwright `e2e/browser/focus.spec.ts` (en, fa, 360 px, hidden tab with
   `page.clock`).
+- **Focus analytics** (P5-02, ADR-0050): `/{locale}/focus?view=analytics` (Timer / Analytics
+  links above both views) renders `components/focus/focus-analytics.tsx` over
+  `GET /focus/analytics` (`useFocusAnalytics`): a 7 / 30 / 90-day or custom range, KPI tiles,
+  per-day bars with the daily target line (weekly above 92 days), the hour-of-day chart and the top
+  tasks / goals. Plain SVG (no chart dependency), each chart with a `<desc>` summary and a data
+  table; mirrored in RTL, Persian digits and the profile calendar; empty state. Tests:
+  `focus-analytics.test.tsx`, Playwright `e2e/browser/focus-analytics.spec.ts` (en, fa, 360 px,
+  empty).
 - **Reviews** (P4-09, ADR-0047): `/{locale}/reviews` renders `components/reviews/reviews-view.tsx`
   (`?kind=daily|weekly&date=`, prev / today / next) over `GET /reviews/preview`. `review-flow.tsx`
   is the four-step guided review (summary, reflect with a 1–5 rating, next focus, finish) keyed by
