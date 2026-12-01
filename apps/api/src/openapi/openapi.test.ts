@@ -103,6 +103,11 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/auth/session',
       '/auth/verification/confirm',
       '/auth/verification/resend',
+      '/captures',
+      '/captures/{captureId}',
+      '/captures/{captureId}/convert',
+      '/captures/{captureId}/discard',
+      '/captures/{captureId}/restore',
       '/focus/analytics',
       '/focus/sessions',
       '/focus/sessions/{sessionId}/abandon',
@@ -176,6 +181,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
     expect(doc.tags.map((t) => t.name)).toEqual([
       'Account',
       'Auth',
+      'Captures',
       'Focus',
       'Goal links',
       'Goal progress',
@@ -309,6 +315,15 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/journal/tags', 'get', 'listJournalTags'],
       ['/journal/tags/{tagId}', 'patch', 'renameJournalTag'],
       ['/journal/tags/{tagId}', 'delete', 'deleteJournalTag'],
+      // P5-04 (ADR-0052): quick capture.
+      ['/captures', 'get', 'listCaptures'],
+      ['/captures', 'post', 'createCapture'],
+      ['/captures/{captureId}', 'get', 'getCapture'],
+      ['/captures/{captureId}', 'patch', 'updateCapture'],
+      ['/captures/{captureId}', 'delete', 'deleteCapture'],
+      ['/captures/{captureId}/convert', 'post', 'convertCapture'],
+      ['/captures/{captureId}/discard', 'post', 'discardCapture'],
+      ['/captures/{captureId}/restore', 'post', 'restoreCapture'],
     ];
     for (const [path, method, operationId] of [...habitOps, ...goalOps, ...taskOps]) {
       expect(op(doc, path, method).operationId).toBe(operationId);
@@ -331,6 +346,11 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'ApiError',
       'ApiErrorCode',
       'AuthenticatedUser',
+      'Capture',
+      'CaptureConflictError',
+      'CaptureConversion',
+      'CaptureList',
+      'CaptureNotFoundError',
       'CheckInConflictError',
       'CheckInRefusedError',
       'ClientDescription',

@@ -74,6 +74,11 @@ const SENSITIVE_KEYS = new Set([
   'snippet',
   'snippets',
   'highlight',
+  // Quick capture (P5-04, ADR-0052): the captured text and the web dialog's unsaved draft.
+  'capture',
+  'captures',
+  'capturetext',
+  'draft',
 ]);
 
 /**

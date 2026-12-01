@@ -194,6 +194,7 @@ model User {
   journalEntries       JournalEntry[]
   journalTags          JournalTag[]
   journalEntryTags     JournalEntryTag[]
+  captures             Capture[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1283,4 +1284,42 @@ model JournalEntryTag {
   @@index([tagId, userId])
   @@index([entryId, userId])
   @@map("journal_entry_tags")
+}
+
+/// Where a quick capture stands (P5-04, ADR-0052).
+enum CaptureStatus {
+  inbox
+  converted
+  discarded
+
+  @@map("capture_status")
+}
+
+/// What a converted capture became (P5-04, ADR-0052).
+enum CaptureKind {
+  task
+  journal
+
+  @@map("capture_kind")
+}
+
+/// A quick capture (P5-04, ADR-0052): a short private note waiting in the inbox for triage into a
+/// task or a journal entry. `converted_id` is a plain id (no FK): the task or entry may later be
+/// deleted without touching the capture. CHECKs tie the status to the conversion columns.
+model Capture {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  userId        String        @map("user_id") @db.Uuid
+  /// 1..2000 characters.
+  text          String
+  status        CaptureStatus @default(inbox)
+  convertedKind CaptureKind?  @map("converted_kind")
+  convertedId   String?       @map("converted_id") @db.Uuid
+  version       Int           @default(1)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("captures")
 }

@@ -63,6 +63,10 @@ async function expectTouchTargets(page: Page, scope = '[data-habits-view]'): Pro
 
 /** A horizontal drag across the week strip (mouse pointer events, the same handler as touch). */
 async function swipeStrip(page: Page, dx: number): Promise<void> {
+  // From the top: the page may be scrolled (the phone `main` keeps room for the quick-capture
+  // button, P5-04), and a strip under the sticky header would hand the gesture to the header.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => window.scrollY === 0);
   const box = (await page.locator('[data-week-strip]').boundingBox())!;
   const y = box.y + box.height / 2;
   const x = box.x + box.width / 2 - dx / 2;

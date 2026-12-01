@@ -134,6 +134,15 @@ Next.js 16 App Router frontend, bilingual from the first page:
   after typing with `expectedVersion`, a load-newer / keep-mine choice on 409, delete with
   confirmation). Data: `lib/journal/queries.ts`. Tests: `journal.test.tsx`, Playwright
   `e2e/browser/journal.spec.ts` (en, fa with the Arabic ي query, calendar, two-tab conflict, 360 px).
+- **Quick capture** (P5-04, ADR-0052): `components/capture/quick-capture.tsx`, mounted by the shell
+  on every app page: `QuickCaptureHeader` (Capture button and inbox link with the waiting count,
+  from `md`) and `QuickCapture` (floating button above the phone bottom bar, the global `Alt+N` /
+  `C` shortcut — never in fields or over another dialog — and the dialog: Enter saves, Shift+Enter
+  is a new line, draft mirrored to `sessionStorage`, "Try again" after a failed save, focus back
+  to the opener). `/{locale}/inbox` renders `inbox-view.tsx` (Make task, Add to journal, Edit,
+  Discard with Undo; live-region confirmations). Data: `lib/captures/queries.ts`. Tests:
+  `capture.test.tsx`, Playwright `e2e/browser/capture.spec.ts` (shortcut and header button from
+  several pages, ≤ 2 interactions, convert to task / journal, discard + undo; fa 360 px FAB, RTL).
 - **Reviews** (P4-09, ADR-0047): `/{locale}/reviews` renders `components/reviews/reviews-view.tsx`
   (`?kind=daily|weekly&date=`, prev / today / next) over `GET /reviews/preview`. `review-flow.tsx`
   is the four-step guided review (summary, reflect with a 1–5 rating, next focus, finish) keyed by

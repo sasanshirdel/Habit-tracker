@@ -181,6 +181,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       // ADR-0039, with milestones and progress since P4-02, ADR-0041; P4-04 `tasks`, ADR-0040).
       expect(Object.keys(doc.sections)).toEqual([
         'account',
+        'captures',
         'focus',
         'goals',
         'habits',
@@ -190,6 +191,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'tasks',
       ]);
       expect(doc.sections.journal).toEqual({ entries: [], tags: [] });
+      expect(doc.sections.captures).toEqual({ captures: [] });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
       expect(doc.sections.reviews).toEqual({ reviews: [] });
       expect(doc.sections.focus).toMatchObject({ settings: { version: 0 }, sessions: [] });
