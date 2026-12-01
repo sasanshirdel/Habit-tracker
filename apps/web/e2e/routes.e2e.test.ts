@@ -335,6 +335,15 @@ describe('application shell (P1-11)', () => {
     );
   });
 
+  it('serves the quick-capture inbox, which is not a primary section (P5-04)', async () => {
+    const en = await get('/en/inbox');
+    expect(en.status).toBe(200);
+    expect(await en.text()).toContain('<title>Inbox · Habit Tracker</title>');
+    expect(await (await get('/fa/inbox')).text()).toContain(
+      '<title>صندوق ورودی · ردیاب عادت</title>',
+    );
+  });
+
   it('unprefixed section paths redirect to the negotiated locale', async () => {
     const res = await get('/habits', { 'accept-language': 'fa' });
     expect(res.status).toBe(307);
