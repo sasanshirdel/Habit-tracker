@@ -302,4 +302,35 @@ describe('structured logging (P1-07)', () => {
       forRequest(write.headers['x-request-id'] as string).find((r) => r.context === 'HttpAccess'),
     ).toMatchObject({ http: { route: '/api/v1/captures' } });
   });
+
+  it('never logs wellbeing values or notes (P5-05, ADR-0053)', async () => {
+    const payload = {
+      mood: 'wellbeing-mood-secret',
+      energy: 'wellbeing-energy-secret',
+      stress: 'wellbeing-stress-secret',
+      note: 'wellbeing-note-secret یادداشت حال',
+      moodRecord: { value: 'wellbeing-nested-secret' },
+    };
+    const careless = await http().post('/api/v1/logging-test/sensitive').send(payload).expect(201);
+    const write = await http()
+      .post('/api/v1/wellbeing/records')
+      .send({ mood: 2, note: payload.note });
+    await settle();
+    expect(write.status).toBeGreaterThanOrEqual(400);
+    const output = lines.join('\n');
+    for (const leak of [
+      'wellbeing-mood-secret',
+      'wellbeing-energy-secret',
+      'wellbeing-stress-secret',
+      'wellbeing-note-secret',
+      'یادداشت حال',
+      'wellbeing-nested-secret',
+    ]) {
+      expect(output).not.toContain(leak);
+    }
+    expect(forRequest(careless.headers['x-request-id'] as string).length).toBeGreaterThan(0);
+    expect(
+      forRequest(write.headers['x-request-id'] as string).find((r) => r.context === 'HttpAccess'),
+    ).toMatchObject({ http: { route: '/api/v1/wellbeing/records' } });
+  });
 });

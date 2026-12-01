@@ -31,6 +31,9 @@ const SENSITIVE_KEY_PARTS = [
   'cvc',
   'iban',
   'journal',
+  // Wellbeing (P5-05, ADR-0053): `wellbeingNote`, `moodRecord(s)`; mood/energy/stress/note below.
+  'wellbeing',
+  'moodrecord',
   'signature',
   'recoverycode',
   'databaseurl',

@@ -412,3 +412,20 @@ export {
   type CaptureUpdateRequest,
   type CaptureVersionBody,
 } from './captures.js';
+export {
+  WELLBEING_VALIDATION_LIMITS,
+  moodRecordCreateSchema,
+  moodRecordUpdateSchema,
+  wellbeingDayCount,
+  wellbeingNoteSchema,
+  wellbeingRangeQuerySchema,
+  wellbeingScaleSchema,
+  wellbeingSettingsSaveSchema,
+  type MoodRecordCreateInput,
+  type MoodRecordCreateRequest,
+  type MoodRecordUpdateInput,
+  type MoodRecordUpdateRequest,
+  type WellbeingRangeQuery,
+  type WellbeingSettingsSaveInput,
+  type WellbeingSettingsSaveRequest,
+} from './wellbeing.js';

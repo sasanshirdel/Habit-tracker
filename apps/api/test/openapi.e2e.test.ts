@@ -151,6 +151,10 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/tasks/{taskId}/restore',
       '/tasks/{taskId}/undelete',
       '/tasks/recurrence-preview',
+      '/wellbeing/records',
+      '/wellbeing/records/{recordId}',
+      '/wellbeing/settings',
+      '/wellbeing/summary',
     ]);
   });
 
