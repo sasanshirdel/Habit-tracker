@@ -232,3 +232,14 @@ typed snapshot of one user's habits, goals, tasks and focus segments. It compose
 code: the units of `computeMetrics` (internal `completionSeries` / `streaksAsOf`, one pass per
 habit for all periods), `computeStatuses`, `focusAnalytics` and goal progress (`summarizeProgress`,
 moved here from the API in P6-01). Golden datasets: `src/test-support/fixtures/analytics/*.json`.
+
+## Insight detectors (P6-03, ADR-0057)
+
+`detectInsights(input)` turns the same `AnalyticsInput` into evidence-backed insights — high / low
+habit completion, the overall completion trend, a weekday below a habit's other scheduled days,
+task overload — using only registry metrics over whole weeks that ended before today
+(`closedWeeks`). Every threshold is in `INSIGHT_RULES` (`docs/metrics.md` §9); `confidenceOf`
+answers nothing below a detector's minimum and `high` only when every high threshold holds. Each
+insight has a stable id (`v<INSIGHT_RULES_VERSION>:<type>:<subject>:<from>..<to>`) and message keys
+with numeric parameters only. Golden tests (Asia/Tehran, Solar Hijri, Saturday weeks) and seeded
+property tests: `src/insights*.test.ts`.

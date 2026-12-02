@@ -265,3 +265,44 @@ Every metric id has at least one expectation, and shuffled inputs give identical
   weeks and merges them only where that is exact: counts and seconds are summed, the completion
   and weekday rates are pooled from the summed completed / missed counts, "as of" metrics take the
   last week's value, and consistency and the on-time rate (not mergeable) are not shown.
+
+## 9. Insight detectors (P6-03)
+
+Rule-based, deterministic observations built on the registry above
+([ADR-0057](decisions/0057-insight-detection.md); code: `detectInsights` and `INSIGHT_RULES` in
+`packages/habit-engine/src/insights.ts`, rules version 1). Read through `GET /api/v1/insights`
+(signed in, own data only, computed on read, nothing stored, at most 20 insights, highest
+confidence first) and shown on `/{locale}/insights`.
+
+- **Ranges** are whole weeks (the user's week start) that ended before today; the running week is
+  never read. **Judged** = completed + missed occurrences (`habits.completed` +
+  `habits.missed`); open, skipped, paused and unscheduled days are not data. Per-habit values are
+  the registry's metrics over an input holding that one habit.
+- **Confidence**: below a detector's minimum there is **no insight**; `high` needs every high
+  threshold (and the medium ones); otherwise `medium` when the medium thresholds hold, else `low`.
+- Per-habit detectors look at habits tracked today (not archived, not ended), at most 100.
+
+| Type                                            | Rule                                                                                                                                                                    | Metric                      | Minimum (else nothing)                                  | Medium                  | High                                           |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------- | ----------------------- | ---------------------------------------------- |
+| `high_completion`                               | completed ÷ judged ≥ 0.8 over the last 4 closed weeks                                                                                                                   | `habits.completion_rate`    | 8 judged                                                | 14 judged               | 28 judged, data in all 4 weeks                 |
+| `low_completion`                                | completed ÷ judged ≤ 0.4 over the last 4 closed weeks                                                                                                                   | `habits.completion_rate`    | 8 judged                                                | 14 judged               | 28 judged, data in all 4 weeks                 |
+| `completion_trend_up` / `completion_trend_down` | pooled completion of all habits, last 6 closed weeks vs the 6 before, \|change\| ≥ 0.15                                                                                 | `habits.completion_rate`    | each window 10 judged and 3 weeks with data             | each 20 judged, 4 weeks | each 40 judged, 6 weeks, \|change\| ≥ 0.2      |
+| `missed_weekday`                                | a weekday of a day habit with share ≤ (share of its other scheduled days − 0.3) and ≥ 3 misses, over 12 closed weeks; the largest gap wins (ties: lower ISO weekday)    | `habits.weekday_completion` | 4 judged dates of the weekday, 12 of the other weekdays | 6 of the weekday        | 10 of the weekday, 30 of the others, gap ≥ 0.4 |
+| `task_overload`                                 | open (to do / in progress, not archived) tasks overdue today + due within the next 7 days ≥ 5 and ≥ 1.5 × max(1, tasks completed per week over the last 6 closed weeks) | `tasks.overdue`             | 4 weeks of task history (from the first task loaded)    | 6 tasks completed       | 12 completed, 6 weeks of history, ratio ≥ 2    |
+
+Each insight carries its evidence (`sampleSize`, `periodsWithData`, named values and, for trends,
+weekdays and overload, a comparison side), a suggested action and a success measure checked over
+the following weeks:
+
+- high completion: completion stays ≥ 80 % over the next 4 weeks;
+- low completion: completion reaches the current share + 20 points (rounded up to 5) over 4 weeks;
+- trend up: overall completion stays ≥ the recent share; trend down: it returns to the earlier
+  share, over 4 weeks;
+- missed weekday: that weekday reaches the midpoint of its share and the other days' share
+  (rounded up to 5 points) over 4 weeks;
+- overload: open tasks overdue or due within 7 days fall to the usual weekly completions
+  (rounded up, at least 1) within 2 weeks.
+
+Sentences are message keys with numeric parameters (`insights.types.<type>.*`); a test bans
+judgment and causal words in every en and fa template. The id
+`v1:<type>:<subject kind>:<subject id or ->:<from>..<to>` is stable for the same data and range.

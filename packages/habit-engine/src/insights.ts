@@ -1,5 +1,5 @@
 /**
- * Insight detectors (backlog P6-03, ADR-0057, `docs/metrics.md` §8): rule-based, deterministic
+ * Insight detectors (backlog P6-03, ADR-0057, `docs/metrics.md` §9): rule-based, deterministic
  * observations about one user's habits and tasks, each backed by the numbers it rests on. Pure —
  * no I/O, no clock: the same {@link AnalyticsInput} always gives the same insights.
  *

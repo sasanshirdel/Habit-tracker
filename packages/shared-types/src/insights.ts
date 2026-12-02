@@ -1,5 +1,5 @@
 /**
- * Insights (backlog P6-03, ADR-0057, `docs/metrics.md` §8): the contract of `GET /insights` —
+ * Insights (backlog P6-03, ADR-0057, `docs/metrics.md` §9): the contract of `GET /insights` —
  * evidence-backed, rule-based observations about the user's own habits and tasks, computed on
  * read by the pure detectors in `@habit/habit-engine` from P6-01 registry metrics.
  *
