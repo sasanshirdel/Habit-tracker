@@ -260,3 +260,8 @@ Every metric id has at least one expectation, and shuffled inputs give identical
   / 12 months to today); a metric without values at that granularity → 400 `VALIDATION_FAILED`.
   Signed in, own data only, rate-limit class `default`. Each period carries `start`, `end`,
   `closed`, `source` (`snapshot` / `live`), `value` and `computedAt`.
+- **The dashboard** (`/{locale}/overview`, P6-02, [ADR-0056](decisions/0056-performance-dashboard.md))
+  shows these values as they are for this week or this month. For a custom range it reads whole
+  weeks and merges them only where that is exact: counts and seconds are summed, the completion
+  and weekday rates are pooled from the summed completed / missed counts, "as of" metrics take the
+  last week's value, and consistency and the on-time rate (not mergeable) are not shown.

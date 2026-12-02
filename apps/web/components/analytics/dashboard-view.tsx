@@ -54,7 +54,9 @@ export function DashboardView() {
   const weeks = wide === false ? HEATMAP_WEEKS.narrow : HEATMAP_WEEKS.wide;
   const summary = useAnalyticsMetrics(today ? summaryQuery(selection, today) : null);
   const trend = useAnalyticsMetrics(today ? trendQuery(selection, granularity, today) : null);
-  const heat = useAnalyticsMetrics(today ? heatmapQuery(selection, today, weeks) : null);
+  const heat = useAnalyticsMetrics(
+    today && wide !== null ? heatmapQuery(selection, today, weeks) : null,
+  );
 
   const pick = (next: DashboardMode) => {
     setMode(next);
