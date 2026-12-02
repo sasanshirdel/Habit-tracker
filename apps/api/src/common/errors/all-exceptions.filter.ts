@@ -53,6 +53,11 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   NOT_READY: 'Service not ready.',
   SERVICE_UNAVAILABLE: 'Service unavailable.',
   QUEUE_UNAVAILABLE: 'Background processing is temporarily unavailable.',
+  AI_RATE_LIMITED: 'Too many AI requests; wait a moment.',
+  AI_QUOTA_EXCEEDED: 'Your AI usage limit for this period is reached.',
+  AI_BUDGET_EXHAUSTED: 'AI is paused for now.',
+  AI_UNAVAILABLE: 'AI is not available right now.',
+  AI_CONTENT_BLOCKED: 'The AI request was refused by the content policy.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */
@@ -73,6 +78,8 @@ const EXPECTED_SERVER_CODES: ReadonlySet<ApiErrorCode> = new Set([
   'NOT_READY',
   'SERVICE_UNAVAILABLE',
   'QUEUE_UNAVAILABLE',
+  'AI_BUDGET_EXHAUSTED',
+  'AI_UNAVAILABLE',
 ]);
 
 export interface MappedError {
@@ -80,6 +87,18 @@ export interface MappedError {
   error: Omit<ApiErrorBody['error'], 'requestId'>;
   /** Unexpected errors are logged with their stack; expected client errors are not. */
   unexpected: boolean;
+  /**
+   * `Retry-After` (seconds) for 429/503 errors whose details carry `retryAfterSeconds` (the AI
+   * errors, P7-02); the platform rate limiter sets its own header.
+   */
+  retryAfterSeconds?: number;
+}
+
+function retryAfterOf(status: number, details: unknown): number | undefined {
+  if (status !== 429 && status !== 503) return undefined;
+  if (typeof details !== 'object' || details === null) return undefined;
+  const value = (details as { retryAfterSeconds?: unknown }).retryAfterSeconds;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : undefined;
 }
 
 function hasStringProp<K extends string>(value: unknown, key: K): value is Record<K, string> {
@@ -96,7 +115,10 @@ export function mapException(exception: unknown): MappedError {
     const error: MappedError['error'] = { code: exception.code, message: exception.message };
     if (exception.details !== undefined) error.details = exception.details;
     const unexpected = exception.getStatus() >= 500 && !EXPECTED_SERVER_CODES.has(exception.code);
-    return { status: exception.getStatus(), error, unexpected };
+    const mapped: MappedError = { status: exception.getStatus(), error, unexpected };
+    const retryAfterSeconds = retryAfterOf(mapped.status, exception.details);
+    if (retryAfterSeconds !== undefined) mapped.retryAfterSeconds = retryAfterSeconds;
+    return mapped;
   }
   // Domain errors with a known code (e.g. QueueUnavailableError from the queue module).
   if (hasStringProp(exception, 'code') && exception.code === 'QUEUE_UNAVAILABLE') {
@@ -170,6 +192,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (httpAdapter.isHeadersSent(res)) return;
     const body: ApiErrorBody = { error: { ...mapped.error, requestId } };
     httpAdapter.setHeader(res, REQUEST_ID_HEADER, requestId);
+    if (mapped.retryAfterSeconds !== undefined) {
+      httpAdapter.setHeader(res, 'Retry-After', String(mapped.retryAfterSeconds));
+    }
     httpAdapter.reply(res, body, mapped.status);
   }
 }

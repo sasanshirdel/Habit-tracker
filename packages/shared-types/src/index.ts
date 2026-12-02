@@ -413,4 +413,11 @@ export type {
   GeneratedReviewWeekdayLine,
 } from './generated-reviews.js';
 
-export type { AiStatusResponse } from './ai.js';
+export type {
+  AiErrorDetails,
+  AiLimitName,
+  AiStatusResponse,
+  AiUsageAmount,
+  AiUsagePeriod,
+  AiUsageResponse,
+} from './ai.js';

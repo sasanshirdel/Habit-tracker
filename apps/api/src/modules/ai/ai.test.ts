@@ -31,7 +31,10 @@ describe('AI module wiring (ADR-0061)', () => {
   it('GET /ai/status returns exactly enabled + provider, never the key', () => {
     for (const AI_PROVIDER of ['fake', 'none']) {
       const config = aiConfigFromEnv(configOf({ AI_PROVIDER, AI_API_KEY: SENTINEL }));
-      const body = new AiController(createAiProviderFromConfig(config)).status();
+      const body = new AiController(
+        createAiProviderFromConfig(config),
+        undefined as never,
+      ).status();
       expect(body).toEqual({ enabled: AI_PROVIDER === 'fake', provider: AI_PROVIDER });
       expect(aiStatusSchema.parse(body)).toEqual(body);
       expect(JSON.stringify(body)).not.toContain(SENTINEL);

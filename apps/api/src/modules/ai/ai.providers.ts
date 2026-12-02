@@ -3,16 +3,25 @@ import { ConfigService } from '@nestjs/config';
 import {
   createAiProviderFromConfig,
   resolveAiConfig,
+  resolveAiUsagePolicy,
+  type AiUsagePolicy,
   type AiCallEvent,
   type AiConfig,
   type AiLogger,
   type AiProvider,
 } from '@habit/ai';
 import type { BaseEnv } from '../../config/env.js';
+import { RedisRateLimitStore, type RateLimitStore } from '../../rate-limit/index.js';
+import { AiGateway } from './ai-gateway.js';
+import { AiUsageStore } from './ai-usage.store.js';
 
 /** Injection tokens of the AI layer (ADR-0061). Inject `AI_PROVIDER`; never an adapter. */
 export const AI_CONFIG = Symbol('AI_CONFIG');
 export const AI_PROVIDER = Symbol('AI_PROVIDER');
+/** The usage policy (quotas, rate, budget, prices) from env (P7-02, ADR-0062). */
+export const AI_USAGE_POLICY = Symbol('AI_USAGE_POLICY');
+/** Redis counters for the per-user AI rate limit (shared across processes). */
+export const AI_RATE_LIMIT_STORE = Symbol('AI_RATE_LIMIT_STORE');
 
 /** The validated environment's AI settings → the effective config (key stays wrapped). */
 export function aiConfigFromEnv(config: ConfigService<BaseEnv, true>): AiConfig {
@@ -24,6 +33,23 @@ export function aiConfigFromEnv(config: ConfigService<BaseEnv, true>): AiConfig 
     AI_MAX_RETRIES: config.get('AI_MAX_RETRIES', { infer: true }),
     AI_REPAIR_INVALID_OUTPUT: config.get('AI_REPAIR_INVALID_OUTPUT', { infer: true }),
     AI_API_KEY: config.get('AI_API_KEY', { infer: true }),
+  });
+}
+
+/** The validated environment's usage settings → the effective policy. */
+export function aiUsagePolicyFromEnv(config: ConfigService<BaseEnv, true>): AiUsagePolicy {
+  const get = <K extends keyof BaseEnv>(name: K) => config.get(name, { infer: true }) as BaseEnv[K];
+  return resolveAiUsagePolicy({
+    AI_QUOTA_DAILY_REQUESTS: get('AI_QUOTA_DAILY_REQUESTS'),
+    AI_QUOTA_DAILY_TOKENS: get('AI_QUOTA_DAILY_TOKENS'),
+    AI_QUOTA_MONTHLY_REQUESTS: get('AI_QUOTA_MONTHLY_REQUESTS'),
+    AI_QUOTA_MONTHLY_TOKENS: get('AI_QUOTA_MONTHLY_TOKENS'),
+    AI_RATE_LIMIT_PER_MINUTE: get('AI_RATE_LIMIT_PER_MINUTE'),
+    AI_RESERVE_TOKENS: get('AI_RESERVE_TOKENS'),
+    AI_BUDGET_MONTHLY_MICROS: get('AI_BUDGET_MONTHLY_MICROS'),
+    AI_COST_CURRENCY: get('AI_COST_CURRENCY'),
+    AI_PRICE_INPUT_MICROS_PER_MTOK: get('AI_PRICE_INPUT_MICROS_PER_MTOK'),
+    AI_PRICE_OUTPUT_MICROS_PER_MTOK: get('AI_PRICE_OUTPUT_MICROS_PER_MTOK'),
   });
 }
 
@@ -53,5 +79,22 @@ export const aiProviders: Provider[] = [
     inject: [AI_CONFIG],
     useFactory: (config: AiConfig): AiProvider =>
       createAiProviderFromConfig(config, { logger: new NestAiLogger() }),
+  },
+  {
+    provide: AI_USAGE_POLICY,
+    inject: [ConfigService],
+    useFactory: aiUsagePolicyFromEnv,
+  },
+  { provide: AI_RATE_LIMIT_STORE, useClass: RedisRateLimitStore },
+  AiUsageStore,
+  {
+    provide: AiGateway,
+    inject: [AI_PROVIDER, AiUsageStore, AI_RATE_LIMIT_STORE, AI_USAGE_POLICY],
+    useFactory: (
+      provider: AiProvider,
+      store: AiUsageStore,
+      rateLimit: RateLimitStore,
+      policy: AiUsagePolicy,
+    ): AiGateway => new AiGateway({ provider, store, rateLimit, policy }),
   },
 ];

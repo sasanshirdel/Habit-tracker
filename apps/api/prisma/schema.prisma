@@ -201,6 +201,8 @@ model User {
   recommendations      Recommendation[]
   experiments          Experiment[]
   generatedReviews     GeneratedReview[]
+  aiUsageEvents        AiUsageEvent[]
+  aiUsageCounters      AiUsageCounter[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1564,4 +1566,80 @@ model AiPromptVersion {
 
   @@unique([key, version])
   @@map("ai_prompt_versions")
+}
+
+/// AI usage ledger (backlog P7-02, ADR-0062): one row per `AiGateway.run` — the reservation
+/// (`reserved`), its outcome (`succeeded` | `failed`) or the refusal (`blocked_quota` |
+/// `blocked_rate` | `blocked_budget`). **Metadata only**: never a prompt, a model answer or a
+/// tool argument. Per user (cascades with the account) and exported (`ai` section).
+model AiUsageEvent {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  /// Caller's idempotency id (unique per user); `null` on refusals, which reserve nothing.
+  requestId      String?   @map("request_id") @db.Uuid
+  /// Product feature key (CHECK: `AI_FEATURES` in `@habit/ai`).
+  feature        String
+  /// Provider id and the model that answered (or was configured, before an answer).
+  provider       String
+  model          String?
+  promptKey      String?   @map("prompt_key")
+  promptVersion  Int?      @map("prompt_version")
+  /// reserved | succeeded | failed | blocked_quota | blocked_rate | blocked_budget (CHECK).
+  status         String
+  /// Typed error code (`AI_*`) of a failure or refusal.
+  errorCode      String?   @map("error_code")
+  reservedTokens Int       @default(0) @map("reserved_tokens")
+  inputTokens    Int       @default(0) @map("input_tokens")
+  outputTokens   Int       @default(0) @map("output_tokens")
+  totalTokens    Int       @default(0) @map("total_tokens")
+  /// Estimated cost in integer micro-units of `currency` (10⁻⁶; reserved estimate until settled).
+  costMicros     BigInt    @default(0) @map("cost_micros")
+  reservedMicros BigInt    @default(0) @map("reserved_micros")
+  currency       String    @db.Char(3)
+  latencyMs      Int?      @map("latency_ms")
+  /// The counter periods the reservation was taken from (reconciled against the same rows even
+  /// when the call ends after midnight): the user's local day, local month start, UTC month.
+  quotaDay       DateTime? @map("quota_day") @db.Date
+  quotaMonth     DateTime? @map("quota_month") @db.Date
+  budgetMonth    DateTime? @map("budget_month") @db.Date
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, requestId])
+  @@index([userId, createdAt])
+  @@map("ai_usage_events")
+}
+
+/// Per-user quota counters (backlog P7-02, ADR-0062): requests and tokens per local day
+/// (`period = day`) and per month of the user's calendar (`month`, Gregorian or Solar Hijri),
+/// keyed by the period's first local date. Updated with conditional upserts so concurrent
+/// reservations can never pass a limit. Derived from `ai_usage_events`, so not exported.
+model AiUsageCounter {
+  userId      String   @map("user_id") @db.Uuid
+  /// day | month (CHECK).
+  period      String
+  periodStart DateTime @map("period_start") @db.Date
+  requests    Int      @default(0)
+  tokens      Int      @default(0)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, period, periodStart])
+  @@map("ai_usage_counters")
+}
+
+/// Global AI spend per UTC month and currency (backlog P7-02, ADR-0062): the budget kill switch
+/// (`AI_BUDGET_MONTHLY_MICROS`). **System data**: no `user_id`, only totals.
+model AiBudgetCounter {
+  periodStart DateTime @map("period_start") @db.Date
+  currency    String   @db.Char(3)
+  costMicros  BigInt   @default(0) @map("cost_micros")
+  requests    Int      @default(0)
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@id([periodStart, currency])
+  @@map("ai_budget_counters")
 }

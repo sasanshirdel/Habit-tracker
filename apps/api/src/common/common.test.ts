@@ -84,6 +84,29 @@ describe('mapException', () => {
     expect(mapException(new ApiException(500, 'INTERNAL_ERROR', 'x')).unexpected).toBe(true);
   });
 
+  it('carries retryAfterSeconds of AI errors for the Retry-After header (P7-02)', () => {
+    const quota = mapException(
+      new ApiException(429, 'AI_QUOTA_EXCEEDED', 'x', {
+        retryAfterSeconds: 120,
+        limit: 'daily_requests',
+      }),
+    );
+    expect(quota).toMatchObject({ status: 429, retryAfterSeconds: 120, unexpected: false });
+    const budget = mapException(new ApiException(503, 'AI_BUDGET_EXHAUSTED', 'x', {}));
+    expect(budget.unexpected).toBe(false);
+    expect(budget.retryAfterSeconds).toBeUndefined();
+    expect(mapException(new ApiException(503, 'AI_UNAVAILABLE', 'x')).unexpected).toBe(false);
+    // Only for 429/503 and positive integers.
+    expect(
+      mapException(new ApiException(400, 'BAD_REQUEST', 'x', { retryAfterSeconds: 5 }))
+        .retryAfterSeconds,
+    ).toBeUndefined();
+    expect(
+      mapException(new ApiException(429, 'AI_RATE_LIMITED', 'x', { retryAfterSeconds: 0.5 }))
+        .retryAfterSeconds,
+    ).toBeUndefined();
+  });
+
   it('flags 5xx HttpExceptions as unexpected', () => {
     expect(mapException(new HttpException('x', 502)).unexpected).toBe(true);
   });

@@ -181,6 +181,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       // ADR-0039, with milestones and progress since P4-02, ADR-0041; P4-04 `tasks`, ADR-0040).
       expect(Object.keys(doc.sections)).toEqual([
         'account',
+        'ai',
         'analytics',
         'captures',
         'focus',
@@ -195,6 +196,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       ]);
       // P5-05 (ADR-0053): never opted in → no settings and no records.
       expect(doc.sections.wellbeing).toEqual({ settings: null, records: [] });
+      // P7-02 (ADR-0062): AI usage metadata (no prompts); none yet.
+      expect(doc.sections.ai).toEqual({ usageEvents: [] });
       // P6-01 (ADR-0055): snapshots are derived values and left out; the section stays empty.
       expect(doc.sections.analytics).toEqual({});
       expect(doc.sections.journal).toEqual({ entries: [], tags: [] });
@@ -324,6 +327,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
      */
     const SYSTEM_TABLES: Readonly<Record<string, string>> = {
       _prisma_migrations: "Prisma's migration ledger (schema history, no user data).",
+      ai_budget_counters:
+        'Global AI spend per UTC month (ADR-0062): totals only, no per-user data, not exported.',
       ai_prompt_versions:
         'System prompt templates authored by the team (ADR-0061): not per user, never holds user content, not exported.',
       users: 'The account root itself (exported under `account`, erased by the purge).',

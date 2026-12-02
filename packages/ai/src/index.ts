@@ -39,3 +39,23 @@ export {
   templateVariables,
 } from './prompt.js';
 export type { PromptErrorCode, PromptVariables } from './prompt.js';
+export {
+  AI_FEATURES,
+  AI_PRICE_TABLE,
+  AI_USAGE_STATUSES,
+  AiUsageConfigError,
+  aiUsageEnvSchema,
+  aiUsageEnvShape,
+  costMicros,
+  MICROS_PER_UNIT,
+  priceFor,
+  resolveAiUsagePolicy,
+} from './usage.js';
+export type {
+  AiFeature,
+  AiModelPrice,
+  AiQuotaLimits,
+  AiUsageEnv,
+  AiUsagePolicy,
+  AiUsageStatus,
+} from './usage.js';

@@ -61,6 +61,12 @@ export const API_ERROR_CODES = [
   'NOT_READY',
   'SERVICE_UNAVAILABLE',
   'QUEUE_UNAVAILABLE',
+  // P7-02 (ADR-0062): AI usage limits and availability.
+  'AI_RATE_LIMITED',
+  'AI_QUOTA_EXCEEDED',
+  'AI_BUDGET_EXHAUSTED',
+  'AI_UNAVAILABLE',
+  'AI_CONTENT_BLOCKED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

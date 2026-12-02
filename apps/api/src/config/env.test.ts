@@ -194,6 +194,35 @@ describe('AI settings (P7-01, ADR-0061)', () => {
   });
 });
 
+describe('AI usage settings (P7-02, ADR-0062)', () => {
+  it('are shared by the API and the worker, with interim defaults and no budget cap', () => {
+    for (const env of [validateEnv(required), validateWorkerEnv(required)]) {
+      expect(env).toMatchObject({
+        AI_QUOTA_DAILY_REQUESTS: 50,
+        AI_QUOTA_DAILY_TOKENS: 100_000,
+        AI_QUOTA_MONTHLY_REQUESTS: 1_000,
+        AI_QUOTA_MONTHLY_TOKENS: 1_000_000,
+        AI_RATE_LIMIT_PER_MINUTE: 10,
+        AI_RESERVE_TOKENS: 2_000,
+        AI_COST_CURRENCY: 'USD',
+      });
+      expect(env.AI_BUDGET_MONTHLY_MICROS).toBeUndefined();
+    }
+  });
+
+  it('accept a zero budget (kill switch) and refuse half a price override by name', () => {
+    expect(
+      validateEnv({ ...required, AI_BUDGET_MONTHLY_MICROS: '0' }).AI_BUDGET_MONTHLY_MICROS,
+    ).toBe(0);
+    expect(() => validateEnv({ ...required, AI_PRICE_INPUT_MICROS_PER_MTOK: '7' })).toThrow(
+      /AI_PRICE_\*: AI_PRICE_INPUT_MICROS_PER_MTOK and AI_PRICE_OUTPUT_MICROS_PER_MTOK/,
+    );
+    expect(() => validateEnv({ ...required, AI_RATE_LIMIT_PER_MINUTE: '0' })).toThrow(
+      /AI_RATE_LIMIT_PER_MINUTE/,
+    );
+  });
+});
+
 describe('validateWorkerEnv', () => {
   it('applies worker defaults and does not require API-only settings', () => {
     const env = validateWorkerEnv(required);

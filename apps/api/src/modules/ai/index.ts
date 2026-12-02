@@ -4,13 +4,33 @@
  * P7-01 (ADR-0061): the configured provider (`AI_PROVIDER` token; `none` or `fake` until the
  * owner chooses a vendor — ROADMAP #51), its config (`AI_CONFIG`), prompt versioning
  * (`AiPromptService`, table `ai_prompt_versions`) and `GET /ai/status`.
+ * P7-02 (ADR-0062): `AiGateway` (quotas, rate limit, budget, usage ledger, cost), `GET /ai/usage`.
  */
 export { AiModule } from './ai.module.js';
-export { AI_CONFIG, AI_PROVIDER, aiConfigFromEnv, NestAiLogger } from './ai.providers.js';
+export {
+  AI_CONFIG,
+  AI_PROVIDER,
+  AI_RATE_LIMIT_STORE,
+  AI_USAGE_POLICY,
+  aiConfigFromEnv,
+  aiUsagePolicyFromEnv,
+  NestAiLogger,
+} from './ai.providers.js';
+export {
+  AI_RATE_WINDOW_MS,
+  AiGateway,
+  LogAiUsageSink,
+  type AiGatewayDeps,
+  type AiRunContext,
+  type AiUsageEvent,
+  type AiUsageSink,
+} from './ai-gateway.js';
+export { AiUsageStore } from './ai-usage.store.js';
+export { aiUsagePeriods, type AiUsagePeriods } from './ai-usage.periods.js';
 export {
   AiPromptService,
   type AiPromptVersionRecord,
   type NewAiPromptVersion,
   type RenderedPrompt,
 } from './ai-prompts.service.js';
-export { aiStatusSchema } from './ai.schemas.js';
+export { aiStatusSchema, aiUsageSchema } from './ai.schemas.js';
