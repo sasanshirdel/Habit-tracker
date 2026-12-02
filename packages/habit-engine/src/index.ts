@@ -232,3 +232,17 @@ export {
   INSIGHT_WINDOW_WEEKS,
   type DetectInsightsOptions,
 } from './insights.js';
+export {
+  allowedTransitions,
+  OPEN_RECOMMENDATION_STATUSES,
+  planRecommendationSync,
+  RECOMMENDATION_STAMPS,
+  RECOMMENDATION_TRANSITIONS,
+  transitionRecommendation,
+  type RecommendationSyncLimits,
+  type RecommendationSyncPlan,
+  type RecommendationSyncRow,
+  type RecommendationTransitionErrorCode,
+  type RecommendationTransitionRequest,
+  type RecommendationTransitionResult,
+} from './recommendations.js';
