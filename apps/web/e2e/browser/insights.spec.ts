@@ -103,17 +103,21 @@ async function shot(page: Page, name: string, selector?: string): Promise<void> 
   if (!SHOTS) return;
   await page.mouse.move(0, 0);
   await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
-  const bar = page.locator('[data-nav="bottom"]');
-  const hasBar = (await bar.count()) > 0;
-  // Through the CSSOM: the screenshot `style` option injects a <style> the CSP blocks.
-  if (hasBar) await bar.evaluate((el: HTMLElement) => (el.style.visibility = 'hidden'));
+  // Fixed elements (bottom bar, capture button) would be drawn mid-page: hidden through the
+  // CSSOM, since the screenshot `style` option injects a <style> the CSP blocks.
+  const fixed = page.locator('[data-nav="bottom"], [data-capture-open="fab"]');
+  const hide = (visibility: string) =>
+    fixed.evaluateAll((els, v) => {
+      for (const el of els) (el as HTMLElement).style.visibility = v;
+    }, visibility);
+  await hide('hidden');
   if (selector)
     await page
       .locator(selector)
       .first()
       .screenshot({ path: `${SHOTS}/${name}.png` });
   else await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
-  if (hasBar) await bar.evaluate((el: HTMLElement) => (el.style.visibility = ''));
+  await hide('');
 }
 
 for (const locale of ['en', 'fa'] as const) {
