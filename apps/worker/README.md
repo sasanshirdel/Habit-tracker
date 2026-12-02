@@ -35,7 +35,8 @@ does this, and each run is still a single job. Today: `identity.account-purge-da
 and `identity.retention-cleanup-daily` at 23:45 UTC (03:00 / 03:15 Tehran), the daily purges of
 deleted habits, goals and tasks, and (P6-01, ADR-0055) `analytics.materialise-daily` at 00:10 UTC
 (metric snapshots of the last 8 closed local days of every user) and
-`analytics.recompute-stale-15m` every 15 minutes (snapshots marked stale by corrections). A run missed while no
+`analytics.recompute-stale-15m` every 15 minutes (snapshots marked stale by corrections), and (P6-05, ADR-0059)
+`experiments.advance-hourly` at minute 20 of every hour (starts and evaluates experiments on each user's local date). A run missed while no
 worker was up executes once when one is back. `JOB_SCHEDULES_ENABLED=false` skips registration
 (integration tests; a deployment that triggers the jobs itself). To run one now, enqueue the job
 (empty payload) — all are idempotent.

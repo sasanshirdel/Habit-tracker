@@ -201,10 +201,16 @@ test('/en: accept, set aside with a reason, dismiss — the states survive a rel
   });
   await tab(page, t.tabs.accepted).click();
   await expect(byId(a)).toBeVisible();
-  await expect(byId(a)).toContainText(t.experimentNote);
+  // P6-05: "Start experiment" opens the experiment dialog, then the Experiments tab.
   await byId(a).getByRole('button', { name: t.actions.startExperiment }).click();
-  await expect(toastWith(page, t.toasts.experimenting!)).toBeVisible();
+  const start = page.locator('[data-experiment-start][data-state="open"]');
+  await expect(start).toBeVisible();
+  await start.locator('[data-experiment-change]').fill('Walk right after breakfast');
+  await start.locator('[data-experiment-submit]').click();
+  await expect(page.locator('[data-experiments]')).toBeVisible();
+  await tab(page, t.tabs.accepted).click();
   await expect(byId(a)).toHaveAttribute('data-recommendation-status', 'experimenting');
+  await expect(byId(a)).toContainText(t.experimentNote);
 
   await tab(page, t.tabs.archived).click();
   await expect(byId(b)).toHaveAttribute('data-recommendation-status', 'rejected');

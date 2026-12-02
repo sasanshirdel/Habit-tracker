@@ -331,5 +331,42 @@ state machine `RECOMMENDATION_TRANSITIONS` / `transitionRecommendation` and the 
 - **Feedback:** reason (`not_relevant`, `already_doing`, `too_hard`, `wrong_data`, `other`) and an
   optional note ≤ 500 characters, stored with the recommendation and included in the data export.
   Feedback does not change the detectors (yet).
-- Experiments — duration, baseline vs result, evaluation — are P6-05; here `experimenting` and
-  `evaluated` only record their time and an outcome.
+- Experiments (§11, P6-05) move a recommendation: starting one → `experimenting`, its evaluation →
+  `evaluated` with the computed outcome, a cancel → back to `accepted` (both by the system).
+
+## 11. Improvement experiments (P6-05)
+
+An experiment tries one change for a set number of days and compares one measure with the days
+just before ([ADR-0059](decisions/0059-improvement-experiments.md); pure code in
+`packages/habit-engine/src/experiments.ts`; rows in `experiments`).
+
+- **Windows:** the experiment runs `start … start + N − 1` (N = 7, 14, 21 or 28 days); the
+  **baseline** is the N days immediately before the start. Dates are the user's local dates.
+- **Measures** (the §7 registry over day periods of each window, summed):
+  - `habits.completion_rate` — completed ÷ (completed + missed) occurrences of one habit, or of
+    all habits pooled; data = judged occurrences;
+  - `habits.weekday_completion` — the same for one habit on one ISO weekday only;
+  - `tasks.on_time_rate` — of the tasks completed in the window that have a due date, the share
+    done on or before it; data = those tasks;
+  - `focus.time` — completed focus seconds ÷ days of the window; data = days.
+    Skipped, paused, unscheduled and still-open days are not data; a frequency habit's period counts
+    on its last covered day.
+- **Success rule:** `at_least` X (the experiment value ≥ X) or `improve_by` X (≥ baseline + X; a
+  share capped at 100 %). Values are shares (0..1) or seconds per day. Inclusive, after rounding
+  shares to 4 decimals.
+- **Outcome** (`EXPERIMENT_RULES`, version 1) once the window has closed (it ended before today):
+  - **unclear** — the experiment window has fewer data than the minimum (5 judged occurrences;
+    2 for one weekday; 3 tasks with a due date; 7 days of focus), or the rule is `improve_by` and
+    the baseline has fewer;
+  - **helped** — the rule is met;
+  - **no_change** — the rule is not met.
+- **Worked example** (Tehran, Saturday weeks): a daily habit done on 7 of the 14 baseline days
+  (50 %) and 12 of the 14 experiment days (86 %), rule "at least 80 %": 14 judged ≥ 5 and 86 % ≥
+  80 % → **helped**, difference +36 points. With a 10-day pause inside the window only 4 days are
+  judged → **unclear**.
+- **When:** a running experiment shows its value so far (provisional). An hourly job evaluates an
+  experiment within an hour after its window closes on the user's local date (or on request);
+  the result, sample sizes, target, difference and rules version are stored and do not change
+  later.
+- **Wording:** results describe the two periods ("was X during vs Y before"). A difference does
+  not show why it happened — other things may have changed at the same time.

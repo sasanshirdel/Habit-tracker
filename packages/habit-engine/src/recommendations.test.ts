@@ -111,7 +111,8 @@ describe('recommendation state machine (P6-04, ADR-0058)', () => {
     for (const from of RECOMMENDATION_STATUSES) {
       const back = RECOMMENDATION_TRANSITIONS[from].filter((e) => e.to === 'accepted');
       if (from === 'presented') expect(back.map((e) => [...e.actors])).toEqual([['user']]);
-      else if (from === 'experimenting') expect(back.map((e) => [...e.actors])).toEqual([['system']]);
+      else if (from === 'experimenting')
+        expect(back.map((e) => [...e.actors])).toEqual([['system']]);
       else expect(back).toEqual([]);
     }
   });
