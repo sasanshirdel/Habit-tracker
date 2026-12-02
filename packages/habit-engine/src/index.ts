@@ -1,7 +1,7 @@
 /**
  * `@habit/habit-engine` — pure, deterministic habit logic shared by the API (and, later, the web
  * app's offline mode). Backlog P3-02, ADR-0029: the schedule engine; P3-04, ADR-0031: occurrence
- * statuses and check-in rules; P3-05, ADR-0034: streaks and consistency metrics; P4-05, ADR-0044: task recurrence and reminder instants; P4-07, ADR-0045: planner conflicts; P4-09, ADR-0047: review metrics; P4-10, ADR-0048: schedule suggestions; P5-01, ADR-0049: the focus timer; P5-02, ADR-0050: focus analytics; P4-02, ADR-0041: goal progress (moved here in P6-01); P6-01, ADR-0055: the metric registry; P6-03, ADR-0057: insight detectors. No I/O, no clock, no dependencies but the workspace's type/constant
+ * statuses and check-in rules; P3-05, ADR-0034: streaks and consistency metrics; P4-05, ADR-0044: task recurrence and reminder instants; P4-07, ADR-0045: planner conflicts; P4-09, ADR-0047: review metrics; P4-10, ADR-0048: schedule suggestions; P5-01, ADR-0049: the focus timer; P5-02, ADR-0050: focus analytics; P4-02, ADR-0041: goal progress (moved here in P6-01); P6-01, ADR-0055: the metric registry; P6-03, ADR-0057: insight detectors; P6-06, ADR-0060: generated reviews. No I/O, no clock, no dependencies but the workspace's type/constant
  * packages.
  */
 export {
@@ -263,3 +263,11 @@ export {
   type ExperimentActor,
   type ExperimentSpec,
 } from './experiments.js';
+export {
+  buildGeneratedReview,
+  dueGeneratedReviewPeriods,
+  GENERATED_REVIEW_RULES,
+  GENERATED_REVIEW_RULES_VERSION,
+  generatedReviewPeriod,
+  type GeneratedReviewOptions,
+} from './generated-reviews.js';

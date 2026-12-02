@@ -389,3 +389,26 @@ export type {
   ExperimentSubjectKind,
   ExperimentSuccessRule,
 } from './experiments.js';
+export {
+  GENERATED_REVIEW_ACTION_TYPES,
+  GENERATED_REVIEW_GOAL_STATUSES,
+  GENERATED_REVIEW_KINDS,
+  GENERATED_REVIEW_LIMITS,
+  GENERATED_REVIEW_STATUSES,
+} from './generated-reviews.js';
+export type {
+  GeneratedReview,
+  GeneratedReviewAction,
+  GeneratedReviewActionType,
+  GeneratedReviewGoalLine,
+  GeneratedReviewGoalStatus,
+  GeneratedReviewHabitLine,
+  GeneratedReviewKind,
+  GeneratedReviewList,
+  GeneratedReviewPayload,
+  GeneratedReviewRange,
+  GeneratedReviewStatus,
+  GeneratedReviewStreakLine,
+  GeneratedReviewSubjectName,
+  GeneratedReviewWeekdayLine,
+} from './generated-reviews.js';

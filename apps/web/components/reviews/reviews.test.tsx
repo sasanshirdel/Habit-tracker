@@ -120,6 +120,7 @@ beforeEach(() => {
     if (path === '/account/preferences') return prefs;
     if (path === '/reviews/preview') return preview;
     if (path === '/reviews') return { items: history, nextBefore: null };
+    if (path === '/reviews/generated') return { items: [] };
     throw new Error(`unexpected GET ${path}`);
   });
 });

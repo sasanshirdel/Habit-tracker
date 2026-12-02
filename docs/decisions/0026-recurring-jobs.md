@@ -156,3 +156,11 @@ only are logged.
   has come and evaluates those whose window has closed, on each user's local date (only users
   with planned or running experiments are read). Idempotent; per-user failures are logged and
   skipped.
+
+## Addendum (P6-06, ADR-0060)
+
+- The reviews module declares `REVIEW_SCHEDULES`: `reviews.generate-hourly` (job
+  `reviews.generate`, queue `system`, `40 * * * *` UTC) stores the generated weekly and monthly
+  review of every period that has closed in the user's own time zone (due at local 00:30 of the
+  day after; at most 4 weeks and 2 months of catch-up). Per-user advisory lock and upsert, so it
+  is idempotent; per-user failures are logged and skipped.

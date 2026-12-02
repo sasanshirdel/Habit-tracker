@@ -107,6 +107,7 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
       'habits.deleted-purge-daily',
       'identity.account-purge-daily',
       'identity.retention-cleanup-daily',
+      'reviews.generate-hourly',
       'tasks.deleted-purge-daily',
     ]);
     // P6-01 (ADR-0055): nightly materialisation and the 15-minute stale sweep.
@@ -122,6 +123,11 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
     expect(await system().getJobScheduler('experiments.advance-hourly')).toMatchObject({
       name: 'experiments.advance',
       pattern: '20 * * * *',
+    });
+    // P6-06 (ADR-0060): hourly generation of weekly and monthly reviews in each user's time zone.
+    expect(await system().getJobScheduler('reviews.generate-hourly')).toMatchObject({
+      name: 'reviews.generate',
+      pattern: '40 * * * *',
     });
     // P3-06 (ADR-0032): the daily purge of habits deleted more than 30 days ago.
     const habitPurge = await system().getJobScheduler('habits.deleted-purge-daily');

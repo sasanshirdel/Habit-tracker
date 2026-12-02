@@ -64,5 +64,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0057](0057-insight-detection.md)                             | Insight detection: pure rule-based detectors, evidence and explicit confidence thresholds, computed on read                      | Accepted          |
 | [0058](0058-recommendation-lifecycle.md)                      | Recommendation lifecycle: pure state machine, persisted snapshots and feedback, explicit sync with a cooldown                    | Accepted          |
 | [0059](0059-improvement-experiments.md)                       | Improvement experiments: stored experiments, pure deterministic evaluation against the days before, an hourly job per local date | Accepted          |
+| [0060](0060-generated-reviews.md)                             | Generated weekly and monthly reviews: rule-based payloads stored per closed period, an hourly job in each user's time zone       | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

@@ -370,3 +370,41 @@ just before ([ADR-0059](decisions/0059-improvement-experiments.md); pure code in
   later.
 - **Wording:** results describe the two periods ("was X during vs Y before"). A difference does
   not show why it happened — other things may have changed at the same time.
+
+## 12. Generated reviews (P6-06)
+
+Rule-based weekly and monthly reviews (ADR-0060), built by `buildGeneratedReview` in
+`@habit/habit-engine` and stored per closed period by the hourly `reviews.generate-hourly` job.
+No AI or language model; every value is a registry metric (§7), an insight (§9) or a count over
+goals and tasks. Rules version 1 (`GENERATED_REVIEW_RULES`).
+
+- **Period:** a week from the user's week start or a month of the user's calendar (Gregorian or
+  Solar Hijri — e.g. Esfand 1404 = 2026-02-20 … 2026-03-20). The review is computed **as of the
+  day after the period** (`asOf`), so the whole period counts.
+- **When:** due at **local 00:30 of `asOf`** in the user's time zone (DST-safe); the hourly run at
+  minute 40 UTC stores it. Catch-up ≤ 4 weeks and 2 months; never a period that ends before the
+  account's first local day or overlaps the latest stored review of that kind.
+- **Achievements:** habits with completion (completed ÷ (completed + missed) in the period)
+  **≥ 80 %**; goals completed in the period; milestones reached in the period; tasks completed in
+  the period (registry `tasks.completed`); focus time and completed blocks (`focus.time`,
+  `focus.sessions`); current streaks at the period's end **≥ 3 days** (day habits) or **≥ 2
+  periods** (frequency habits).
+- **Consistency:** `habits.completion_rate` and `habits.consistency` of the period and of the
+  previous period of the same kind, their difference (percentage points), completed / missed /
+  skipped and the weekday table (`habits.weekday_completion`).
+- **Challenges:** habits with completion **≤ 40 %**; tasks overdue at `asOf` (`tasks.overdue`
+  rule); goals open at the period's end and behind their planned pace (`goals.off_track` rule); the
+  weekday with at least one miss whose rate is **≥ 30 points** below the pooled rate of the other
+  weekdays (largest gap; ties → lower ISO weekday).
+- **Goal progress:** each goal open at the period's end — progress 0..1 (or none) and
+  on track / behind pace / no target date.
+- **Next actions (≤ 3):** insights first — low completion → look at that habit, missed weekday →
+  plan that weekday, trend down → look over all habits, overload → look over open tasks — then
+  overdue tasks, the goal furthest behind, the lowest habit; duplicates dropped; each shows whether
+  it came from an insight or a review rule.
+- **Empty:** no judged or skipped habit day, no open or completed goal, no milestone, no completed
+  or overdue task and no focus → stored with status `empty`.
+- **Worked example** (Tehran, Saturday weeks): a daily habit done on all 7 days of 2026-03-07 …
+  03-13 → achievement "done on 100 % of judged days (7 of 7)", completion 100 %; the next week
+  with nothing done → challenge 0 %, next action "look at the schedule of" that habit (from its
+  low-completion insight). The week is stored at 2026-03-13 21:00 UTC (00:30 Saturday in Tehran).
