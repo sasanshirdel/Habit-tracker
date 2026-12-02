@@ -2710,7 +2710,7 @@
         "rejected": "Set aside on {when}",
         "archived": "Archived on {when}"
       },
-      "experimentNote": "Experiment details (length, starting point and results) arrive in a later update. For now, starting one only records the date.",
+      "experimentNote": "Follow the experiment in the Experiments tab.",
       "reasonLine": "Your reason: {reason}",
       "noteLine": "Your note: {note}",
       "reasons": {
@@ -2745,6 +2745,119 @@
         "acceptedBody": "Insights you accept appear here.",
         "archivedTitle": "Nothing archived",
         "archivedBody": "Insights you set aside or dismiss appear here."
+      }
+    },
+    "experiments": {
+      "tab": "Experiments",
+      "loading": "Loading experiments…",
+      "count": "{count, plural, one {# experiment} other {# experiments}}",
+      "intro": "An experiment compares one measure during a set number of days with the same number of days just before it.",
+      "metrics": {
+        "habits_completion_rate": "Completion",
+        "habits_weekday_completion": "Completion on {day}",
+        "tasks_on_time_rate": "Tasks done on time",
+        "focus_time": "Focus time per day"
+      },
+      "subjects": {
+        "habits": "All habits",
+        "tasks": "Tasks",
+        "focus": "Focus",
+        "habitGone": "A deleted habit"
+      },
+      "rule": {
+        "at_least_share": "{metric}: {value, number, percent} or higher",
+        "improve_by_share": "{metric}: at least {points, number} percentage points above the days before",
+        "at_least_seconds": "{metric}: {minutes, number} minutes or more",
+        "improve_by_seconds": "{metric}: at least {minutes, number} minutes more than the days before"
+      },
+      "minutesValue": "{minutes, number} min",
+      "phase": {
+        "planned": "Planned",
+        "running": "Running",
+        "awaiting_evaluation": "Results pending",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "outcome": {
+        "helped": "Success rule met",
+        "no_change": "Success rule not met",
+        "unclear": "Not enough data"
+      },
+      "lines": {
+        "hypothesis": "Expectation: {text}",
+        "change": "Change: {text}",
+        "rule": "Success rule: {rule}",
+        "window": "Experiment: {from} – {to}",
+        "baseline": "Compared with: {from} – {to}",
+        "startsOn": "Starts on {start}"
+      },
+      "progress": {
+        "day": "Day {day, number} of {of, number}",
+        "soFar": "So far: {value}",
+        "none": "No data so far.",
+        "provisional": "Provisional: the experiment is still running, so this value can still change."
+      },
+      "awaiting": "The experiment days are over. Results are calculated within the hour.",
+      "evaluateNow": "Show results now",
+      "result": {
+        "line": "{metric} was {result} during the experiment, compared with {baseline} before.",
+        "noValue": "No value could be measured for at least one of the two periods.",
+        "disclaimer": "A difference between the two periods does not show why it happened: other things may have changed at the same time.",
+        "unclear": {
+          "result_insufficient": "There were fewer than {min, number} data points during the experiment.",
+          "baseline_insufficient": "There were fewer than {min, number} data points in the days before."
+        },
+        "chartLabel": "Before: {baseline}. During: {result}.",
+        "caption": "Before and during the experiment",
+        "item": "Item",
+        "before": "Before",
+        "during": "During",
+        "value": "Value",
+        "samples": "Data points",
+        "target": "Target",
+        "delta": "Difference",
+        "dates": "Dates"
+      },
+      "conclusion": {
+        "label": "Your conclusion (optional)",
+        "hint": "Up to {max, number} characters",
+        "save": "Save conclusion"
+      },
+      "start": {
+        "title": "Start an experiment",
+        "description": "Try one change for a set number of days. Afterwards, the measure below is compared with the same number of days just before the start.",
+        "hypothesisLabel": "What do you expect?",
+        "changeLabel": "What will you change?",
+        "changeHint": "For example, a new time of day or a smaller target.",
+        "textHint": "Up to {max, number} characters",
+        "durationLegend": "Length",
+        "duration": "{days, plural, other {# days}}",
+        "startsToday": "Starts today; the days before it are the comparison.",
+        "measureLabel": "Measure and success rule",
+        "submit": "Start experiment",
+        "cancel": "Cancel",
+        "close": "Close"
+      },
+      "cancel": {
+        "action": "Cancel experiment",
+        "title": "Cancel this experiment?",
+        "description": "It stops without results. A recommendation it came from goes back to the Accepted tab, where you can start a new experiment.",
+        "confirm": "Cancel experiment",
+        "keep": "Keep it",
+        "close": "Close"
+      },
+      "toasts": {
+        "started": "Experiment started. You can follow it in the Experiments tab.",
+        "cancelled": "Experiment cancelled",
+        "evaluated": "Results are ready",
+        "saved": "Conclusion saved",
+        "limit": "You already have the most experiments planned or running at once. Cancel one or wait until one ends.",
+        "conflict": "This changed in another window. The list has been refreshed.",
+        "failed": "That did not work. Try again."
+      },
+      "empty": {
+        "title": "No experiments yet",
+        "body": "Accept a recommendation, then start an experiment from the Accepted tab."
       }
     }
   }

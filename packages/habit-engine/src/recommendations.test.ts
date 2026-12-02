@@ -31,7 +31,8 @@ const EXPECTED: Record<
   presented: { accepted: ['user'], rejected: ['user'], archived: ['user'] },
   accepted: { experimenting: ['user'], archived: ['user'] },
   rejected: { archived: ['user', 'system'] },
-  experimenting: { evaluated: ['user'], archived: ['user'] },
+  // P6-05 (ADR-0059): the experiment's evaluation (system) and its cancellation (system → accepted).
+  experimenting: { evaluated: ['user', 'system'], accepted: ['system'], archived: ['user'] },
   evaluated: { archived: ['user'] },
   archived: {},
 };
@@ -93,11 +94,26 @@ describe('recommendation state machine (P6-04, ADR-0058)', () => {
     }
   });
 
-  it('the user never presents; the system never accepts, rejects or evaluates', () => {
+  it('the user never presents; the system never accepts or rejects a recommendation itself', () => {
     expect(allowedTransitions('detected', 'user')).toEqual(['archived']);
     for (const from of RECOMMENDATION_STATUSES) {
       const system = allowedTransitions(from, 'system');
+      if (from === 'experimenting') {
+        // Only an experiment ends this state for the system: evaluated, or back when cancelled.
+        expect(system.sort()).toEqual(['accepted', 'evaluated']);
+        continue;
+      }
       expect(system.every((to) => to === 'presented' || to === 'archived')).toBe(true);
+    }
+  });
+
+  it('nothing but an experiment moves back to accepted (P6-05)', () => {
+    for (const from of RECOMMENDATION_STATUSES) {
+      const back = RECOMMENDATION_TRANSITIONS[from].filter((e) => e.to === 'accepted');
+      if (from === 'presented') expect(back.map((e) => [...e.actors])).toEqual([['user']]);
+      else if (from === 'experimenting')
+        expect(back.map((e) => [...e.actors])).toEqual([['system']]);
+      else expect(back).toEqual([]);
     }
   });
 

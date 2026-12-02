@@ -148,3 +148,11 @@ only are logged.
   last 8 local days of every user) and `analytics.recompute-stale-15m` (job
   `analytics.recompute-stale`, `*/15 * * * *`; snapshots marked stale by corrections). Both are
   idempotent and isolate per-user failures.
+
+## Addendum (P6-05, ADR-0059)
+
+- The recommendations module declares `EXPERIMENT_SCHEDULES`: `experiments.advance-hourly` (job
+  `experiments.advance`, queue `system`, `20 * * * *` UTC) starts planned experiments whose start
+  has come and evaluates those whose window has closed, on each user's local date (only users
+  with planned or running experiments are read). Idempotent; per-user failures are logged and
+  skipped.

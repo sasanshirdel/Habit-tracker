@@ -172,6 +172,12 @@ const SAMPLE_VALUES = {
   targetCount: 2,
   sampleSize: 28,
   periods: 4,
+  // Improvement experiments (P6-05).
+  points: 10,
+  result: '80%',
+  baseline: '50%',
+  of: 14,
+  rule: 'Completion: 80% or higher',
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };

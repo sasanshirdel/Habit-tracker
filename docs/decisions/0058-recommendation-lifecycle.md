@@ -162,3 +162,11 @@ live under `insights.lifecycle`, so the P6-03 banned-word test covers them.
   transition; the web does not offer it).
 - Owner questions: ROADMAP decision #48. All interim and reversible (additive migration; rollback =
   drop the table before real data depends on it).
+
+## Addendum (P6-05, ADR-0059)
+
+- Two system edges: `experimenting → evaluated` may now also be made by the system (the
+  experiment's evaluation, with its computed outcome), and `experimenting → accepted` only by the
+  system (the user cancelled the experiment, so a new one can start). Nothing else moves back.
+- "Start experiment" on the web now opens the experiment dialog; the experiment itself is a row in
+  `experiments` (ADR-0059).

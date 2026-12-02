@@ -255,3 +255,13 @@ now})` plans one sync of detected insights against the user's stored recommendat
 whose insight disappeared are archived, open keys are skipped, rejected / archived keys wait
 `cooldownDays` (28), new rows are created up to `maxRows`, and at most `maxPresented` (6) are
 presented. Tests over every from × to × actor pair: `src/recommendations.test.ts`.
+
+## Improvement experiments (P6-05, ADR-0059)
+
+`experiments.ts`: `experimentWindows(start, days)` (the baseline is the same number of days just
+before the start), `measureExperimentWindow` (one registry metric over day periods of a window:
+habit completion, one weekday of a habit, tasks done on time, focus seconds per day),
+`evaluateExperiment` (closed windows only; `helped` / `no_change` / `unclear` from the explicit
+minimum samples of `EXPERIMENT_RULES`, inclusive thresholds), `experimentProgress`,
+`experimentPhase`, `planExperimentAdvance`, `EXPERIMENT_TRANSITIONS` /
+`canTransitionExperiment` and `experimentPlanFromInsight`. Golden tests: `src/experiments.test.ts`.

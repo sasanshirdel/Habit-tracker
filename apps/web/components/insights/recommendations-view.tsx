@@ -27,6 +27,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { QueryError } from '@/components/status/query-error';
 import { ApiError } from '@/lib/api/errors';
+import { useExperiments } from '@/lib/experiments/experiments';
 import { Link } from '@/lib/i18n/navigation';
 import {
   RECOMMENDATION_TABS,
@@ -34,8 +35,8 @@ import {
   useRecommendationSync,
   useRecommendations,
   useTransitionRecommendation,
-  type RecommendationTab,
 } from '@/lib/recommendations/recommendations';
+import { ExperimentsPanel, StartExperimentDialog } from './experiments-view';
 import { InsightCard } from './insights-view';
 
 /**
@@ -43,11 +44,14 @@ import { InsightCard } from './insights-view';
  * P6-04, ADR-0058): the page asks the server to turn current insights into recommendations, then
  * lists them in three tabs — Active (presented), Accepted (accepted / experimenting / evaluated)
  * and Archived (set aside / archived). Each active card offers Accept, "Not for me" (a reason,
- * an optional note) and Dismiss; an accepted one "Start experiment" (only a state change here —
- * the experiment itself is P6-05). Every move is the server's state machine; a refused or stale
- * move refreshes the list. Focus moves to the tab panel when a card leaves it.
+ * an optional note) and Dismiss; an accepted one "Start experiment", which opens the experiment
+ * dialog (P6-05, ADR-0059) and then the fourth tab, Experiments. Every move is the server's state
+ * machine; a refused or stale move refreshes the list. Focus moves to the tab panel when a card
+ * leaves it.
  */
-type MoveKind = 'accepted' | 'rejected' | 'archived' | 'experimenting';
+type MoveKind = 'accepted' | 'rejected' | 'archived';
+const VIEW_TABS = [...RECOMMENDATION_TABS, 'experiments'] as const;
+type ViewTab = (typeof VIEW_TABS)[number];
 
 export function RecommendationsView() {
   const t = useTranslations('insights');
@@ -55,9 +59,17 @@ export function RecommendationsView() {
   const locale = useLocale();
   const dir = locale === 'fa' ? 'rtl' : 'ltr';
   const id = useId();
-  const [tab, setTab] = useState<RecommendationTab>('active');
+  const [tab, setTab] = useState<ViewTab>('active');
   const sync = useRecommendationSync();
-  const list = useRecommendations(tab, sync.isSuccess || sync.isError);
+  // The experiments tab keeps the Active list loaded for the tab counts.
+  const list = useRecommendations(
+    tab === 'experiments' ? 'active' : tab,
+    sync.isSuccess || sync.isError,
+  );
+  const experiments = useExperiments();
+  const [starting, setStarting] = useState<Recommendation | null>(null);
+  const startTrigger = useRef<HTMLButtonElement | null>(null);
+  const started = useRef(false);
   const move = useTransitionRecommendation();
   const panelRef = useRef<HTMLDivElement>(null);
   const [rejecting, setRejecting] = useState<Recommendation | null>(null);
@@ -83,19 +95,18 @@ export function RecommendationsView() {
     }
   }
 
-  function onTabKey(event: KeyboardEvent<HTMLButtonElement>, current: RecommendationTab) {
+  function onTabKey(event: KeyboardEvent<HTMLButtonElement>, current: ViewTab) {
     const forward = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const back = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
-    const index = RECOMMENDATION_TABS.indexOf(current);
+    const index = VIEW_TABS.indexOf(current);
     let next: number | null = null;
-    if (event.key === forward) next = (index + 1) % RECOMMENDATION_TABS.length;
-    else if (event.key === back)
-      next = (index - 1 + RECOMMENDATION_TABS.length) % RECOMMENDATION_TABS.length;
+    if (event.key === forward) next = (index + 1) % VIEW_TABS.length;
+    else if (event.key === back) next = (index - 1 + VIEW_TABS.length) % VIEW_TABS.length;
     else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = RECOMMENDATION_TABS.length - 1;
+    else if (event.key === 'End') next = VIEW_TABS.length - 1;
     if (next === null) return;
     event.preventDefault();
-    const target = RECOMMENDATION_TABS[next]!;
+    const target = VIEW_TABS[next]!;
     setTab(target);
     document.getElementById(`${id}-tab-${target}`)?.focus();
   }
@@ -103,8 +114,16 @@ export function RecommendationsView() {
   const counts = list.data?.counts;
   const total = counts ? Object.values(counts).reduce((n, c) => n + c, 0) : 0;
 
+  const experimentCount = experiments.data
+    ? Object.values(experiments.data.counts).reduce((n, c) => n + c, 0)
+    : undefined;
+  const countOf = (name: ViewTab): number | undefined =>
+    name === 'experiments' ? experimentCount : counts ? tabCount(counts, name) : undefined;
+
   let body;
-  if (list.isError) {
+  if (tab === 'experiments') {
+    body = <ExperimentsPanel />;
+  } else if (list.isError) {
     body = <QueryError error={list.error} onRetry={() => void list.refetch()} />;
   } else if (!list.data) {
     body = (
@@ -168,6 +187,11 @@ export function RecommendationsView() {
                     recommendation={rec}
                     busy={move.isPending}
                     onMove={(to) => void run(rec, to)}
+                    onStart={(trigger) => {
+                      startTrigger.current = trigger;
+                      started.current = false;
+                      setStarting(rec);
+                    }}
                     onReject={(trigger) => {
                       rejectTrigger.current = trigger;
                       submitted.current = false;
@@ -188,9 +212,9 @@ export function RecommendationsView() {
       <div
         role="tablist"
         aria-label={tl('tabs.label')}
-        className="grid grid-cols-3 gap-1 rounded-lg border border-border p-1 sm:inline-grid sm:self-start"
+        className="grid grid-cols-2 gap-1 rounded-lg border border-border p-1 sm:inline-grid sm:grid-cols-4 sm:self-start"
       >
-        {RECOMMENDATION_TABS.map((name) => (
+        {VIEW_TABS.map((name) => (
           <button
             key={name}
             type="button"
@@ -209,13 +233,13 @@ export function RecommendationsView() {
             onKeyDown={(event) => onTabKey(event, name)}
             data-recommendations-tab={name}
           >
-            <span>{tl(`tabs.${name}`)}</span>
-            {counts && (
+            <span>{name === 'experiments' ? t('experiments.tab') : tl(`tabs.${name}`)}</span>
+            {countOf(name) !== undefined && (
               <span
                 className="rounded-full bg-surface-secondary px-2 text-xs tabular-nums"
                 data-recommendations-count={name}
               >
-                {tl('tabCount', { count: tabCount(counts, name) })}
+                {tl('tabCount', { count: countOf(name)! })}
               </span>
             )}
           </button>
@@ -252,6 +276,23 @@ export function RecommendationsView() {
           else panelRef.current?.focus();
         }}
       />
+      <StartExperimentDialog
+        recommendation={starting}
+        onOpenChange={(open) => {
+          if (!open) setStarting(null);
+        }}
+        onStarted={() => {
+          started.current = true;
+          setStarting(null);
+          setTab('experiments');
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const trigger = startTrigger.current;
+          if (!started.current && trigger?.isConnected) trigger.focus();
+          else panelRef.current?.focus();
+        }}
+      />
     </div>
   );
 }
@@ -275,6 +316,7 @@ function LifecycleStatus({
   calendar: CalendarSystem;
 }) {
   const tl = useTranslations('insights.lifecycle');
+  const te = useTranslations('insights.experiments');
   const format = useFormatter();
   if (rec.status === 'detected' || rec.status === 'presented') return null;
   const at = rec.timestamps[STAMP[rec.status]];
@@ -300,8 +342,11 @@ function LifecycleStatus({
       {rec.feedback?.note && (
         <p className="break-words">{tl('noteLine', { note: rec.feedback.note })}</p>
       )}
-      {(rec.status === 'accepted' || rec.status === 'experimenting') && (
+      {rec.status === 'experimenting' && (
         <p data-recommendation-experiment-note="">{tl('experimentNote')}</p>
+      )}
+      {rec.status === 'evaluated' && rec.outcome && (
+        <p data-recommendation-outcome={rec.outcome}>{te(`outcome.${rec.outcome}`)}</p>
       )}
     </div>
   );
@@ -312,11 +357,13 @@ function Actions({
   busy,
   onMove,
   onReject,
+  onStart,
 }: {
   recommendation: Recommendation;
   busy: boolean;
   onMove: (to: MoveKind) => void;
   onReject: (trigger: HTMLButtonElement) => void;
+  onStart: (trigger: HTMLButtonElement) => void;
 }) {
   const tl = useTranslations('insights.lifecycle.actions');
   const button = (
@@ -349,7 +396,7 @@ function Actions({
     case 'accepted':
       return (
         <>
-          {button('experiment', tl('startExperiment'), 'outline', () => onMove('experimenting'))}
+          {button('experiment', tl('startExperiment'), 'outline', onStart)}
           {button('archive', tl('archive'), 'ghost', () => onMove('archived'))}
         </>
       );

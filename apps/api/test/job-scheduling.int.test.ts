@@ -102,6 +102,7 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
     expect(schedulers.map((s) => s.key).sort()).toEqual([
       'analytics.materialise-daily',
       'analytics.recompute-stale-15m',
+      'experiments.advance-hourly',
       'goals.deleted-purge-daily',
       'habits.deleted-purge-daily',
       'identity.account-purge-daily',
@@ -116,6 +117,11 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
     expect(await system().getJobScheduler('analytics.recompute-stale-15m')).toMatchObject({
       name: 'analytics.recompute-stale',
       pattern: '*/15 * * * *',
+    });
+    // P6-05 (ADR-0059): hourly start / evaluation of experiments on each user's local date.
+    expect(await system().getJobScheduler('experiments.advance-hourly')).toMatchObject({
+      name: 'experiments.advance',
+      pattern: '20 * * * *',
     });
     // P3-06 (ADR-0032): the daily purge of habits deleted more than 30 days ago.
     const habitPurge = await system().getJobScheduler('habits.deleted-purge-daily');

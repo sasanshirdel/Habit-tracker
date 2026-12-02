@@ -120,10 +120,25 @@ beforeEach(() => {
   rows[3] = { ...rows[3]!, feedback: { reason: 'too_hard', note: 'Not this month' } };
   http.get.mockReset();
   http.post.mockReset();
-  http.get.mockImplementation((_path: string, init: { query: { status: string } }) =>
-    Promise.resolve(listFor(init.query.status)),
+  http.get.mockImplementation((path: string, init: { query: { status: string } }) =>
+    Promise.resolve(
+      path === '/experiments'
+        ? {
+            data: [],
+            page: { nextCursor: null, hasMore: false, limit: 100 },
+            counts: { planned: 0, running: 0, completed: 0, cancelled: 0 },
+            today: '2026-03-18',
+            calendar: 'solar_hijri',
+          }
+        : listFor(init.query.status),
+    ),
   );
   http.post.mockImplementation((path: string, body?: { to: RecommendationStatus }) => {
+    if (path === '/experiments') {
+      const id = (body as unknown as { recommendationId: string }).recommendationId;
+      rows = rows.map((r) => (r.id === id ? { ...r, status: 'experimenting' } : r));
+      return Promise.resolve({ id: 'exp-1' });
+    }
     if (path === '/recommendations/sync') {
       return Promise.resolve({
         rulesVersion: 1,
@@ -223,20 +238,42 @@ describe('recommendations on the insights page', () => {
     await waitFor(() => expect(document.activeElement?.getAttribute('role')).toBe('tabpanel'));
   });
 
-  it('the Accepted tab offers "Start experiment" with the next-step note; Archived shows the reason', async () => {
+  it('the Accepted tab opens the experiment dialog (P6-05); Archived shows the reason', async () => {
     const user = userEvent.setup();
     renderView('en');
     await findCard(rows[0]!.id);
     await user.click(screen.getByRole('tab', { name: /Accepted/ }));
     const accepted = await findCard(rows[2]!.id);
-    expect(within(accepted).getByText(t.experimentNote)).toBeTruthy();
     expect(within(accepted).queryByRole('button', { name: t.actions.accept })).toBeNull();
     await user.click(within(accepted).getByRole('button', { name: t.actions.startExperiment }));
-    expect(http.post).toHaveBeenLastCalledWith(`/recommendations/${rows[2]!.id}/transition`, {
-      to: 'experimenting',
-      expectedVersion: 1,
-    });
-    await screen.findByText(t.toasts.experimenting);
+    const te = messages.en.insights.experiments;
+    const dialog = await screen.findByRole('dialog');
+    const hypothesis = dialog.querySelector<HTMLTextAreaElement>('[data-experiment-hypothesis]')!;
+    expect(hypothesis.value).not.toBe('');
+    const submit = within(dialog).getByRole('button', { name: te.start.submit });
+    expect(submit.hasAttribute('disabled')).toBe(true);
+    await user.type(within(dialog).getByLabelText(te.start.changeLabel), 'Check in after lunch');
+    await user.click(
+      within(dialog).getByLabelText(
+        te.start.duration.replace('{days, plural, other {# days}}', '14 days'),
+      ),
+    );
+    await user.click(submit);
+    expect(http.post).toHaveBeenLastCalledWith(
+      '/experiments',
+      expect.objectContaining({
+        recommendationId: rows[2]!.id,
+        change: 'Check in after lunch',
+        startDate: '2026-03-18',
+        durationDays: 14,
+      }),
+    );
+    await screen.findByText(te.toasts.started);
+    await waitFor(() =>
+      expect(
+        screen.getByRole('tab', { name: new RegExp(te.tab) }).getAttribute('aria-selected'),
+      ).toBe('true'),
+    );
 
     await user.click(screen.getByRole('tab', { name: /Archived/ }));
     const archived = await findCard(rows[3]!.id);
@@ -255,9 +292,9 @@ describe('recommendations on the insights page', () => {
     expect(document.activeElement).toBe(tabs[1]);
     expect(tabs[1]!.getAttribute('aria-selected')).toBe('true');
     await user.keyboard('{End}');
-    expect(document.activeElement).toBe(tabs[2]);
+    expect(document.activeElement).toBe(tabs[3]);
     await user.keyboard('{ArrowRight}');
-    expect(document.activeElement).toBe(tabs[1]);
+    expect(document.activeElement).toBe(tabs[2]);
   });
 
   it('Persian: tab counts in Persian digits, the lifecycle date in the Solar Hijri calendar', async () => {
