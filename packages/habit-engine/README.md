@@ -265,3 +265,13 @@ habit completion, one weekday of a habit, tasks done on time, focus seconds per 
 minimum samples of `EXPERIMENT_RULES`, inclusive thresholds), `experimentProgress`,
 `experimentPhase`, `planExperimentAdvance`, `EXPERIMENT_TRANSITIONS` /
 `canTransitionExperiment` and `experimentPlanFromInsight`. Golden tests: `src/experiments.test.ts`.
+
+## Generated reviews (P6-06, ADR-0060)
+
+`generated-reviews.ts`: `generatedReviewPeriod(date, kind, {weekStart, calendar})` (a week from
+the week start or a month of the calendar), `dueGeneratedReviewPeriods` (closed periods to store,
+bounded catch-up, never before the account or overlapping the latest stored one) and
+`buildGeneratedReview(input, kind, period)` — achievements, consistency, challenges, goal progress
+and ≤ 3 next actions as of the day after the period, from `computeAnalytics` and
+`detectInsights`, ids and numbers only (`GENERATED_REVIEW_RULES`, `GENERATED_REVIEW_RULES_VERSION`).
+No AI. Golden tests: `src/generated-reviews.test.ts`.
