@@ -225,6 +225,20 @@ async function shot(page: Page, name: string, options: { fullPage?: boolean } = 
   await hide('');
 }
 
+/** A shot of one element with the sticky header, bottom bar and capture button hidden. */
+async function sectionShot(page: Page, selector: string, name: string) {
+  if (!SHOTS) return;
+  await page.mouse.move(0, 0);
+  const fixed = page.locator('header, [data-nav="bottom"], [data-capture-open="fab"]');
+  const hide = (visibility: string) =>
+    fixed.evaluateAll((els, v) => {
+      for (const el of els) (el as HTMLElement).style.visibility = v;
+    }, visibility);
+  await hide('hidden');
+  await page.locator(selector).screenshot({ path: `${SHOTS}/${name}.png` });
+  await hide('');
+}
+
 async function openReviews(page: Page, locale: Locale) {
   await page.goto(`/${locale}/reviews`);
   await expect(page.locator('html')).toHaveAttribute('dir', directionOf[locale]);
@@ -272,7 +286,7 @@ test('/en: no review yet, then the weekly review with sections, evidence and lin
   await expectNoPageOverflow(page);
   await expectTouchTargets(page, '[data-generated-reviews]');
   await section.scrollIntoViewIfNeeded();
-  await section.screenshot({ path: SHOTS ? `${SHOTS}/weekly-en-desktop.png` : undefined });
+  await sectionShot(page, '[data-generated-reviews]', 'weekly-en-desktop');
 
   // The link opens the habit.
   await review.locator('[data-generated-link="habit"]').first().click();
@@ -284,7 +298,7 @@ test('/en: no review yet, then the weekly review with sections, evidence and lin
   await expect(monthly).toBeVisible({ timeout: 20_000 });
   await expect(monthly).toContainText('90 minutes of focus in 3 sessions');
   await expectTouchTargets(page, '[data-generated-reviews]');
-  if (SHOTS) await section.screenshot({ path: `${SHOTS}/monthly-en-desktop.png` });
+  await sectionShot(page, '[data-generated-reviews]', 'monthly-en-desktop');
 });
 
 test('/fa: the weekly review on a 360 px phone in RTL with Persian digits', async ({ page }) => {
@@ -307,5 +321,10 @@ test('/fa: the weekly review on a 360 px phone in RTL with Persian digits', asyn
   expect(await review.textContent()).not.toMatch(/[0-9]/);
   await expectNoPageOverflow(page);
   await expectTouchTargets(page, '[data-generated-reviews]');
-  if (SHOTS) await section.screenshot({ path: `${SHOTS}/weekly-fa-phone-360.png` });
+  // Next actions are numbered with Persian digits.
+  await expect(review.locator('[data-generated-list="ordered"]')).toHaveCSS(
+    'list-style-type',
+    'persian',
+  );
+  await sectionShot(page, '[data-generated-reviews]', 'weekly-fa-phone-360');
 });

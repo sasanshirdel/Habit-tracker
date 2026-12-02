@@ -404,7 +404,14 @@ function Section({
   ordered?: boolean;
   children: ReactNode;
 }) {
+  const locale = useLocale() as Locale;
   const listClass = 'flex flex-col gap-1 ps-5 text-sm text-text-primary';
+  // Persian list numbers in fa (the marker is not part of the text, so it needs its own style).
+  const marker = !ordered
+    ? 'list-disc'
+    : locale === 'fa'
+      ? '[list-style-type:persian]'
+      : 'list-decimal';
   return (
     <section
       className="flex flex-col gap-2 border-t border-border pt-3"
@@ -418,7 +425,10 @@ function Section({
         ? none && <p className="text-sm text-text-secondary">{none}</p>
         : createElement(
             ordered ? 'ol' : 'ul',
-            { className: `${listClass} ${ordered ? 'list-decimal' : 'list-disc'}` },
+            {
+              className: `${listClass} ${marker}`,
+              'data-generated-list': ordered ? 'ordered' : 'plain',
+            },
             lines.map((line, i) => (
               <li key={i} dir="auto">
                 {line}
