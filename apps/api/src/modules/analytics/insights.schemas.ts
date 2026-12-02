@@ -34,6 +34,28 @@ const message = z.strictObject({
   params: numbers,
 });
 
+/** One insight (also the snapshot of a recommendation, P6-04). */
+export const insightSchema = z.strictObject({
+  id: z.string().meta({
+    description:
+      'Stable fingerprint `v<rules>:<type>:<subject kind>:<subject id or ->:<from>..<to>`.',
+  }),
+  key: z.string().meta({ description: '`<type>:<subject kind>:<subject id or ->`.' }),
+  type: z.enum(INSIGHT_TYPES),
+  subject: z.strictObject({
+    kind: z.enum(INSIGHT_SUBJECT_KINDS),
+    id: z.uuid().nullable(),
+    name: z.string().nullable(),
+  }),
+  metricId: z.enum(ANALYTICS_METRIC_IDS),
+  confidence: z.enum(INSIGHT_CONFIDENCES),
+  range,
+  evidence: side.extend({ comparison: side.nullable() }),
+  description: message,
+  action: message.extend({ target: z.enum(INSIGHT_ACTION_TARGETS) }),
+  successMeasure: message,
+});
+
 export const insightsSchema = component(
   z.strictObject({
     today: localDate('Today in your profile time zone.'),
@@ -41,28 +63,7 @@ export const insightsSchema = component(
     weekStart: z.enum(['saturday', 'sunday', 'monday']),
     calendar: z.enum(['gregorian', 'solar_hijri']),
     rulesVersion: z.int().min(1),
-    insights: z.array(
-      z.strictObject({
-        id: z.string().meta({
-          description:
-            'Stable fingerprint `v<rules>:<type>:<subject kind>:<subject id or ->:<from>..<to>`.',
-        }),
-        key: z.string().meta({ description: '`<type>:<subject kind>:<subject id or ->`.' }),
-        type: z.enum(INSIGHT_TYPES),
-        subject: z.strictObject({
-          kind: z.enum(INSIGHT_SUBJECT_KINDS),
-          id: z.uuid().nullable(),
-          name: z.string().nullable(),
-        }),
-        metricId: z.enum(ANALYTICS_METRIC_IDS),
-        confidence: z.enum(INSIGHT_CONFIDENCES),
-        range,
-        evidence: side.extend({ comparison: side.nullable() }),
-        description: message,
-        action: message.extend({ target: z.enum(INSIGHT_ACTION_TARGETS) }),
-        successMeasure: message,
-      }),
-    ),
+    insights: z.array(insightSchema),
   }),
   { id: 'Insights', description: 'Your current insights (ADR-0057).' },
 );

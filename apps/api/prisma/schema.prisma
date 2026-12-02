@@ -198,6 +198,7 @@ model User {
   wellbeingSettings    WellbeingSettings?
   moodRecords          MoodRecord[]
   analyticsSnapshots   AnalyticsSnapshot[]
+  recommendations      Recommendation[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1397,4 +1398,51 @@ model AnalyticsSnapshot {
   @@index([userId, periodEnd])
   @@index([staleAt])
   @@map("analytics_snapshots")
+}
+
+/// A recommendation built on an insight (P6-04, ADR-0058): its lifecycle state, a snapshot of the
+/// insight as presented, the user's feedback and one time stamp per state. The insight's subject
+/// (a habit) has no FK: it may be deleted while the recommendation stays in the user's history.
+/// `status`, `feedback_reason`, `outcome` and `subject_kind` are TEXT with CHECK constraints; each
+/// status requires its own time stamp. At most one open (not archived) row per user and insight
+/// key: partial unique index `recommendations_one_open_key` (SQL only — Prisma cannot declare a
+/// partial index). Rows cascade from `users`; they are included in the data export.
+model Recommendation {
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+  /// The insight fingerprint when last detected (`v<rules>:<type>:<kind>:<id|->:<from>..<to>`).
+  insightId           String    @map("insight_id")
+  /// `<type>:<subject kind>:<subject id or ->`.
+  insightKey          String    @map("insight_key")
+  type                String
+  subjectKind         String    @map("subject_kind")
+  subjectId           String?   @map("subject_id") @db.Uuid
+  /// detected | presented | accepted | rejected | experimenting | evaluated | archived.
+  status              String    @default("detected")
+  /// Detector rules version of `insight`.
+  rulesVersion        Int       @map("rules_version")
+  /// The insight (evidence, params, range) as presented; `subject.name` is not stored.
+  insight             Json
+  /// not_relevant | already_doing | too_hard | wrong_data | other.
+  feedbackReason      String?   @map("feedback_reason")
+  /// Up to 500 characters; only with a reason.
+  feedbackNote        String?   @map("feedback_note")
+  /// helped | no_change | unclear (with `evaluated`; the evaluation itself is P6-05).
+  outcome             String?
+  detectedAt          DateTime  @map("detected_at") @db.Timestamptz(3)
+  presentedAt         DateTime? @map("presented_at") @db.Timestamptz(3)
+  acceptedAt          DateTime? @map("accepted_at") @db.Timestamptz(3)
+  rejectedAt          DateTime? @map("rejected_at") @db.Timestamptz(3)
+  experimentStartedAt DateTime? @map("experiment_started_at") @db.Timestamptz(3)
+  evaluatedAt         DateTime? @map("evaluated_at") @db.Timestamptz(3)
+  archivedAt          DateTime? @map("archived_at") @db.Timestamptz(3)
+  version             Int       @default(1)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([userId, insightKey])
+  @@map("recommendations")
 }

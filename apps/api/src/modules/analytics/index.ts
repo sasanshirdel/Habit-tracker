@@ -17,6 +17,7 @@ export {
   AnalyticsRecomputeHandler,
 } from './analytics-jobs.js';
 export { ANALYTICS_POLICY, AnalyticsService, metricIdsFor } from './analytics.service.js';
+export { insightSchema } from './insights.schemas.js';
 export { InsightsService } from './insights.service.js';
 export { AnalyticsDataExportContributor } from './analytics-data-export.contributor.js';
 export { AnalyticsJobsModule, AnalyticsModule } from './analytics.module.js';

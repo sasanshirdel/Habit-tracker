@@ -10,6 +10,7 @@
  * `experimenting` and `evaluated` states only carry their time stamps and an outcome.
  */
 import type { Insight, InsightSubjectKind, InsightType } from './insights.js';
+import type { PageInfo } from './pagination.js';
 
 /** Lifecycle states, in lifecycle order. */
 export const RECOMMENDATION_STATUSES = [
@@ -88,7 +89,7 @@ export interface Recommendation {
 /** `GET /recommendations`. */
 export interface RecommendationList {
   data: Recommendation[];
-  page: { nextCursor: string | null };
+  page: PageInfo;
   /** How many of the user's recommendations are in each state. */
   counts: Record<RecommendationStatus, number>;
   /** The profile's calendar, for the dates of the evidence. */
