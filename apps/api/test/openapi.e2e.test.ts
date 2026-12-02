@@ -127,6 +127,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/habits/week',
       '/health',
       '/health/ready',
+      '/insights',
       '/journal/calendar',
       '/journal/entries',
       '/journal/entries/{entryId}',

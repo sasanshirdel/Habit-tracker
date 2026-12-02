@@ -4,6 +4,7 @@
  * P6-01 (ADR-0055): the metric registry's read API (`/analytics/definitions`,
  * `/analytics/metrics`), `analytics_snapshots` with the nightly materialisation and the stale
  * sweep (`AnalyticsJobsModule`, `ANALYTICS_SCHEDULES`), and the empty `analytics` export section.
+ * P6-03 (ADR-0057): `GET /insights`, the engine's insight detectors computed on read.
  */
 export {
   ANALYTICS_JOB_POLICY,
@@ -16,5 +17,6 @@ export {
   AnalyticsRecomputeHandler,
 } from './analytics-jobs.js';
 export { ANALYTICS_POLICY, AnalyticsService, metricIdsFor } from './analytics.service.js';
+export { InsightsService } from './insights.service.js';
 export { AnalyticsDataExportContributor } from './analytics-data-export.contributor.js';
 export { AnalyticsJobsModule, AnalyticsModule } from './analytics.module.js';

@@ -2583,5 +2583,109 @@
         "emptyAction": "Start a focus session"
       }
     }
+  },
+  "insights": {
+    "description": "Patterns in your recent habit and task data, each with the numbers behind it.",
+    "note": "Insights describe patterns in your data. They do not say why something happened.",
+    "loading": "Loading insights…",
+    "count": "{count, plural, one {# insight} other {# insights}}",
+    "rangeLine": "Based on {from} – {to}",
+    "emptyTitle": "Not enough data yet",
+    "emptyBody": "Insights appear once there are a few weeks of habit check-ins or tasks to compare. Only whole weeks that have ended are used.",
+    "emptyAction": "Go to habits",
+    "confidence": {
+      "low": "Low confidence",
+      "medium": "Medium confidence",
+      "high": "High confidence"
+    },
+    "subject": {
+      "habits": "All habits",
+      "tasks": "Tasks"
+    },
+    "actionLabel": "Suggested action",
+    "successLabel": "How to tell whether it helps",
+    "links": {
+      "habit": "Open the habit",
+      "habits": "Open habits",
+      "overview": "Open the dashboard",
+      "tasks": "Open tasks",
+      "planner": "Open the planner"
+    },
+    "weekdays": {
+      "w1": "Mondays",
+      "w2": "Tuesdays",
+      "w3": "Wednesdays",
+      "w4": "Thursdays",
+      "w5": "Fridays",
+      "w6": "Saturdays",
+      "w7": "Sundays"
+    },
+    "evidence": {
+      "why": "Why am I seeing this?",
+      "range": "Range: {from} – {to}",
+      "comparisonRange": "Compared with: {from} – {to}",
+      "metric": "Metric: {metric}",
+      "sample": "Data: {sampleSize, plural, one {# sample} other {# samples}} in {periods, plural, one {# week} other {# weeks}} with data",
+      "caption": "Numbers behind this insight",
+      "item": "Item",
+      "thisRange": "This range",
+      "comparison": "Compared with",
+      "values": {
+        "completed": "Completed",
+        "missed": "Missed",
+        "judged": "Judged",
+        "share": "Share",
+        "overdue": "Overdue",
+        "dueSoon": "Due soon",
+        "open": "Open",
+        "horizonDays": "Days ahead",
+        "weeks": "Weeks",
+        "perWeek": "Completed per week",
+        "weekday": "Weekday"
+      },
+      "confidenceNote": {
+        "low": "Low: the minimum data for this rule is met; more weeks of data would make it firmer.",
+        "medium": "Medium: more than the minimum data, but not every threshold for high confidence is met.",
+        "high": "High: every data threshold of this rule is met."
+      }
+    },
+    "types": {
+      "high_completion": {
+        "title": "High completion",
+        "description": "Completed {completedCount, number} of {judgedCount, number} judged occurrences ({share, number, percent}) in the last {weeks, plural, one {# week} other {# weeks}}.",
+        "action": "Keep the schedule and target as they are, or use this habit as a reference when planning another one.",
+        "success": "Completion stays at {targetShare, number, percent} or higher over the next {weeks, plural, one {# week} other {# weeks}}."
+      },
+      "low_completion": {
+        "title": "Low completion",
+        "description": "Completed {completedCount, number} of {judgedCount, number} judged occurrences ({share, number, percent}) in the last {weeks, plural, one {# week} other {# weeks}}.",
+        "action": "Review the schedule or the target; fewer days or a smaller target are options to try.",
+        "success": "Completion reaches {targetShare, number, percent} or higher over the next {weeks, plural, one {# week} other {# weeks}}."
+      },
+      "completion_trend_up": {
+        "title": "Completion trend: up",
+        "description": "Overall habit completion was {recentShare, number, percent} in the last {weeks, plural, one {# week} other {# weeks}}, compared with {earlierShare, number, percent} in the {weeks, plural, one {# week} other {# weeks}} before ({recentJudged, number} and {earlierJudged, number} judged occurrences).",
+        "action": "See on the dashboard which habits changed the most.",
+        "success": "Overall completion stays at {targetShare, number, percent} or higher over the next {weeks, plural, one {# week} other {# weeks}}."
+      },
+      "completion_trend_down": {
+        "title": "Completion trend: down",
+        "description": "Overall habit completion was {recentShare, number, percent} in the last {weeks, plural, one {# week} other {# weeks}}, compared with {earlierShare, number, percent} in the {weeks, plural, one {# week} other {# weeks}} before ({recentJudged, number} and {earlierJudged, number} judged occurrences).",
+        "action": "See on the dashboard which habits changed the most.",
+        "success": "Overall completion returns to {targetShare, number, percent} or higher over the next {weeks, plural, one {# week} other {# weeks}}."
+      },
+      "missed_weekday": {
+        "title": "Lower completion on one weekday",
+        "description": "Completed on {completedCount, number} of {judgedCount, number} scheduled {day} ({share, number, percent}), compared with {otherShare, number, percent} on the other scheduled days, over the last {weeks, plural, one {# week} other {# weeks}}.",
+        "action": "Consider changing this habit’s schedule or target on {day}, or marking those days as skipped when they do not fit.",
+        "success": "Completion on {day} reaches {targetShare, number, percent} or higher over the next {weeks, plural, one {# week} other {# weeks}}."
+      },
+      "task_overload": {
+        "title": "More tasks due than usually completed",
+        "description": "{overdueCount, plural, one {# open task is} other {# open tasks are}} overdue and {dueSoonCount, plural, one {# is} other {# are}} due within the next {horizonDays, plural, one {# day} other {# days}}; over the last {weeks, plural, one {# week} other {# weeks}}, {perWeek, number} tasks were completed per week on average.",
+        "action": "Choose which tasks to reschedule, hand off or remove.",
+        "success": "Open tasks overdue or due within the next {horizonDays, plural, one {# day} other {# days}} fall to {targetCount, number} or fewer within {weeks, plural, one {# week} other {# weeks}}."
+      }
+    }
   }
 }

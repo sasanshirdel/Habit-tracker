@@ -325,3 +325,24 @@ export type {
   AnalyticsValueSource,
   AnalyticsValueUnit,
 } from './analytics.js';
+export {
+  INSIGHT_ACTION_TARGETS,
+  INSIGHT_CONFIDENCES,
+  INSIGHT_LIMITS,
+  INSIGHT_SUBJECT_KINDS,
+  INSIGHT_TYPES,
+} from './insights.js';
+export type {
+  Insight,
+  InsightActionTarget,
+  InsightConfidence,
+  InsightEvidence,
+  InsightEvidenceSide,
+  InsightMessage,
+  InsightParams,
+  InsightRange,
+  InsightSubject,
+  InsightSubjectKind,
+  InsightType,
+  InsightsResponse,
+} from './insights.js';
