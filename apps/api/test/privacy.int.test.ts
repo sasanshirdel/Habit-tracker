@@ -188,6 +188,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'habits',
         'journal',
         'planner',
+        'recommendations',
         'reviews',
         'tasks',
         'wellbeing',
@@ -200,6 +201,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       expect(doc.sections.captures).toEqual({ captures: [] });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
       expect(doc.sections.reviews).toEqual({ reviews: [] });
+      // P6-04 (ADR-0058): recommendations with the user's feedback are included.
+      expect(doc.sections.recommendations).toEqual({ recommendations: [] });
       expect(doc.sections.focus).toMatchObject({ settings: { version: 0 }, sessions: [] });
       expect(doc.sections.goals).toEqual({ goals: [], milestones: [], progressEntries: [] });
       expect(doc.sections.tasks).toEqual({ tasks: [], tags: [], recurrenceSeries: [] });
