@@ -471,3 +471,10 @@ export {
   type ExperimentUpdateRequest,
   type ExperimentVersionRequest,
 } from './experiments.js';
+export {
+  GENERATED_REVIEW_KIND_VALUES,
+  GENERATED_REVIEW_VALIDATION_LIMITS,
+  generatedReviewKindSchema,
+  generatedReviewListQuerySchema,
+  type GeneratedReviewListQuery,
+} from './generated-reviews.js';

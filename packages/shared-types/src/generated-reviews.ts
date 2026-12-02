@@ -27,7 +27,8 @@ export const GENERATED_REVIEW_GOAL_STATUSES = ['on_track', 'off_track', 'no_targ
 export type GeneratedReviewGoalStatus = (typeof GENERATED_REVIEW_GOAL_STATUSES)[number];
 
 export const GENERATED_REVIEW_LIMITS = {
-  /** Most generated reviews one list read answers. */
+  /** Generated reviews one list read answers by default, and at most. */
+  listDefault: 12,
   listMax: 52,
   /** Rows kept per user and kind (older ones are pruned when a new one is stored). */
   keepWeekly: 104,

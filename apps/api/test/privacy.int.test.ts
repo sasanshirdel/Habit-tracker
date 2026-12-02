@@ -200,7 +200,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       expect(doc.sections.journal).toEqual({ entries: [], tags: [] });
       expect(doc.sections.captures).toEqual({ captures: [] });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
-      expect(doc.sections.reviews).toEqual({ reviews: [] });
+      // P6-06 (ADR-0060): generated weekly and monthly reviews are part of the reviews section.
+      expect(doc.sections.reviews).toEqual({ reviews: [], generatedReviews: [] });
       // P6-04 (ADR-0058): recommendations with the user's feedback are included.
       // P6-05 (ADR-0059): experiments (hypothesis, change, evaluation, conclusion) too.
       expect(doc.sections.recommendations).toEqual({ recommendations: [], experiments: [] });

@@ -23,6 +23,11 @@ import {
   ExperimentsAdvanceHandler,
   RecommendationsJobsModule,
 } from '../modules/recommendations/index.js';
+import {
+  REVIEW_SCHEDULES,
+  ReviewsGenerateHandler,
+  ReviewsJobsModule,
+} from '../modules/reviews/index.js';
 import { GOAL_SCHEDULES, GoalPurgeHandler, GoalsJobsModule } from '../modules/goals/index.js';
 import { HABIT_SCHEDULES, HabitPurgeHandler, HabitsJobsModule } from '../modules/habits/index.js';
 import { TASK_SCHEDULES, TaskPurgeHandler, TasksJobsModule } from '../modules/tasks/index.js';
@@ -61,6 +66,8 @@ import { WorkerHost } from './worker-host.service.js';
     AnalyticsJobsModule,
     // P6-05: hourly start / evaluation of experiments.
     RecommendationsJobsModule,
+    // P6-06: hourly generation of weekly and monthly reviews.
+    ReviewsJobsModule,
   ],
   providers: [
     SystemNoopJobHandler,
@@ -80,6 +87,7 @@ import { WorkerHost } from './worker-host.service.js';
         analyticsMaterialise: AnalyticsMaterialiseHandler,
         analyticsRecompute: AnalyticsRecomputeHandler,
         experimentsAdvance: ExperimentsAdvanceHandler,
+        reviewsGenerate: ReviewsGenerateHandler,
       ): JobHandler[] => [
         noop,
         verificationEmail,
@@ -94,6 +102,7 @@ import { WorkerHost } from './worker-host.service.js';
         analyticsMaterialise,
         analyticsRecompute,
         experimentsAdvance,
+        reviewsGenerate,
       ],
       inject: [
         SystemNoopJobHandler,
@@ -109,6 +118,7 @@ import { WorkerHost } from './worker-host.service.js';
         AnalyticsMaterialiseHandler,
         AnalyticsRecomputeHandler,
         ExperimentsAdvanceHandler,
+        ReviewsGenerateHandler,
       ],
     },
     // Recurring jobs (ADR-0026): feature modules declare them next to their jobs.
@@ -121,6 +131,7 @@ import { WorkerHost } from './worker-host.service.js';
         ...TASK_SCHEDULES,
         ...ANALYTICS_SCHEDULES,
         ...EXPERIMENT_SCHEDULES,
+        ...REVIEW_SCHEDULES,
       ],
     },
     JobScheduleRegistrar,

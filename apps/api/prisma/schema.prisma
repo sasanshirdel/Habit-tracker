@@ -200,6 +200,7 @@ model User {
   analyticsSnapshots   AnalyticsSnapshot[]
   recommendations      Recommendation[]
   experiments          Experiment[]
+  generatedReviews     GeneratedReview[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1511,4 +1512,30 @@ model Experiment {
   @@index([status, userId])
   @@index([recommendationId])
   @@map("experiments")
+}
+
+/// A generated weekly or monthly review (P6-06, ADR-0060): rule-based, computed by the hourly
+/// `reviews.generate` job once the user's local period has closed. The payload holds ids and
+/// numbers only (names are resolved on read). Separate from the P4-09 `reviews` table.
+model GeneratedReview {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  userId       String         @map("user_id") @db.Uuid
+  /// weekly | monthly (CHECK).
+  kind         String
+  /// generated | empty (CHECK).
+  status       String
+  periodStart  DateTime       @map("period_start") @db.Date
+  periodEnd    DateTime       @map("period_end") @db.Date
+  /// The settings the period was computed with (a later change never rewrites a stored review).
+  timeZone     String         @map("time_zone")
+  weekStart    WeekStart      @map("week_start")
+  calendar     CalendarSystem
+  rulesVersion Int            @map("rules_version")
+  payload      Json
+  generatedAt  DateTime       @default(now()) @map("generated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, periodStart])
+  @@map("generated_reviews")
 }
