@@ -224,7 +224,8 @@ test('/en: empty tab, start an experiment from a recommendation, then a complete
   await expectNoPageOverflow(page);
   await expectTouchTargets(page, '[data-experiments]');
   await result.scrollIntoViewIfNeeded();
-  await shot(page, 'completed-en-desktop');
+  // A viewport shot: a full-page one draws the fixed shell mid-page.
+  await shot(page, 'completed-en-desktop', { fullPage: false });
 });
 
 test('/fa: a running experiment on a 360 px phone in RTL, then cancel with confirmation', async ({

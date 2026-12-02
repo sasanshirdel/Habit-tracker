@@ -457,11 +457,18 @@ function Results({
               <td className="py-1 pe-2">{rangeText(ev.baseline)}</td>
               <td className="py-1">{rangeText(ev.result)}</td>
             </tr>
+            <tr className="border-b border-border">
+              <th scope="row" className="py-1 pe-2 text-start font-normal text-text-secondary">
+                {t('result.target')}
+              </th>
+              <td className="py-1 pe-2">—</td>
+              <td className="py-1 tabular-nums">{value(e.metricId, ev.target)}</td>
+            </tr>
             <tr>
               <th scope="row" className="py-1 pe-2 text-start font-normal text-text-secondary">
-                {t('result.target')} / {t('result.delta')}
+                {t('result.delta')}
               </th>
-              <td className="py-1 pe-2 tabular-nums">{value(e.metricId, ev.target)}</td>
+              <td className="py-1 pe-2">—</td>
               <td className="py-1 tabular-nums">{delta}</td>
             </tr>
           </tbody>
