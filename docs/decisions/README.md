@@ -66,5 +66,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0059](0059-improvement-experiments.md)                       | Improvement experiments: stored experiments, pure deterministic evaluation against the days before, an hourly job per local date | Accepted          |
 | [0060](0060-generated-reviews.md)                             | Generated weekly and monthly reviews: rule-based payloads stored per closed period, an hourly job in each user's time zone       | Accepted          |
 | [0061](0061-ai-provider-abstraction.md)                       | Server-only AI provider abstraction: `@habit/ai`, `fake` / `none` providers, retries and timeouts, versioned prompts             | Accepted          |
+| [0062](0062-ai-usage-quotas-cost-controls.md)                 | AI usage: one `AiGateway`, PostgreSQL ledger and atomic quota counters, Redis rate limit, budget kill switch, integer cost       | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

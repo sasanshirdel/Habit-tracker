@@ -37,3 +37,19 @@ const { toolCalls } = await ai.chat(messages, { tools: [suggest] }); // validate
 - `AiSecret` keeps `AI_API_KEY` out of every serialisation; `renderPrompt` substitutes `{{name}}`
   placeholders literally (no evaluation).
 - `src/contract.test.ts` is the adapter contract suite every adapter must pass.
+
+## Usage, quotas and cost (P7-02, ADR-0062)
+
+`usage.ts` has the vocabulary and arithmetic the API's `AiGateway` enforces:
+
+- `AI_FEATURES` (`coach_chat`, `goal_breakdown`, `weekly_plan`, `review_summary`) and
+  `AI_USAGE_STATUSES`, the values the ledger `ai_usage_events` accepts.
+- `AI_PRICE_TABLE` (micro-units per million tokens, per provider and model). `fake` is priced
+  nominally so the cost path runs in tests; `none` is free. `priceFor` falls back to `*`, then to
+  0 flagged as unknown. `costMicros` is exact integer arithmetic, rounded up.
+- `aiUsageEnvShape` / `resolveAiUsagePolicy`: `AI_QUOTA_*`, `AI_RATE_LIMIT_PER_MINUTE`,
+  `AI_RESERVE_TOKENS`, `AI_BUDGET_MONTHLY_MICROS` (0 = kill switch), `AI_COST_CURRENCY`,
+  `AI_PRICE_*_MICROS_PER_MTOK`.
+
+Features never call `AiProvider` directly. They inject `AiGateway` from the API `ai` module and
+call `gateway.run({ userId, feature, prompt, estimatedTokens }, (ai) => ai.chat(…))`.

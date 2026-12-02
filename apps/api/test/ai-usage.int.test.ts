@@ -1,12 +1,7 @@
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import {
-  AiError,
-  aiUsageEnvSchema,
-  resolveAiUsagePolicy,
-  type AiProvider,
-} from '@habit/ai';
+import { AiError, aiUsageEnvSchema, resolveAiUsagePolicy, type AiProvider } from '@habit/ai';
 import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
