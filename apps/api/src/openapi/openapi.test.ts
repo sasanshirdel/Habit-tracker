@@ -151,6 +151,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/habits/week',
       '/health',
       '/health/ready',
+      '/insights',
       '/journal/calendar',
       '/journal/entries',
       '/journal/entries/{entryId}',
@@ -200,6 +201,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'Habit templates',
       'Habits',
       'Health',
+      'Insights',
       'Journal',
       'Journal tags',
       'Planner',
@@ -334,6 +336,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       // P6-01 (ADR-0055): the metric registry.
       ['/analytics/definitions', 'get', 'listAnalyticsDefinitions'],
       ['/analytics/metrics', 'get', 'getAnalyticsMetrics'],
+      // P6-03 (ADR-0057): insights, computed on read.
+      ['/insights', 'get', 'listInsights'],
       ['/captures/{captureId}/restore', 'post', 'restoreCapture'],
       // P5-05 (ADR-0053): wellbeing check-ins.
       ['/wellbeing/settings', 'get', 'getWellbeingSettings'],
@@ -446,6 +450,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'HabitWeekRow',
       'HabitWeekSummary',
       'HealthResponse',
+      'Insights',
       'InvalidCredentialsError',
       'InvalidTokenError',
       'JournalCalendar',

@@ -126,7 +126,10 @@ const pct = (share: number): number => Math.round(share * 100) / 100;
 const ratio = (part: number, whole: number): number => (whole === 0 ? 0 : part / whole);
 
 /** The `count` closed weeks before today's week, oldest first. */
-export function closedWeeks(input: AnalyticsInput, count: number): MetricPeriod[] {
+export function closedWeeks(
+  input: Pick<AnalyticsInput, 'today' | 'weekStart' | 'calendar'>,
+  count: number,
+): MetricPeriod[] {
   const current = periodContaining(input.today, 'week', input);
   const end = addDays(current.start, -1);
   const start = addDays(current.start, -7 * count);
@@ -529,6 +532,12 @@ function detectOverload(input: AnalyticsInput): Draft | null {
   };
 }
 
+/** Closed weeks the detectors read (the longest window), oldest first. */
+export const INSIGHT_WINDOW_WEEKS = Math.max(
+  INSIGHT_RULES.weekday.weeks,
+  2 * INSIGHT_RULES.trend.weeks,
+);
+
 /**
  * Every insight for `input` (one user's data as of `input.today`), highest confidence first, then
  * {@link INSIGHT_TYPES} order, then subject id. Habit subjects carry `name: null` (the caller
@@ -540,10 +549,7 @@ export function detectInsights(
 ): Insight[] {
   if (!isLocalDate(input.today)) throw new AnalyticsInputError('today must be a local date');
   const maxInsights = options.maxInsights ?? INSIGHT_LIMITS.maxInsights;
-  const periods = closedWeeks(
-    input,
-    Math.max(INSIGHT_RULES.weekday.weeks, 2 * INSIGHT_RULES.trend.weeks),
-  );
+  const periods = closedWeeks(input, INSIGHT_WINDOW_WEEKS);
   const started = [...input.habits]
     .filter((h) => h.startsOn <= periods.at(-1)!.end)
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

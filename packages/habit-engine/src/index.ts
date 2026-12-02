@@ -229,5 +229,6 @@ export {
   detectInsights,
   INSIGHT_RULES,
   INSIGHT_RULES_VERSION,
+  INSIGHT_WINDOW_WEEKS,
   type DetectInsightsOptions,
 } from './insights.js';

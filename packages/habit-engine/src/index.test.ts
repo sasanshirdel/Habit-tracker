@@ -21,6 +21,7 @@ describe('public surface', () => {
         'detectInsights',
         'INSIGHT_RULES',
         'INSIGHT_RULES_VERSION',
+        'INSIGHT_WINDOW_WEEKS',
         'milestoneAmountReached',
         'progressSeries',
         'replacedEntryIds',
