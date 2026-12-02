@@ -55,10 +55,15 @@ function baseline() {
     }),
     'packages/ui/src/index.ts': "export { Button } from './button.js';\n",
     'packages/ui/src/button.ts': 'export const Button = () => null;\n',
+    'packages/ai/package.json': json({
+      name: '@habit/ai',
+      exports: { '.': dist('index') },
+    }),
+    'packages/ai/src/index.ts': 'export const aiEnabled = false;\n',
     'apps/api/package.json': json({
       name: '@habit/api',
       exports: { './queue': dist('queue/index'), './worker': dist('worker/index') },
-      dependencies: { '@habit/shared-types': 'workspace:*' },
+      dependencies: { '@habit/shared-types': 'workspace:*', '@habit/ai': 'workspace:*' },
     }),
     'apps/api/src/main.ts': "import { AppModule } from './app.module.js';\nvoid AppModule;\n",
     'apps/api/src/app.module.ts':
@@ -196,6 +201,49 @@ describe('architecture rules — fixtures', () => {
       expect(violations.find((v) => v.rule === 'workspace/cycle')?.message).toMatch(
         /@habit\/localization → @habit\/shared-validation → @habit\/localization|@habit\/shared-validation → @habit\/localization → @habit\/shared-validation/,
       );
+    });
+  });
+
+  describe('server-only packages (ADR-0061)', () => {
+    it('rejects the web app depending on the AI package', () => {
+      const violations = check(
+        manifest('apps/web/package.json', (m) => {
+          m.dependencies['@habit/ai'] = 'workspace:*';
+        }),
+      );
+      expect(ruleIds(violations)).toEqual(['layer/server-only']);
+    });
+
+    it('rejects a web import of the AI package even without a manifest entry', () => {
+      const violations = check({
+        'apps/web/lib/ai.ts':
+          "import { aiEnabled } from '@habit/ai';\nexport const x = aiEnabled;\n",
+      });
+      expect(ruleIds(violations)).toContain('layer/server-only');
+    });
+
+    it('rejects a shared package depending on it, even if the graph listed the edge', () => {
+      const violations = checkArchitecture({
+        root: writeFixture(
+          manifest('packages/ui/package.json', (m) => {
+            m.dependencies = { '@habit/ai': 'workspace:*' };
+          }),
+        ),
+        rules: {
+          ...rules,
+          allowedDependencies: { ...rules.allowedDependencies, '@habit/ui': ['@habit/ai'] },
+        },
+      }).violations;
+      expect(ruleIds(violations)).toEqual(['layer/server-only']);
+    });
+
+    it('the real rules keep @habit/ai out of the web app and every package it may use', () => {
+      const serverOnly = rules.serverOnly?.packages ?? [];
+      expect(serverOnly).toContain('@habit/ai');
+      for (const [name, deps] of Object.entries(rules.allowedDependencies)) {
+        if (rules.serverOnly?.importers.includes(name)) continue;
+        for (const dep of deps) expect(serverOnly, `${name} → ${dep}`).not.toContain(dep);
+      }
     });
   });
 

@@ -32,7 +32,12 @@ import ts from 'typescript';
  * @property {string[]} tooling
  * @property {Record<string, string[]>} allowedDependencies
  * @property {AppException[]} appExceptions
+ * @property {ServerOnlyRules} [serverOnly]
  * @property {ApiRules | null} api
+ *
+ * @typedef {object} ServerOnlyRules
+ * @property {string[]} packages   workspace packages that must never reach a browser bundle
+ * @property {string[]} importers  the only workspace packages that may depend on them
  *
  * @typedef {object} Violation
  * @property {string} rule
@@ -420,6 +425,18 @@ export function checkArchitecture({ root, rules }) {
    */
   const checkEdge = (from, to, fail) => {
     if (rules.tooling.includes(to.name) || from.name === to.name) return;
+    // Server-only packages (ADR-0061): checked first, so listing the edge in the graph by
+    // mistake cannot open it.
+    if (
+      rules.serverOnly?.packages.includes(to.name) &&
+      !rules.serverOnly.importers.includes(from.name)
+    ) {
+      fail(
+        'layer/server-only',
+        `${from.name} must not depend on ${to.name}: it is server-only (secrets, provider calls) and may be used only by ${rules.serverOnly.importers.join(', ')} (rules.js serverOnly, ADR-0061).`,
+      );
+      return;
+    }
     const exception = rules.appExceptions.find((e) => e.from === from.name && e.to === to.name);
     if (from.kind === 'package' && to.kind === 'app') {
       fail(
