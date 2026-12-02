@@ -164,7 +164,7 @@ test('/en: accept, set aside with a reason, dismiss — the states survive a rel
   const [a, b, c] = await Promise.all(
     [0, 1, 2].map((i) => list.nth(i).getAttribute('data-recommendation-id')),
   );
-  const byId = (id: string | null) => page.locator(`[data-recommendation-id="${id}"]`);
+  const byId = (id: string | null | undefined) => page.locator(`[data-recommendation-id="${id}"]`);
 
   await byId(a).getByRole('button', { name: t.actions.accept }).click();
   await expect(toastWith(page, t.toasts.accepted!)).toBeVisible();
@@ -242,7 +242,7 @@ test('/fa: the feedback dialog on a 360 px phone in RTL; the reason in Persian a
   const [a, b] = await Promise.all(
     [0, 1].map((i) => list.nth(i).getAttribute('data-recommendation-id')),
   );
-  const byId = (id: string | null) => page.locator(`[data-recommendation-id="${id}"]`);
+  const byId = (id: string | null | undefined) => page.locator(`[data-recommendation-id="${id}"]`);
   // Persian digits in the tab counts.
   await expect(page.locator('[data-recommendations-count="active"]')).toHaveText('۲');
 
