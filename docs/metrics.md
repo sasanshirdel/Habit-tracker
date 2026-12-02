@@ -306,3 +306,30 @@ the following weeks:
 Sentences are message keys with numeric parameters (`insights.types.<type>.*`); a test bans
 judgment and causal words in every en and fa template. The id
 `v1:<type>:<subject kind>:<subject id or ->:<from>..<to>` is stable for the same data and range.
+
+## 10. Recommendation lifecycle (P6-04)
+
+Insights shown to the user become **recommendations** ([ADR-0058](decisions/0058-recommendation-lifecycle.md);
+state machine `RECOMMENDATION_TRANSITIONS` / `transitionRecommendation` and the sync plan
+`planRecommendationSync` in `packages/habit-engine/src/recommendations.ts`; rows in the
+`recommendations` table).
+
+- **States:** `detected` (found, waiting for a slot) → `presented` (shown) → `accepted` or
+  `rejected` ("not for me", with a reason) → `experimenting` → `evaluated` (with an outcome) →
+  `archived` (terminal; every other state can be archived). The sync alone presents; only the
+  user accepts, rejects, starts or evaluates an experiment. Any other move is refused (409
+  `CONFLICT` `invalid_transition` / `actor_not_allowed`).
+- **Sync** (`POST /api/v1/recommendations/sync`, once per visit to `/insights`): the insights of
+  §9 for today, against the stored rows — at most **6 presented** at once (highest confidence
+  first), the rest `detected`; one open recommendation per insight key; a key rejected or
+  archived within **28 days** is skipped; a queued insight no longer detected is archived;
+  ≤ 500 rows per user.
+- **Snapshot:** a recommendation keeps the insight (evidence, numbers, range, rules version) as it
+  was presented, so its numbers do not move when later weeks close. A newer reading of the same
+  pattern appears only as a new recommendation after the open one is archived and its cooldown
+  has passed.
+- **Feedback:** reason (`not_relevant`, `already_doing`, `too_hard`, `wrong_data`, `other`) and an
+  optional note ≤ 500 characters, stored with the recommendation and included in the data export.
+  Feedback does not change the detectors (yet).
+- Experiments — duration, baseline vs result, evaluation — are P6-05; here `experimenting` and
+  `evaluated` only record their time and an outcome.

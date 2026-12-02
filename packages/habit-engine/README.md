@@ -243,3 +243,15 @@ answers nothing below a detector's minimum and `high` only when every high thres
 insight has a stable id (`v<INSIGHT_RULES_VERSION>:<type>:<subject>:<from>..<to>`) and message keys
 with numeric parameters only. Golden tests (Asia/Tehran, Solar Hijri, Saturday weeks) and seeded
 property tests: `src/insights*.test.ts`.
+
+## Recommendation lifecycle (P6-04, ADR-0058)
+
+`RECOMMENDATION_TRANSITIONS` is the table of allowed moves (detected → presented → accepted /
+rejected → experimenting → evaluated → archived), each with the actor that may make it (the user
+or the sync). `transitionRecommendation(from, {to, actor, feedback?, outcome?})` answers the move
+or a typed error (`invalid_transition`, `actor_not_allowed`, `feedback_required`, …) and never
+throws; `allowedTransitions` lists the moves for a state. `planRecommendationSync({insights, rows,
+now})` plans one sync of detected insights against the user's stored recommendations: queued rows
+whose insight disappeared are archived, open keys are skipped, rejected / archived keys wait
+`cooldownDays` (28), new rows are created up to `maxRows`, and at most `maxPresented` (6) are
+presented. Tests over every from × to × actor pair: `src/recommendations.test.ts`.

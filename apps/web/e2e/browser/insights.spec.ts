@@ -149,11 +149,9 @@ for (const locale of ['en', 'fa'] as const) {
     const habitId = await seed(page, name);
     if (locale === 'fa') await page.setViewportSize({ width: 360, height: 780 });
 
-    const response = page.waitForResponse(
-      (r) => r.url() === `${E2E_API_BASE_URL}/insights` && r.status() === 200,
-    );
+    // The page lists recommendations (P6-04) built from these insights by its sync.
+    const server = await api<InsightsResponse>(page, 'GET', '/insights');
     await page.goto(`/${locale}/insights`);
-    const server = (await (await response).json()) as InsightsResponse;
     const insight = server.insights.find((i) => i.type === 'high_completion');
     expect(insight, 'the server reports high completion').toBeDefined();
     expect(insight!.subject).toEqual({ kind: 'habit', id: habitId, name });
