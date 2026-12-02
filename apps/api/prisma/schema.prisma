@@ -1539,3 +1539,29 @@ model GeneratedReview {
   @@unique([userId, kind, periodStart])
   @@map("generated_reviews")
 }
+
+/// AI prompt templates, versioned (backlog P7-01, ADR-0061 §6). **System data, not user data**: no
+/// `user_id`, never holds anything a user wrote; templates are authored by the team and rendered
+/// with `{{name}}` placeholders (no evaluation). Rows are immutable once written (trigger) except
+/// `active`; at most one active version per key (partial unique index
+/// `ai_prompt_versions_one_active_per_key`, SQL only — Prisma cannot declare a partial index).
+model AiPromptVersion {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  /// Stable prompt id, e.g. `coach.chat` (CHECK: lowercase, digits, `.`/`_`/`-` separators, ≤ 64).
+  key          String
+  /// 1, 2, 3 … per key (CHECK ≥ 1); a change is a new version, never an edit.
+  version      Int
+  /// Template text with `{{name}}` placeholders (CHECK 1..20,000 characters).
+  template     String
+  /// Name of the Zod output schema in code the rendered prompt expects, if structured.
+  outputSchema String?  @map("output_schema")
+  /// Optional model hint (an id or alias the provider understands); the config decides otherwise.
+  modelHint    String?  @map("model_hint")
+  /// Short note for reviewers (why this version exists); never shown to users.
+  notes        String?
+  active       Boolean  @default(false)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([key, version])
+  @@map("ai_prompt_versions")
+}

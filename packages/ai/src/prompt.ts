@@ -11,7 +11,11 @@ export const PROMPT_TEMPLATE_MAX = 20_000;
 const PLACEHOLDER = /\{\{\s*([A-Za-z][A-Za-z0-9_]{0,63})\s*\}\}/g;
 
 export type PromptErrorCode =
-  'PROMPT_TEMPLATE_INVALID' | 'PROMPT_VARIABLE_MISSING' | 'PROMPT_VARIABLE_UNKNOWN';
+  | 'PROMPT_NOT_FOUND'
+  | 'PROMPT_KEY_INVALID'
+  | 'PROMPT_TEMPLATE_INVALID'
+  | 'PROMPT_VARIABLE_MISSING'
+  | 'PROMPT_VARIABLE_UNKNOWN';
 
 export class AiPromptError extends Error {
   override readonly name = 'AiPromptError';

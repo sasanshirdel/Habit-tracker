@@ -316,6 +316,31 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
     });
   });
 
+  describe('tables without user data', () => {
+    /**
+     * Every table holds per-user rows (a `user_id` column, so the check above gives it an export
+     * decision and a cascade) unless it is listed here with the reason it holds no user data.
+     * Adding a table without `user_id` fails until it is reviewed and listed.
+     */
+    const SYSTEM_TABLES: Readonly<Record<string, string>> = {
+      _prisma_migrations: "Prisma's migration ledger (schema history, no user data).",
+      ai_prompt_versions:
+        'System prompt templates authored by the team (ADR-0061): not per user, never holds user content, not exported.',
+      users: 'The account root itself (exported under `account`, erased by the purge).',
+    };
+
+    it('every table without user_id is an allowlisted system table', async () => {
+      const rows = await db.$queryRaw<{ table_name: string }[]>`
+        SELECT t.table_name FROM information_schema.tables t
+        WHERE t.table_schema = current_schema() AND t.table_type = 'BASE TABLE'
+          AND NOT EXISTS (
+            SELECT 1 FROM information_schema.columns c
+            WHERE c.table_schema = t.table_schema AND c.table_name = t.table_name
+              AND c.column_name = 'user_id')`;
+      expect(rows.map((r) => r.table_name).sort()).toEqual(Object.keys(SYSTEM_TABLES).sort());
+    });
+  });
+
   describe('POST /account/deletion', () => {
     it('journey: password confirms → soft delete, every session ends, cannot sign in, email reserved, restore email sent', async () => {
       const email = await account('delete', 'fa');

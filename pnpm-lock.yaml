@@ -181,6 +181,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@habit/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@habit/habit-engine':
         specifier: workspace:*
         version: link:../../packages/habit-engine

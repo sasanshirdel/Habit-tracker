@@ -412,3 +412,5 @@ export type {
   GeneratedReviewSubjectName,
   GeneratedReviewWeekdayLine,
 } from './generated-reviews.js';
+
+export type { AiStatusResponse } from './ai.js';

@@ -4,6 +4,7 @@ import { validateEnv } from './config/env.js';
 import { DataExportModule } from './data-export/index.js';
 import { DatabaseModule } from './database/index.js';
 import { HealthModule } from './health/health.module.js';
+import { AiModule } from './modules/ai/index.js';
 import { AnalyticsModule } from './modules/analytics/index.js';
 import { CapturesModule } from './modules/captures/index.js';
 import { FocusModule } from './modules/focus/index.js';
@@ -49,6 +50,7 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     WellbeingModule,
     AnalyticsModule,
     RecommendationsModule,
+    AiModule,
   ],
 })
 export class AppModule {}
