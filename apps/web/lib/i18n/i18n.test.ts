@@ -149,6 +149,8 @@ const SAMPLE_VALUES = {
   // Schedule suggestions (P4-10).
   reasons: 'due today · high priority',
   reason: 'no free slot long enough is left',
+  // Recommendation lifecycle (P6-04).
+  note: 'Not this month',
   duration: '30 min',
   // Wellbeing (P5-05): a metric's name.
   metric: 'Mood',

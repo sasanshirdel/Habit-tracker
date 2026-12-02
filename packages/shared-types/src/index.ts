@@ -346,3 +346,21 @@ export type {
   InsightType,
   InsightsResponse,
 } from './insights.js';
+export {
+  RECOMMENDATION_ACTORS,
+  RECOMMENDATION_FEEDBACK_REASONS,
+  RECOMMENDATION_LIMITS,
+  RECOMMENDATION_OUTCOMES,
+  RECOMMENDATION_STATUSES,
+} from './recommendations.js';
+export type {
+  Recommendation,
+  RecommendationActor,
+  RecommendationFeedback,
+  RecommendationFeedbackReason,
+  RecommendationList,
+  RecommendationOutcome,
+  RecommendationStatus,
+  RecommendationSyncResult,
+  RecommendationTimestamps,
+} from './recommendations.js';

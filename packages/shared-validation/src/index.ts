@@ -437,3 +437,16 @@ export {
   analyticsMetricsQuerySchema,
   type AnalyticsMetricsQuery,
 } from './analytics.js';
+export {
+  RECOMMENDATION_FEEDBACK_REASON_VALUES,
+  RECOMMENDATION_OUTCOME_VALUES,
+  RECOMMENDATION_STATUS_VALUES,
+  RECOMMENDATION_VALIDATION_LIMITS,
+  recommendationFeedbackSchema,
+  recommendationListQuerySchema,
+  recommendationTransitionSchema,
+  type RecommendationFeedbackInput,
+  type RecommendationListQuery,
+  type RecommendationTransitionInput,
+  type RecommendationTransitionRequest,
+} from './recommendations.js';

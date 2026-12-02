@@ -12,6 +12,7 @@ import { GoalsModule } from './modules/goals/index.js';
 import { HabitsModule } from './modules/habits/index.js';
 import { IdentityModule } from './modules/identity/index.js';
 import { PlannerModule } from './modules/planner/index.js';
+import { RecommendationsModule } from './modules/recommendations/index.js';
 import { ReviewsModule } from './modules/reviews/index.js';
 import { TasksModule } from './modules/tasks/index.js';
 import { WellbeingModule } from './modules/wellbeing/index.js';
@@ -47,6 +48,7 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     CapturesModule,
     WellbeingModule,
     AnalyticsModule,
+    RecommendationsModule,
   ],
 })
 export class AppModule {}

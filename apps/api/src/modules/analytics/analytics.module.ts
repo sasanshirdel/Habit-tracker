@@ -16,7 +16,7 @@ import { InsightsService } from './insights.service.js';
 @Module({
   controllers: [AnalyticsController, InsightsController],
   providers: [AnalyticsService, InsightsService, AnalyticsDataExportContributor],
-  exports: [AnalyticsService],
+  exports: [AnalyticsService, InsightsService],
 })
 export class AnalyticsModule {}
 
