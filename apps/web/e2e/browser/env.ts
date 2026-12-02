@@ -11,6 +11,13 @@ export const E2E_WEB_ORIGIN = `http://127.0.0.1:${E2E_WEB_PORT}`;
 export const E2E_API_ORIGIN = `http://127.0.0.1:${E2E_API_PORT}`;
 export const E2E_API_BASE_URL = `${E2E_API_ORIGIN}/api/v1`;
 
+/**
+ * A fake AI provider key (backlog P7-01, ADR-0061) set while the web app is built for the suite
+ * (`build:e2e`) and in the API under test. `ai-secrecy.spec.ts` proves it reaches neither the
+ * built web bundle nor any response. Not a real key: no AI provider is configured.
+ */
+export const E2E_AI_KEY_SENTINEL = 'sk-e2e-AI-KEY-SENTINEL-must-never-reach-the-browser';
+
 /** Redis namespaces of the API under test, apart from development data and integration runs. */
 export const E2E_RATE_LIMIT_PREFIX = 'habit:e2e:rl';
 

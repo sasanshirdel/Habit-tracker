@@ -302,7 +302,8 @@ pnpm --filter @habit/web build:e2e                             # web build point
 pnpm --filter @habit/web test:browser                          # report: playwright-report/, traces: test-results/
 ```
 
-`build:e2e` bakes `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4100/api/v1` into the bundle; the
+`build:e2e` also sets a sentinel `AI_API_KEY` (P7-01, ADR-0061) that `ai-secrecy.spec.ts` must not
+find anywhere in the build. It bakes `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4100/api/v1` into the bundle; the
 route tests (`test:e2e`) pass on that build too. Behind an HTTP proxy, set
 `NO_PROXY=127.0.0.1,localhost`.
 

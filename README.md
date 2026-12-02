@@ -43,6 +43,7 @@ packages/
   shared-validation/  zod 4 input schemas shared by web and api
   localization/   locale metadata (locales, RTL/LTR direction, Intl tags)
   habit-engine/   pure habit logic — schedule engine, local-date + Solar Hijri arithmetic (ADR-0029)
+  ai/             server-only AI provider abstraction — fake / none providers, no vendor yet (ADR-0061)
 docs/             PRD, architecture, roadmap, security, workflow, ADRs, backlog
 .github/          CI workflow, PR + issue templates, Copilot pointer
 docker-compose.yml  Postgres + Redis for local development only
@@ -73,6 +74,11 @@ The placeholders work as they are for a local setup. Open the app at **`http://l
 (not `127.0.0.1` — the API only accepts the origins in `CORS_ORIGINS`). If you change a port, change
 it everywhere it appears: `API_PORT` ↔ `NEXT_PUBLIC_API_BASE_URL`, and the web origin ↔
 `CORS_ORIGINS` / `WEB_APP_URL`.
+
+AI: no AI provider is configured (owner decision, ROADMAP #51). Locally `AI_PROVIDER` defaults to
+`fake` — deterministic in-process answers, nothing leaves your machine; production defaults to
+`none` (AI off). `AI_API_KEY` is server-side only and unused by both (ADR-0061; all `AI_*`
+variables in [DEVELOPMENT_WORKFLOW](docs/DEVELOPMENT_WORKFLOW.md)).
 
 ### 2. Start PostgreSQL and Redis
 
