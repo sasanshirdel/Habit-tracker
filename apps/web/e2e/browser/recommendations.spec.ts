@@ -116,7 +116,11 @@ async function expectTouchTargets(page: Page, scope: string): Promise<void> {
     .toEqual([]);
 }
 
-async function shot(page: Page, name: string, options: { waitToasts?: boolean } = {}) {
+async function shot(
+  page: Page,
+  name: string,
+  options: { waitToasts?: boolean; fullPage?: boolean } = {},
+) {
   if (!SHOTS) return;
   await page.mouse.move(0, 0);
   if (options.waitToasts !== false) {
@@ -130,7 +134,7 @@ async function shot(page: Page, name: string, options: { waitToasts?: boolean } 
       for (const el of els) (el as HTMLElement).style.visibility = v;
     }, visibility);
   await hide('hidden');
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: options.fullPage ?? true });
   await hide('');
 }
 
@@ -253,7 +257,8 @@ test('/fa: the feedback dialog on a 360 px phone in RTL; the reason in Persian a
   await dialog.getByRole('radio', { name: t.reasons.too_hard }).check();
   await expectTouchTargets(page, '[data-recommendation-feedback]');
   await expectNoPageOverflow(page);
-  await shot(page, 'feedback-fa-phone-360');
+  // The dialog is fixed: a viewport shot (a full-page one draws the sticky header mid-page).
+  await shot(page, 'feedback-fa-phone-360', { fullPage: false });
   await dialog.getByRole('button', { name: t.feedback.submit }).click();
   await expect(toastWith(page, t.toasts.rejected!)).toBeVisible();
   await expect(byId(a)).toHaveCount(0);

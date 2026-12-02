@@ -2699,7 +2699,7 @@
       "actions": {
         "accept": "می‌پذیرم",
         "reject": "مناسب من نیست",
-        "dismiss": "کنار گذاشتن",
+        "dismiss": "حذف از فهرست",
         "startExperiment": "شروع آزمایش",
         "archive": "بایگانی"
       },
