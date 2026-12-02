@@ -2554,6 +2554,7 @@
       "weekday": {
         "title": "Weekday comparison",
         "summary": "Best day {best}; weakest day {worst}.",
+        "summaryEven": "Every judged weekday is at {rate}.",
         "noData": "No scheduled days have been judged in this period yet.",
         "weekday": "Weekday",
         "rate": "Completion",

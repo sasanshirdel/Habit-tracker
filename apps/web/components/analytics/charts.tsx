@@ -429,12 +429,14 @@ export function WeekdayChart({
     null,
   );
   const summary =
-    best && worst
-      ? t('summary', {
-          best: `${name(best.weekday)} ${percent(best.rate)}`,
-          worst: `${name(worst.weekday)} ${percent(worst.rate)}`,
-        })
-      : t('noData');
+    best && worst && best.rate === worst.rate
+      ? t('summaryEven', { rate: percent(best.rate) })
+      : best && worst
+        ? t('summary', {
+            best: `${name(best.weekday)} ${percent(best.rate)}`,
+            worst: `${name(worst.weekday)} ${percent(worst.rate)}`,
+          })
+        : t('noData');
 
   return (
     <ChartFrame
