@@ -32,10 +32,13 @@ security events, long-ended sessions and expired emailed links for every account
 Recurring jobs (ADR-0026): at start-up, in the background, the worker registers the declared
 schedules as BullMQ job schedulers in Redis (cron in UTC) and re-checks them hourly; every replica
 does this, and each run is still a single job. Today: `identity.account-purge-daily` at 23:30 UTC
-and `identity.retention-cleanup-daily` at 23:45 UTC (03:00 / 03:15 Tehran). A run missed while no
+and `identity.retention-cleanup-daily` at 23:45 UTC (03:00 / 03:15 Tehran), the daily purges of
+deleted habits, goals and tasks, and (P6-01, ADR-0055) `analytics.materialise-daily` at 00:10 UTC
+(metric snapshots of the last 8 closed local days of every user) and
+`analytics.recompute-stale-15m` every 15 minutes (snapshots marked stale by corrections). A run missed while no
 worker was up executes once when one is back. `JOB_SCHEDULES_ENABLED=false` skips registration
 (integration tests; a deployment that triggers the jobs itself). To run one now, enqueue the job
-(empty payload) — both are idempotent.
+(empty payload) — all are idempotent.
 
 The worker has no health endpoint yet; liveness is the process itself. Job/queue monitoring arrives
 with system management (P10-12) and observability (P12-05).

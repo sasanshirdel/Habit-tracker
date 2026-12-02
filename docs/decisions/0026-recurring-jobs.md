@@ -140,3 +140,11 @@ only are logged.
 - The habits module declares `HABIT_SCHEDULES`: `habits.deleted-purge-daily` (job
   `habits.deleted-purge`, queue `system`, `55 23 * * *` UTC = 03:25 Tehran) erases habits deleted
   more than 30 days ago in batches. Registered by the worker next to `IDENTITY_SCHEDULES`.
+
+## Addendum (P6-01, ADR-0055)
+
+- The analytics module declares `ANALYTICS_SCHEDULES`: `analytics.materialise-daily` (job
+  `analytics.materialise`, queue `system`, `10 0 * * *` UTC = 03:40 Tehran; closed periods of the
+  last 8 local days of every user) and `analytics.recompute-stale-15m` (job
+  `analytics.recompute-stale`, `*/15 * * * *`; snapshots marked stale by corrections). Both are
+  idempotent and isolate per-user failures.

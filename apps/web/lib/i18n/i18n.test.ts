@@ -1,3 +1,4 @@
+import { ANALYTICS_METRIC_IDS } from '@habit/shared-types';
 import { createFormatter, createTranslator, type IntlError } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
@@ -268,5 +269,18 @@ describe('formatting (Intl through next-intl)', () => {
   it('interpolates named formats inside messages', () => {
     expect(translator('en')('home.today', { date: NOWRUZ })).toBe('Today is March 21, 2026.');
     expect(translator('fa')('home.today', { date: NOWRUZ })).toMatch(/^امروز .*۱۴۰۵ است\.$/);
+  });
+});
+
+describe('analytics metric labels (P6-01, ADR-0055)', () => {
+  it('every registry metric has a name in every locale', () => {
+    for (const locale of locales) {
+      const flat = new Map(entries(messages[locale] as Catalogue));
+      for (const id of ANALYTICS_METRIC_IDS) {
+        const [family, name] = id.split('.') as [string, string];
+        const key = `analytics.metrics.${family}.${name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())}`;
+        expect(typeof flat.get(key), `${locale} ${key}`).toBe('string');
+      }
+    }
   });
 });

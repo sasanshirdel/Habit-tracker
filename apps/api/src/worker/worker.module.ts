@@ -12,6 +12,12 @@ import {
   PasswordResetEmailHandler,
   VerificationEmailHandler,
 } from '../modules/identity/index.js';
+import {
+  ANALYTICS_SCHEDULES,
+  AnalyticsJobsModule,
+  AnalyticsMaterialiseHandler,
+  AnalyticsRecomputeHandler,
+} from '../modules/analytics/index.js';
 import { GOAL_SCHEDULES, GoalPurgeHandler, GoalsJobsModule } from '../modules/goals/index.js';
 import { HABIT_SCHEDULES, HabitPurgeHandler, HabitsJobsModule } from '../modules/habits/index.js';
 import { TASK_SCHEDULES, TaskPurgeHandler, TasksJobsModule } from '../modules/tasks/index.js';
@@ -46,6 +52,8 @@ import { WorkerHost } from './worker-host.service.js';
     GoalsJobsModule,
     // P4-04: daily purge of deleted tasks.
     TasksJobsModule,
+    // P6-01: nightly analytics materialisation and the stale sweep.
+    AnalyticsJobsModule,
   ],
   providers: [
     SystemNoopJobHandler,
@@ -62,6 +70,8 @@ import { WorkerHost } from './worker-host.service.js';
         habitPurge: HabitPurgeHandler,
         goalPurge: GoalPurgeHandler,
         taskPurge: TaskPurgeHandler,
+        analyticsMaterialise: AnalyticsMaterialiseHandler,
+        analyticsRecompute: AnalyticsRecomputeHandler,
       ): JobHandler[] => [
         noop,
         verificationEmail,
@@ -73,6 +83,8 @@ import { WorkerHost } from './worker-host.service.js';
         habitPurge,
         goalPurge,
         taskPurge,
+        analyticsMaterialise,
+        analyticsRecompute,
       ],
       inject: [
         SystemNoopJobHandler,
@@ -85,12 +97,20 @@ import { WorkerHost } from './worker-host.service.js';
         HabitPurgeHandler,
         GoalPurgeHandler,
         TaskPurgeHandler,
+        AnalyticsMaterialiseHandler,
+        AnalyticsRecomputeHandler,
       ],
     },
     // Recurring jobs (ADR-0026): feature modules declare them next to their jobs.
     {
       provide: JOB_SCHEDULES,
-      useValue: [...IDENTITY_SCHEDULES, ...HABIT_SCHEDULES, ...GOAL_SCHEDULES, ...TASK_SCHEDULES],
+      useValue: [
+        ...IDENTITY_SCHEDULES,
+        ...HABIT_SCHEDULES,
+        ...GOAL_SCHEDULES,
+        ...TASK_SCHEDULES,
+        ...ANALYTICS_SCHEDULES,
+      ],
     },
     JobScheduleRegistrar,
     WorkerHost,

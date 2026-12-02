@@ -181,6 +181,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       // ADR-0039, with milestones and progress since P4-02, ADR-0041; P4-04 `tasks`, ADR-0040).
       expect(Object.keys(doc.sections)).toEqual([
         'account',
+        'analytics',
         'captures',
         'focus',
         'goals',
@@ -193,6 +194,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       ]);
       // P5-05 (ADR-0053): never opted in → no settings and no records.
       expect(doc.sections.wellbeing).toEqual({ settings: null, records: [] });
+      // P6-01 (ADR-0055): snapshots are derived values and left out; the section stays empty.
+      expect(doc.sections.analytics).toEqual({});
       expect(doc.sections.journal).toEqual({ entries: [], tags: [] });
       expect(doc.sections.captures).toEqual({ captures: [] });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
