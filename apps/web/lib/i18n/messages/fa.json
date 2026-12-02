@@ -2583,5 +2583,109 @@
         "emptyAction": "شروع جلسهٔ تمرکز"
       }
     }
+  },
+  "insights": {
+    "description": "الگوهای داده‌های اخیر عادت‌ها و کارهای شما، هر کدام با عددهایی که پشت آن است.",
+    "note": "بینش‌ها الگوهای داده‌های شما را توصیف می‌کنند و نمی‌گویند چرا چیزی رخ داده است.",
+    "loading": "در حال بارگذاری بینش‌ها…",
+    "count": "{count, plural, one {# بینش} other {# بینش}}",
+    "rangeLine": "بر اساس {from} تا {to}",
+    "emptyTitle": "هنوز داده کافی نیست",
+    "emptyBody": "بینش‌ها وقتی نمایش داده می‌شوند که چند هفته ثبت عادت یا کار برای مقایسه وجود داشته باشد. فقط هفته‌های کاملِ تمام‌شده بررسی می‌شوند.",
+    "emptyAction": "رفتن به عادت‌ها",
+    "confidence": {
+      "low": "اطمینان کم",
+      "medium": "اطمینان متوسط",
+      "high": "اطمینان زیاد"
+    },
+    "subject": {
+      "habits": "همه عادت‌ها",
+      "tasks": "کارها"
+    },
+    "actionLabel": "اقدام پیشنهادی",
+    "successLabel": "چطور بفهمید مؤثر بوده است",
+    "links": {
+      "habit": "باز کردن عادت",
+      "habits": "باز کردن عادت‌ها",
+      "overview": "باز کردن داشبورد",
+      "tasks": "باز کردن کارها",
+      "planner": "باز کردن برنامه‌ریز"
+    },
+    "weekdays": {
+      "w1": "دوشنبه‌ها",
+      "w2": "سه‌شنبه‌ها",
+      "w3": "چهارشنبه‌ها",
+      "w4": "پنجشنبه‌ها",
+      "w5": "جمعه‌ها",
+      "w6": "شنبه‌ها",
+      "w7": "یکشنبه‌ها"
+    },
+    "evidence": {
+      "why": "چرا این را می‌بینم؟",
+      "range": "بازه: {from} تا {to}",
+      "comparisonRange": "در مقایسه با: {from} تا {to}",
+      "metric": "معیار: {metric}",
+      "sample": "داده: {sampleSize, plural, one {# نمونه} other {# نمونه}} در {periods, plural, one {# هفتهٔ دارای داده} other {# هفتهٔ دارای داده}}",
+      "caption": "عددهای پشت این بینش",
+      "item": "مورد",
+      "thisRange": "این بازه",
+      "comparison": "در مقایسه با",
+      "values": {
+        "completed": "انجام‌شده",
+        "missed": "از دست رفته",
+        "judged": "بررسی‌شده",
+        "share": "نسبت",
+        "overdue": "عقب‌افتاده",
+        "dueSoon": "سررسید نزدیک",
+        "open": "باز",
+        "horizonDays": "روزهای پیش رو",
+        "weeks": "هفته‌ها",
+        "perWeek": "انجام‌شده در هفته",
+        "weekday": "روز هفته"
+      },
+      "confidenceNote": {
+        "low": "کم: حداقل داده لازم برای این قاعده وجود دارد؛ هفته‌های بیشتر آن را محکم‌تر می‌کند.",
+        "medium": "متوسط: بیش از حداقل داده وجود دارد، اما همه آستانه‌های اطمینان زیاد برقرار نیست.",
+        "high": "زیاد: همه آستانه‌های داده این قاعده برقرار است."
+      }
+    },
+    "types": {
+      "high_completion": {
+        "title": "نرخ انجام بالا",
+        "description": "{completedCount, number} مورد از {judgedCount, number} نوبتِ بررسی‌شده ({share, number, percent}) در {weeks, plural, one {# هفته} other {# هفته}} گذشته انجام شد.",
+        "action": "برنامه و هدف این عادت را همین‌طور نگه دارید، یا هنگام برنامه‌ریزی عادتی دیگر از آن الگو بگیرید.",
+        "success": "نرخ انجام در {weeks, plural, one {# هفته} other {# هفته}} آینده {targetShare, number, percent} یا بیشتر بماند."
+      },
+      "low_completion": {
+        "title": "نرخ انجام پایین",
+        "description": "{completedCount, number} مورد از {judgedCount, number} نوبتِ بررسی‌شده ({share, number, percent}) در {weeks, plural, one {# هفته} other {# هفته}} گذشته انجام شد.",
+        "action": "برنامه یا هدف را مرور کنید؛ روزهای کمتر یا هدف کوچک‌تر گزینه‌هایی برای امتحان کردن‌اند.",
+        "success": "نرخ انجام در {weeks, plural, one {# هفته} other {# هفته}} آینده به {targetShare, number, percent} یا بیشتر برسد."
+      },
+      "completion_trend_up": {
+        "title": "روند انجام: رو به بالا",
+        "description": "نرخ انجام کلی عادت‌ها در {weeks, plural, one {# هفته} other {# هفته}} اخیر {recentShare, number, percent} بود، در مقایسه با {earlierShare, number, percent} در {weeks, plural, one {# هفته} other {# هفته}} پیش از آن ({recentJudged, number} و {earlierJudged, number} نوبتِ بررسی‌شده).",
+        "action": "در داشبورد ببینید کدام عادت‌ها بیشترین تغییر را داشته‌اند.",
+        "success": "نرخ انجام کلی در {weeks, plural, one {# هفته} other {# هفته}} آینده {targetShare, number, percent} یا بیشتر بماند."
+      },
+      "completion_trend_down": {
+        "title": "روند انجام: رو به پایین",
+        "description": "نرخ انجام کلی عادت‌ها در {weeks, plural, one {# هفته} other {# هفته}} اخیر {recentShare, number, percent} بود، در مقایسه با {earlierShare, number, percent} در {weeks, plural, one {# هفته} other {# هفته}} پیش از آن ({recentJudged, number} و {earlierJudged, number} نوبتِ بررسی‌شده).",
+        "action": "در داشبورد ببینید کدام عادت‌ها بیشترین تغییر را داشته‌اند.",
+        "success": "نرخ انجام کلی در {weeks, plural, one {# هفته} other {# هفته}} آینده دوباره به {targetShare, number, percent} یا بیشتر برسد."
+      },
+      "missed_weekday": {
+        "title": "انجام کمتر در یک روز هفته",
+        "description": "در {completedCount, number} مورد از {judgedCount, number} {day} برنامه‌ریزی‌شده انجام شد ({share, number, percent})، در مقایسه با {otherShare, number, percent} در روزهای برنامه‌ریزی‌شدهٔ دیگر، در {weeks, plural, one {# هفته} other {# هفته}} گذشته.",
+        "action": "می‌توانید برنامه یا هدف این عادت را برای {day} تغییر دهید، یا آن روزها را وقتی جا نمی‌شوند «ردشده» علامت بزنید.",
+        "success": "نرخ انجام در {day} طی {weeks, plural, one {# هفته} other {# هفته}} آینده به {targetShare, number, percent} یا بیشتر برسد."
+      },
+      "task_overload": {
+        "title": "کارهای سررسید بیشتر از آنچه معمولاً انجام می‌شود",
+        "description": "{overdueCount, plural, one {# کار باز} other {# کار باز}} عقب افتاده و {dueSoonCount, plural, one {# کار} other {# کار}} در {horizonDays, plural, one {# روز} other {# روز}} آینده سررسید دارد؛ در {weeks, plural, one {# هفته} other {# هفته}} گذشته به‌طور میانگین هفته‌ای {perWeek, number} کار انجام شد.",
+        "action": "مشخص کنید کدام کارها را دوباره زمان‌بندی کنید، به دیگری بسپارید یا حذف کنید.",
+        "success": "شمار کارهای باز عقب‌افتاده یا با سررسید در {horizonDays, plural, one {# روز} other {# روز}} آینده ظرف {weeks, plural, one {# هفته} other {# هفته}} به {targetCount, number} یا کمتر برسد."
+      }
+    }
   }
 }

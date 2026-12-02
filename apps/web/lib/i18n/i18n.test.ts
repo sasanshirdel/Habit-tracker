@@ -152,6 +152,24 @@ const SAMPLE_VALUES = {
   duration: '30 min',
   // Wellbeing (P5-05): a metric's name.
   metric: 'Mood',
+  // Insights (P6-03): numbers only, plus a weekday name from the catalogue.
+  completedCount: 4,
+  judgedCount: 12,
+  share: 0.33,
+  otherShare: 0.9,
+  recentShare: 0.72,
+  earlierShare: 0.93,
+  recentJudged: 112,
+  earlierJudged: 84,
+  targetShare: 0.5,
+  weeks: 4,
+  overdueCount: 3,
+  dueSoonCount: 4,
+  horizonDays: 7,
+  perWeek: 1.5,
+  targetCount: 2,
+  sampleSize: 28,
+  periods: 4,
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };
