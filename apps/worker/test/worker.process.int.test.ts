@@ -155,6 +155,7 @@ describe('worker process (real Redis)', () => {
       expect((await system.getJobSchedulers(0, -1)).map((s) => s.key).sort()).toEqual([
         'analytics.materialise-daily',
         'analytics.recompute-stale-15m',
+        'experiments.advance-hourly',
         'goals.deleted-purge-daily',
         'habits.deleted-purge-daily',
         'identity.account-purge-daily',

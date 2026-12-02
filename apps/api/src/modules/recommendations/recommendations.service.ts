@@ -107,8 +107,11 @@ const STAMP_COLUMNS: Record<keyof RecommendationTimestamps, keyof Recommendation
 const cursorSchema = z.strictObject({ c: z.iso.datetime(), i: z.uuid() });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Serialises the writes of one user's recommendations (sync and transitions). */
-const lockUser = (tx: DatabaseTransaction, userId: string) =>
+/**
+ * Serialises the writes of one user's recommendations (sync and transitions) and experiments
+ * (P6-05), which move recommendations.
+ */
+export const lockRecommendations = (tx: DatabaseTransaction, userId: string) =>
   tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`recommendations:${userId}`}))`;
 
 /** The current names of the habits the rows are about (deleted habits: no name). */
@@ -157,7 +160,7 @@ export class RecommendationService {
     const now = options.now ?? new Date();
     const detected = await this.insights.list(userId, { now });
     return this.prisma.$transaction(async (tx) => {
-      await lockUser(tx, userId);
+      await lockRecommendations(tx, userId);
       const rows = await tx.recommendation.findMany({
         where: { userId },
         select: { id: true, insightKey: true, status: true, rejectedAt: true, archivedAt: true },
@@ -268,7 +271,7 @@ export class RecommendationService {
     const now = options.now ?? new Date();
     if (!UUID.test(id)) throw new RecommendationNotFoundError();
     return this.prisma.$transaction(async (tx) => {
-      await lockUser(tx, userId);
+      await lockRecommendations(tx, userId);
       const row = await tx.recommendation.findFirst({ where: { id: id.toLowerCase(), userId } });
       if (!row) throw new RecommendationNotFoundError();
       if (row.version !== body.expectedVersion) {

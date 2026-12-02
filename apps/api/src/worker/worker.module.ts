@@ -18,6 +18,11 @@ import {
   AnalyticsMaterialiseHandler,
   AnalyticsRecomputeHandler,
 } from '../modules/analytics/index.js';
+import {
+  EXPERIMENT_SCHEDULES,
+  ExperimentsAdvanceHandler,
+  RecommendationsJobsModule,
+} from '../modules/recommendations/index.js';
 import { GOAL_SCHEDULES, GoalPurgeHandler, GoalsJobsModule } from '../modules/goals/index.js';
 import { HABIT_SCHEDULES, HabitPurgeHandler, HabitsJobsModule } from '../modules/habits/index.js';
 import { TASK_SCHEDULES, TaskPurgeHandler, TasksJobsModule } from '../modules/tasks/index.js';
@@ -54,6 +59,8 @@ import { WorkerHost } from './worker-host.service.js';
     TasksJobsModule,
     // P6-01: nightly analytics materialisation and the stale sweep.
     AnalyticsJobsModule,
+    // P6-05: hourly start / evaluation of experiments.
+    RecommendationsJobsModule,
   ],
   providers: [
     SystemNoopJobHandler,
@@ -72,6 +79,7 @@ import { WorkerHost } from './worker-host.service.js';
         taskPurge: TaskPurgeHandler,
         analyticsMaterialise: AnalyticsMaterialiseHandler,
         analyticsRecompute: AnalyticsRecomputeHandler,
+        experimentsAdvance: ExperimentsAdvanceHandler,
       ): JobHandler[] => [
         noop,
         verificationEmail,
@@ -85,6 +93,7 @@ import { WorkerHost } from './worker-host.service.js';
         taskPurge,
         analyticsMaterialise,
         analyticsRecompute,
+        experimentsAdvance,
       ],
       inject: [
         SystemNoopJobHandler,
@@ -99,6 +108,7 @@ import { WorkerHost } from './worker-host.service.js';
         TaskPurgeHandler,
         AnalyticsMaterialiseHandler,
         AnalyticsRecomputeHandler,
+        ExperimentsAdvanceHandler,
       ],
     },
     // Recurring jobs (ADR-0026): feature modules declare them next to their jobs.
@@ -110,6 +120,7 @@ import { WorkerHost } from './worker-host.service.js';
         ...GOAL_SCHEDULES,
         ...TASK_SCHEDULES,
         ...ANALYTICS_SCHEDULES,
+        ...EXPERIMENT_SCHEDULES,
       ],
     },
     JobScheduleRegistrar,

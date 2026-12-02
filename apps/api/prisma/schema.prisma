@@ -199,6 +199,7 @@ model User {
   moodRecords          MoodRecord[]
   analyticsSnapshots   AnalyticsSnapshot[]
   recommendations      Recommendation[]
+  experiments          Experiment[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1440,9 +1441,74 @@ model Recommendation {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  experiments Experiment[]
 
   @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([userId, insightKey])
   @@map("recommendations")
+}
+
+/// An improvement experiment (P6-05, ADR-0059): a hypothesis and a change, one registry metric
+/// about one subject (a habit has no FK — it may be deleted while the experiment stays in the
+/// user's history), a window of 7/14/21/28 days with the same number of days just before it as
+/// baseline (CHECK), a success rule and, once `completed`, the engine's evaluation (values,
+/// samples, target, delta, outcome, rules version). `status`, `metric_id`, `subject_kind`,
+/// `rule_kind` and `outcome` are TEXT with CHECK constraints. An experiment started from a
+/// recommendation points at it (`ON DELETE SET NULL`); at most one experiment that is not
+/// cancelled per recommendation: partial unique index `experiments_one_per_recommendation` (SQL
+/// only). Rows cascade from `users`; they are included in the data export.
+model Experiment {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  recommendationId String?   @map("recommendation_id") @db.Uuid
+  /// planned | running | completed | cancelled.
+  status           String    @default("planned")
+  /// 1..500 characters.
+  hypothesis       String
+  /// 1..500 characters: what the user changes.
+  change           String
+  /// habits.completion_rate | habits.weekday_completion | tasks.on_time_rate | focus.time.
+  metricId         String    @map("metric_id")
+  /// habit | habits | tasks | focus.
+  subjectKind      String    @map("subject_kind")
+  subjectId        String?   @map("subject_id") @db.Uuid
+  /// ISO weekday 1..7 (habits.weekday_completion only).
+  weekday          Int?
+  /// at_least | improve_by, in the metric's unit (share 0..1, or seconds per day for focus).
+  ruleKind         String    @map("rule_kind")
+  ruleValue        Float     @map("rule_value")
+  baselineStart    DateTime  @map("baseline_start") @db.Date
+  baselineEnd      DateTime  @map("baseline_end") @db.Date
+  startDate        DateTime  @map("start_date") @db.Date
+  /// 7, 14, 21 or 28.
+  durationDays     Int       @map("duration_days")
+  endDate          DateTime  @map("end_date") @db.Date
+  baselineValue    Float?    @map("baseline_value")
+  baselineSamples  Int?      @map("baseline_samples")
+  resultValue      Float?    @map("result_value")
+  resultSamples    Int?      @map("result_samples")
+  targetValue      Float?    @map("target_value")
+  delta            Float?
+  /// helped | no_change | unclear (set when completed).
+  outcome          String?
+  /// The engine's whole evaluation (both windows with their counts).
+  evaluation       Json?
+  rulesVersion     Int?      @map("rules_version")
+  /// The user's conclusion, 1..1000 characters.
+  conclusion       String?
+  startedAt        DateTime? @map("started_at") @db.Timestamptz(3)
+  evaluatedAt      DateTime? @map("evaluated_at") @db.Timestamptz(3)
+  cancelledAt      DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recommendation Recommendation? @relation(fields: [recommendationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([status, userId])
+  @@index([recommendationId])
+  @@map("experiments")
 }

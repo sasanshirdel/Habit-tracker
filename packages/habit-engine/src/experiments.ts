@@ -238,7 +238,14 @@ export function evaluateExperiment(
     const raised = baseline.value + spec.successRule.value;
     target = round(spec.metricId, ratio ? Math.min(1, raised) : raised);
   }
-  const base = { baseline, result, target, delta, minSamples, rulesVersion: EXPERIMENT_RULES_VERSION };
+  const base = {
+    baseline,
+    result,
+    target,
+    delta,
+    minSamples,
+    rulesVersion: EXPERIMENT_RULES_VERSION,
+  };
   if (result.value === null || result.sampleSize < minSamples) {
     return { ...base, outcome: 'unclear', unclearReason: 'result_insufficient' };
   }

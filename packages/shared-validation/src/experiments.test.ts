@@ -39,7 +39,8 @@ describe('experimentCreateSchema', () => {
       { metricId: 'habits.completion_rate', subject: { kind: 'habit' } },
       { metricId: 'habits.completion_rate', subject: { kind: 'habits', id: HABIT } },
     ];
-    for (const b of bad) expect(experimentCreateSchema.safeParse({ ...base, ...b }).success).toBe(false);
+    for (const b of bad)
+      expect(experimentCreateSchema.safeParse({ ...base, ...b }).success).toBe(false);
     expect(
       experimentCreateSchema.safeParse({
         ...base,
@@ -61,7 +62,9 @@ describe('experimentCreateSchema', () => {
   });
 
   it('limits the texts', () => {
-    expect(experimentCreateSchema.safeParse({ ...base, hypothesis: 'x'.repeat(501) }).success).toBe(false);
+    expect(experimentCreateSchema.safeParse({ ...base, hypothesis: 'x'.repeat(501) }).success).toBe(
+      false,
+    );
     expect(experimentCreateSchema.safeParse({ ...base, change: '   ' }).success).toBe(false);
   });
 });
@@ -69,9 +72,12 @@ describe('experimentCreateSchema', () => {
 describe('experimentUpdateSchema and the list query', () => {
   it('needs expectedVersion; a blank conclusion clears it', () => {
     expect(experimentUpdateSchema.safeParse({ conclusion: 'x' }).success).toBe(false);
-    expect(experimentUpdateSchema.parse({ expectedVersion: 2, conclusion: '  ' }).conclusion).toBeNull();
     expect(
-      experimentUpdateSchema.safeParse({ expectedVersion: 1, conclusion: 'x'.repeat(1001) }).success,
+      experimentUpdateSchema.parse({ expectedVersion: 2, conclusion: '  ' }).conclusion,
+    ).toBeNull();
+    expect(
+      experimentUpdateSchema.safeParse({ expectedVersion: 1, conclusion: 'x'.repeat(1001) })
+        .success,
     ).toBe(false);
   });
 

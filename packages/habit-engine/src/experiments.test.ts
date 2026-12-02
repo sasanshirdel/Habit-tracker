@@ -127,7 +127,10 @@ describe('experiment windows', () => {
 
 describe('evaluateExperiment — habits', () => {
   it('helped: 12 of 14 during vs 7 of 14 before, rule at least 80 %', () => {
-    const h = habit('h1', '2026-01-01', [...first(BASE.from, BASE.to, 7), ...first(WIN.from, WIN.to, 12)]);
+    const h = habit('h1', '2026-01-01', [
+      ...first(BASE.from, BASE.to, 7),
+      ...first(WIN.from, WIN.to, 12),
+    ]);
     const e = evaluateExperiment(input({ habits: [h] }), spec());
     expect(e.baseline).toEqual({
       range: BASE,
@@ -146,7 +149,10 @@ describe('evaluateExperiment — habits', () => {
   });
 
   it('no_change: enough data, rule not met', () => {
-    const h = habit('h1', '2026-01-01', [...first(BASE.from, BASE.to, 7), ...first(WIN.from, WIN.to, 11)]);
+    const h = habit('h1', '2026-01-01', [
+      ...first(BASE.from, BASE.to, 7),
+      ...first(WIN.from, WIN.to, 11),
+    ]);
     const e = evaluateExperiment(input({ habits: [h] }), spec());
     expect(e.result.value).toBeCloseTo(11 / 14, 10);
     expect(e.outcome).toBe('no_change');
@@ -155,11 +161,17 @@ describe('evaluateExperiment — habits', () => {
   it('exactly at the threshold counts as met (at_least and improve_by)', () => {
     const at = habit('h1', '2026-01-01', first(WIN.from, WIN.to, 7));
     expect(
-      evaluateExperiment(input({ habits: [at] }), spec({ successRule: { kind: 'at_least', value: 0.5 } }))
-        .outcome,
+      evaluateExperiment(
+        input({ habits: [at] }),
+        spec({ successRule: { kind: 'at_least', value: 0.5 } }),
+      ).outcome,
     ).toBe('helped');
     // 28 days: baseline 14/28 = 0.5, result 21/28 = 0.75 = 0.5 + 0.25.
-    const s = spec({ durationDays: 28, startDate: '2026-02-14', successRule: { kind: 'improve_by', value: 0.25 } });
+    const s = spec({
+      durationDays: 28,
+      startDate: '2026-02-14',
+      successRule: { kind: 'improve_by', value: 0.25 },
+    });
     const w = experimentWindows('2026-02-14', 28);
     const by = habit('h1', '2025-12-01', [
       ...first(w.baseline.from, w.baseline.to, 14),
@@ -177,7 +189,11 @@ describe('evaluateExperiment — habits', () => {
 
   it('rounds shares before comparing (0.1 + 0.2 style sums are not a miss)', () => {
     // Baseline 3/10-ish share plus 0.2 equals the result exactly after rounding.
-    const s = spec({ durationDays: 7, startDate: '2026-03-07', successRule: { kind: 'improve_by', value: 0.2857 } });
+    const s = spec({
+      durationDays: 7,
+      startDate: '2026-03-07',
+      successRule: { kind: 'improve_by', value: 0.2857 },
+    });
     const w = experimentWindows('2026-03-07', 7);
     const h = habit('h1', '2026-01-01', [
       ...first(w.baseline.from, w.baseline.to, 2),
@@ -190,15 +206,24 @@ describe('evaluateExperiment — habits', () => {
 
   it('a share target is capped at 100 %', () => {
     const h = habit('h1', '2026-01-01', [...dates(BASE.from, BASE.to), ...dates(WIN.from, WIN.to)]);
-    const e = evaluateExperiment(input({ habits: [h] }), spec({ successRule: { kind: 'improve_by', value: 0.1 } }));
+    const e = evaluateExperiment(
+      input({ habits: [h] }),
+      spec({ successRule: { kind: 'improve_by', value: 0.1 } }),
+    );
     expect(e.target).toBe(1);
     expect(e.outcome).toBe('helped');
   });
 
   it('a pause inside the window is not data: too few judged days → unclear', () => {
-    const h = habit('h1', '2026-01-01', [...first(BASE.from, BASE.to, 7), ...first(WIN.from, WIN.to, 4)], undefined, {
-      pauses: [{ startsOn: '2026-03-04', endsOn: '2026-03-13' }],
-    });
+    const h = habit(
+      'h1',
+      '2026-01-01',
+      [...first(BASE.from, BASE.to, 7), ...first(WIN.from, WIN.to, 4)],
+      undefined,
+      {
+        pauses: [{ startsOn: '2026-03-04', endsOn: '2026-03-13' }],
+      },
+    );
     const e = evaluateExperiment(input({ habits: [h] }), spec());
     expect(e.result.sampleSize).toBe(4);
     expect(e.result.value).toBe(1);
@@ -209,8 +234,16 @@ describe('evaluateExperiment — habits', () => {
   it('skipped days are left out of the share', () => {
     const h = habit('h1', '2026-01-01', first(WIN.from, WIN.to, 10), undefined, {
       records: [
-        ...first(WIN.from, WIN.to, 10).map((localDate) => ({ localDate, value: 1, skipped: false })),
-        ...dates('2026-03-10', '2026-03-13').map((localDate) => ({ localDate, value: null, skipped: true })),
+        ...first(WIN.from, WIN.to, 10).map((localDate) => ({
+          localDate,
+          value: 1,
+          skipped: false,
+        })),
+        ...dates('2026-03-10', '2026-03-13').map((localDate) => ({
+          localDate,
+          value: null,
+          skipped: true,
+        })),
       ],
     });
     const e = evaluateExperiment(input({ habits: [h] }), spec());
@@ -221,14 +254,22 @@ describe('evaluateExperiment — habits', () => {
   it('an empty window (habit gone) gives no values and unclear', () => {
     const e = evaluateExperiment(input({ habits: [] }), spec());
     expect(e.baseline.value).toBeNull();
-    expect(e.result).toEqual({ range: WIN, value: null, sampleSize: 0, counts: { completed: 0, missed: 0 } });
+    expect(e.result).toEqual({
+      range: WIN,
+      value: null,
+      sampleSize: 0,
+      counts: { completed: 0, missed: 0 },
+    });
     expect(e.delta).toBeNull();
     expect(e.outcome).toBe('unclear');
   });
 
   it('improve_by needs a baseline; at_least does not', () => {
     const h = habit('h1', START, first(WIN.from, WIN.to, 13));
-    const by = evaluateExperiment(input({ habits: [h] }), spec({ successRule: { kind: 'improve_by', value: 0.1 } }));
+    const by = evaluateExperiment(
+      input({ habits: [h] }),
+      spec({ successRule: { kind: 'improve_by', value: 0.1 } }),
+    );
     expect(by.baseline.sampleSize).toBe(0);
     expect(by.target).toBeNull();
     expect(by.outcome).toBe('unclear');
@@ -243,8 +284,12 @@ describe('evaluateExperiment — habits', () => {
     expect(e.baseline.counts).toEqual({ completed: 1, missed: 13 });
     expect(e.result.counts).toEqual({ completed: 2, missed: 12 });
     // The window must have closed: ending today is still open.
-    expect(() => evaluateExperiment(input({ habits: [h], today: '2026-03-13' }), s)).toThrow(/closed/);
-    expect(evaluateExperiment(input({ habits: [h], today: '2026-03-14' }), s).result.counts).toEqual({
+    expect(() => evaluateExperiment(input({ habits: [h], today: '2026-03-13' }), s)).toThrow(
+      /closed/,
+    );
+    expect(
+      evaluateExperiment(input({ habits: [h], today: '2026-03-14' }), s).result.counts,
+    ).toEqual({
       completed: 2,
       missed: 12,
     });
@@ -255,7 +300,10 @@ describe('evaluateExperiment — habits', () => {
     const b = habit('b', '2026-01-01', first(WIN.from, WIN.to, 7));
     const e = evaluateExperiment(
       input({ habits: [a, b] }),
-      spec({ subject: { kind: 'habits', id: null, weekday: null }, successRule: { kind: 'at_least', value: 0.75 } }),
+      spec({
+        subject: { kind: 'habits', id: null, weekday: null },
+        successRule: { kind: 'at_least', value: 0.75 },
+      }),
     );
     expect(e.result.counts).toEqual({ completed: 21, missed: 7 });
     expect(e.outcome).toBe('helped');
@@ -270,15 +318,22 @@ describe('evaluateExperiment — habits', () => {
     } as HabitScheduleRule);
     const e = evaluateExperiment(
       input({ habits: [h] }),
-      spec({ subject: { kind: 'habit', id: 'f', weekday: null }, successRule: { kind: 'at_least', value: 0.6 } }),
+      spec({
+        subject: { kind: 'habit', id: 'f', weekday: null },
+        successRule: { kind: 'at_least', value: 0.6 },
+      }),
     );
     expect(e.result.counts).toEqual({ completed: 4, missed: 2 });
     expect(e.outcome).toBe('helped');
     // Same numbers as the registry's weekly values over those weeks.
-    const weekly = computeAnalytics(input({ habits: [h] }), ['habits.completed', 'habits.missed'], [
-      { granularity: 'week', start: '2026-02-28', end: '2026-03-06' },
-      { granularity: 'week', start: '2026-03-07', end: '2026-03-13' },
-    ]);
+    const weekly = computeAnalytics(
+      input({ habits: [h] }),
+      ['habits.completed', 'habits.missed'],
+      [
+        { granularity: 'week', start: '2026-02-28', end: '2026-03-06' },
+        { granularity: 'week', start: '2026-03-07', end: '2026-03-13' },
+      ],
+    );
     const total = (i: number) => weekly[i]!.periods.reduce((s, p) => s + (p.value as number), 0);
     expect([total(0), total(1)]).toEqual([4, 2]);
   });
@@ -303,7 +358,11 @@ describe('evaluateExperiment — habits', () => {
 });
 
 describe('evaluateExperiment — tasks and focus', () => {
-  const task = (id: string, dueDate: string | null, completedOn: string | null): AnalyticsTaskInput => ({
+  const task = (
+    id: string,
+    dueDate: string | null,
+    completedOn: string | null,
+  ): AnalyticsTaskInput => ({
     id,
     status: completedOn === null ? 'todo' : 'completed',
     createdOn: '2026-01-01',
@@ -325,22 +384,32 @@ describe('evaluateExperiment — tasks and focus', () => {
     ];
     const e = evaluateExperiment(
       input({ tasks }),
-      spec({ metricId: 'tasks.on_time_rate', subject: { kind: 'tasks', id: null, weekday: null }, successRule: { kind: 'improve_by', value: 0.1 } }),
+      spec({
+        metricId: 'tasks.on_time_rate',
+        subject: { kind: 'tasks', id: null, weekday: null },
+        successRule: { kind: 'improve_by', value: 0.1 },
+      }),
     );
     expect(e.baseline.counts).toEqual({ onTime: 1, due: 3 });
     expect(e.result.counts).toEqual({ onTime: 2, due: 3 });
     expect(e.target).toBe(0.4333);
     expect(e.outcome).toBe('helped');
     // The registry's own tasks.on_time_rate over the same window (one period) agrees.
-    const [reg] = computeAnalytics(input({ tasks }), ['tasks.on_time_rate'], [
-      { granularity: 'week', start: '2026-02-28', end: '2026-03-06' },
-    ]);
+    const [reg] = computeAnalytics(
+      input({ tasks }),
+      ['tasks.on_time_rate'],
+      [{ granularity: 'week', start: '2026-02-28', end: '2026-03-06' }],
+    );
     expect(reg!.periods[0]!.value).toBe(1);
     expect(
-      measureExperimentWindow(input({ tasks }), { metricId: 'tasks.on_time_rate', subject: { kind: 'tasks', id: null, weekday: null } }, {
-        from: '2026-02-28',
-        to: '2026-03-06',
-      }).value,
+      measureExperimentWindow(
+        input({ tasks }),
+        { metricId: 'tasks.on_time_rate', subject: { kind: 'tasks', id: null, weekday: null } },
+        {
+          from: '2026-02-28',
+          to: '2026-03-06',
+        },
+      ).value,
     ).toBe(1);
   });
 
@@ -365,7 +434,11 @@ describe('evaluateExperiment — tasks and focus', () => {
     ];
     const e = evaluateExperiment(
       input({ focusSegments }),
-      spec({ metricId: 'focus.time', subject: { kind: 'focus', id: null, weekday: null }, successRule: { kind: 'at_least', value: 300 } }),
+      spec({
+        metricId: 'focus.time',
+        subject: { kind: 'focus', id: null, weekday: null },
+        successRule: { kind: 'at_least', value: 300 },
+      }),
     );
     expect(e.result.counts).toEqual({ seconds: 3600 + 1200, days: 14 });
     expect(e.result.value).toBe(Math.round(4800 / 14));
@@ -382,7 +455,12 @@ describe('progress, advance and the state machine', () => {
     expect(p).toMatchObject({ day: 5, of: 7 });
     // Today (open, not yet missed) is not judged.
     expect(p!.soFar.counts).toEqual({ completed: 3, missed: 1 });
-    expect(experimentProgress(input({ habits: [h] }), spec({ startDate: '2026-03-19', durationDays: 7 }))).toBeNull();
+    expect(
+      experimentProgress(
+        input({ habits: [h] }),
+        spec({ startDate: '2026-03-19', durationDays: 7 }),
+      ),
+    ).toBeNull();
     expect(experimentProgress(input({ habits: [h] }), spec())).toBeNull();
   });
 
@@ -411,7 +489,11 @@ describe('progress, advance and the state machine', () => {
 });
 
 describe('experimentPlanFromInsight', () => {
-  const insight = (type: InsightType, params: Record<string, number>, id: string | null = 'h1'): Insight =>
+  const insight = (
+    type: InsightType,
+    params: Record<string, number>,
+    id: string | null = 'h1',
+  ): Insight =>
     ({
       type,
       subject: { kind: id ? 'habit' : 'habits', id, name: null },
@@ -419,20 +501,34 @@ describe('experimentPlanFromInsight', () => {
     }) as unknown as Insight;
 
   it('follows the insight’s success measure', () => {
-    expect(experimentPlanFromInsight(insight('low_completion', { targetShare: 0.6, weeks: 4 }))).toEqual({
+    expect(
+      experimentPlanFromInsight(insight('low_completion', { targetShare: 0.6, weeks: 4 })),
+    ).toEqual({
       metricId: 'habits.completion_rate',
       subject: { kind: 'habit', id: 'h1', weekday: null },
       successRule: { kind: 'at_least', value: 0.6 },
       durationDays: 28,
     });
-    expect(experimentPlanFromInsight(insight('missed_weekday', { weekday: 3, targetShare: 0.7, weeks: 4 }))).toMatchObject({
+    expect(
+      experimentPlanFromInsight(
+        insight('missed_weekday', { weekday: 3, targetShare: 0.7, weeks: 4 }),
+      ),
+    ).toMatchObject({
       metricId: 'habits.weekday_completion',
       subject: { kind: 'habit', id: 'h1', weekday: 3 },
     });
-    expect(experimentPlanFromInsight(insight('completion_trend_down', { targetShare: 0.7, weeks: 4 }, null))).toMatchObject({
+    expect(
+      experimentPlanFromInsight(
+        insight('completion_trend_down', { targetShare: 0.7, weeks: 4 }, null),
+      ),
+    ).toMatchObject({
       subject: { kind: 'habits', id: null, weekday: null },
     });
-    expect(experimentPlanFromInsight(insight('task_overload', { targetCount: 3, horizonDays: 7, weeks: 2 }, null))).toEqual({
+    expect(
+      experimentPlanFromInsight(
+        insight('task_overload', { targetCount: 3, horizonDays: 7, weeks: 2 }, null),
+      ),
+    ).toEqual({
       metricId: 'tasks.on_time_rate',
       subject: { kind: 'tasks', id: null, weekday: null },
       successRule: { kind: 'improve_by', value: 0.1 },
