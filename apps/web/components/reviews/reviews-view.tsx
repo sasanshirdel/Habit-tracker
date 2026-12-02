@@ -12,6 +12,7 @@ import { usePreferences } from '@/lib/account/preferences';
 import type { Locale } from '@/lib/i18n/config';
 import { usePathname, useRouter } from '@/lib/i18n/navigation';
 import { useReviewPreview } from '@/lib/reviews/queries';
+import { GeneratedReviews } from './generated-reviews';
 import { periodLabel } from './period';
 import { ReviewFlow } from './review-flow';
 import { ReviewHistory } from './review-history';
@@ -25,7 +26,8 @@ export function parseReviewKind(value: string | null): ReviewKind {
 /**
  * The reviews screen (backlog P4-09, ADR-0047): pick a day or a week (`?kind=daily|weekly`,
  * `?date=`), walk the guided review of that period, and browse past reviews. Every number comes
- * from `GET /reviews/preview` (live) or the review's frozen snapshot.
+ * from `GET /reviews/preview` (live) or the review's frozen snapshot. P6-06 (ADR-0060): the
+ * generated weekly and monthly reviews sit between the guided review and the history.
  */
 export function ReviewsView() {
   const t = useTranslations('reviews');
@@ -135,6 +137,8 @@ export function ReviewsView() {
           />
         )}
       </div>
+
+      <GeneratedReviews calendar={calendar} />
 
       <ReviewHistory calendar={calendar} />
     </div>

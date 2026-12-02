@@ -6,7 +6,7 @@ import { messages } from '@/lib/i18n/messages';
 // Backlog P6-03 (ADR-0057): insight wording is neutral and descriptive — no praise or blame, no
 // personality labels and no causal claims. Every message template under `insights` in en and fa
 // is scanned against these lists (whole words; Persian split on spaces and punctuation, the
-// zero-width non-joiner kept inside words).
+// zero-width non-joiner kept inside words). P6-06 (ADR-0060): generated review templates too.
 
 const BANNED: Record<'en' | 'fa', { words: string[]; prefixes: string[]; phrases: string[] }> = {
   en: {
@@ -119,6 +119,24 @@ describe('insight wording (no judgments, no causal claims)', () => {
     for (const [path, template] of all) {
       const text = prose(template);
       const words = tokens(text);
+      for (const w of words) {
+        expect(list.words.includes(w), `${path}: "${w}"`).toBe(false);
+        for (const p of list.prefixes) expect(w.startsWith(p), `${path}: "${w}"`).toBe(false);
+      }
+      const joined = ` ${words.join(' ')} `;
+      for (const phrase of list.phrases) {
+        expect(joined.includes(` ${phrase} `), `${path}: "${phrase}"`).toBe(false);
+      }
+    }
+  });
+
+  // P6-06 (ADR-0060): generated reviews use the same neutral, descriptive wording.
+  it.each(locales)('%s: every generated review template avoids the banned words', (locale) => {
+    const list = BANNED[locale];
+    const all = strings(messages[locale].reviews.generated, 'reviews.generated');
+    expect(all.length).toBeGreaterThan(60);
+    for (const [path, template] of all) {
+      const words = tokens(prose(template));
       for (const w of words) {
         expect(list.words.includes(w), `${path}: "${w}"`).toBe(false);
         for (const p of list.prefixes) expect(w.startsWith(p), `${path}: "${w}"`).toBe(false);

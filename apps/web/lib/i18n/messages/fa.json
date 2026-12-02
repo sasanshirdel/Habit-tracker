@@ -2054,6 +2054,113 @@
       "completedRate": "تکمیل‌شده · {ratio, number, ::percent} از کارهای برنامه‌ریزی‌شده انجام شد",
       "draft": "پیش‌نویس",
       "more": "نمایش بیشتر"
+    },
+    "generated": {
+      "title": "مرورهای خودکار",
+      "description": "بر پایهٔ قاعده‌های ثابت از عادت‌ها، هدف‌ها، کارها و تمرکز شما، پس از پایان هر هفته یا ماه در منطقهٔ زمانی شما ساخته می‌شود. هیچ بخشی از آن را هوش مصنوعی نمی‌نویسد.",
+      "kinds": {
+        "label": "بازهٔ مرور",
+        "weekly": "مرورهای هفتگی",
+        "monthly": "مرورهای ماهانه"
+      },
+      "period": "بازه",
+      "loading": "در حال بارگذاری مرورهای خودکار…",
+      "none": {
+        "weekly": "هنوز مرور هفتگی ندارید. کمی پس از پایان نخستین هفتهٔ کامل، اینجا نمایش داده می‌شود.",
+        "monthly": "هنوز مرور ماهانه ندارید. کمی پس از پایان نخستین ماه کامل، اینجا نمایش داده می‌شود."
+      },
+      "emptyPeriod": "در این بازه چیزی ثبت نشده است، پس خلاصه‌ای وجود ندارد.",
+      "rules": "ساخته‌شده با قاعده‌های ثابت",
+      "articleLabel": "{kind} · {period}",
+      "deleted": {
+        "habit": "عادت حذف‌شده",
+        "goal": "هدف حذف‌شده",
+        "task": "کار حذف‌شده"
+      },
+      "sections": {
+        "achievements": "دستاوردها",
+        "consistency": "پیوستگی",
+        "challenges": "چالش‌ها",
+        "goals": "پیشرفت هدف‌ها",
+        "next": "گام‌های بعدی"
+      },
+      "achievements": {
+        "none": "در این بازه دستاوردی ثبت نشده است.",
+        "habit": "در {ratio, number, ::percent} از روزهای سنجیده انجام شد ({completed, number} از {judged, number})",
+        "streakDays": "زنجیرهٔ {count, plural, one {# روز} other {# روز}} پیاپی دارد",
+        "streakPeriods": "زنجیرهٔ {count, plural, one {# دوره} other {# دوره}} پیاپی دارد",
+        "goalCompleted": "به پایان رسید",
+        "milestones": "{count, plural, one {# نقطهٔ عطف} other {# نقطهٔ عطف}} را پشت سر گذاشت",
+        "tasks": "{count, plural, one {# کار} other {# کار}} انجام شد",
+        "focus": "{minutes, plural, one {# دقیقه} other {# دقیقه}} تمرکز در {sessions, plural, one {# جلسه} other {# جلسه}}"
+      },
+      "consistency": {
+        "noRate": "در این بازه هیچ روز عادتی سنجیده نشد.",
+        "rate": "انجام عادت‌ها: {ratio, number, ::percent}",
+        "mean": "پیوستگی (میانگین هر عادت): {ratio, number, ::percent}",
+        "up": "{points, plural, one {# واحد درصد} other {# واحد درصد}} بیشتر از بازهٔ پیش",
+        "down": "{points, plural, one {# واحد درصد} other {# واحد درصد}} کمتر از بازهٔ پیش",
+        "same": "برابر با بازهٔ پیش"
+      },
+      "challenges": {
+        "none": "در این بازه چالشی ثبت نشده است.",
+        "habit": "در {ratio, number, ::percent} از روزهای سنجیده انجام شد ({completed, number} از {judged, number})",
+        "overdue": "{count, plural, one {# کار} other {# کار}} در پایان بازه از موعد گذشته بود",
+        "goal": "از روند برنامه‌ریزی‌شده عقب‌تر است ({ratio, number, ::percent} انجام شده)",
+        "weekday": "{weekday}: انجام {ratio, number, ::percent}، در برابر {otherRatio, number, ::percent} در روزهای دیگر"
+      },
+      "goals": {
+        "none": "در این بازه هدف بازی ندارید.",
+        "progress": "{ratio, number, ::percent} انجام شده · {status}",
+        "noProgress": "بدون معیار · {status}",
+        "status": {
+          "on_track": "مطابق برنامه",
+          "off_track": "عقب‌تر از برنامه",
+          "no_target": "بدون تاریخ هدف"
+        }
+      },
+      "next": {
+        "none": "برای این بازه گام بعدی‌ای وجود ندارد.",
+        "review_habit": "برنامهٔ این عادت را مرور کنید:",
+        "plan_weekday": "برای {weekday} زمانی برنامه‌ریزی کنید:",
+        "review_habits": "فهرست عادت‌هایتان را مرور کنید",
+        "review_tasks": "کارهای باز و موعدهایشان را مرور کنید",
+        "finish_overdue_tasks": "کارهای گذشته از موعد را ببندید یا زمان تازه‌ای برایشان بگذارید",
+        "review_goal": "گام بعدی این هدف را انتخاب کنید:",
+        "openHabits": "باز کردن عادت‌ها",
+        "openTasks": "باز کردن کارها",
+        "fromInsight": "برگرفته از یک بینش",
+        "fromRule": "برگرفته از قاعده‌های مرور"
+      },
+      "evidence": {
+        "title": "شواهد",
+        "item": "مورد",
+        "value": "مقدار",
+        "none": "—",
+        "percent": "{ratio, number, ::percent}",
+        "number": "{value, number}",
+        "habitsHigh": "عادت‌های با ۸۰٪ یا بیشتر",
+        "goalsCompleted": "هدف‌های تکمیل‌شده",
+        "milestones": "نقطه‌های عطف",
+        "tasksCompleted": "کارهای انجام‌شده",
+        "focusMinutes": "دقیقه‌های تمرکز",
+        "focusSessions": "جلسه‌های تمرکز",
+        "streaks": "زنجیره‌های جاری (۳ روز یا ۲ دوره و بیشتر)",
+        "completed": "انجام‌شده",
+        "missed": "انجام‌نشده",
+        "skipped": "ردشده",
+        "completionRate": "میزان انجام",
+        "previousRate": "میزان انجام، بازهٔ پیش",
+        "consistency": "پیوستگی",
+        "previousConsistency": "پیوستگی، بازهٔ پیش",
+        "habitsLow": "عادت‌های با ۴۰٪ یا کمتر",
+        "overdue": "کارهای گذشته از موعد",
+        "goalsOff": "هدف‌های عقب‌تر از برنامه",
+        "weekdayGap": "بیشترین فاصلهٔ روز هفته",
+        "weekdays": "بر پایهٔ روز هفته",
+        "weekday": "روز هفته",
+        "rate": "میزان"
+      }
     }
   },
   "focus": {

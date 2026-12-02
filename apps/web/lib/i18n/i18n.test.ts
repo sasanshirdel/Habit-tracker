@@ -178,6 +178,9 @@ const SAMPLE_VALUES = {
   baseline: '50%',
   of: 14,
   rule: 'Completion: 80% or higher',
+  // Generated reviews (P6-06).
+  sessions: 3,
+  otherRatio: 0.9,
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
 };
