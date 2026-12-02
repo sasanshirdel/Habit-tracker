@@ -54,6 +54,9 @@ function formatter(locale: Locale) {
 // A fixed instant: 2026-03-21T12:00:00Z (1 Farvardin, Nowruz 1405 in the Solar Hijri calendar).
 const NOWRUZ = new Date(Date.UTC(2026, 2, 21, 12));
 const SAMPLE_VALUES = {
+  // Performance dashboard (P6-02).
+  latest: 'Week of 3 Mar: 80%',
+  worst: 'Friday 40%',
   count: 3,
   started: 4,
   met: 2,

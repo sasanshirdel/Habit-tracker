@@ -2493,6 +2493,94 @@
         "time": "Focus time",
         "sessions": "Focus sessions"
       }
+    },
+    "dashboard": {
+      "description": "How your habits, goals, tasks and focus are going, computed from your own records.",
+      "loading": "Loading your dashboard…",
+      "rangeSummary": "{from} – {to}",
+      "showTable": "Show as table",
+      "tableCaption": "{title} as a table",
+      "period": {
+        "label": "Period",
+        "week": "This week",
+        "month": "This month",
+        "custom": "Custom range",
+        "from": "From",
+        "to": "To",
+        "apply": "Show",
+        "invalid": "Choose a start on or before the end, at most {max} days apart.",
+        "wholeWeeks": "Whole weeks: {from} – {to}"
+      },
+      "definitions": {
+        "summary": "How is this calculated?",
+        "englishNote": "Definitions are shown in English for now.",
+        "unavailable": "The definitions could not be loaded."
+      },
+      "habits": {
+        "title": "Habits",
+        "occurrences": "{completed} completed · {missed} missed · {skipped} skipped",
+        "consistencyRange": "Shown for a single week or month",
+        "streakDays": "{count, plural, one {# day} other {# days}}",
+        "streakPeriods": "{count, plural, one {# week or month} other {# weeks or months}}",
+        "emptyTitle": "No habits tracked in this period",
+        "emptyBody": "Create a habit and check it off: completion, streaks, the heatmap and the weekday comparison appear here.",
+        "emptyAction": "Create a habit"
+      },
+      "trend": {
+        "title": "Completion trend",
+        "granularity": "Show completion per",
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "summary": "{count, plural, one {# period} other {# periods}}; latest {latest}.",
+        "noData": "No occurrences have been judged in this range yet.",
+        "period": "Period",
+        "rate": "Completion",
+        "completed": "Completed",
+        "missed": "Missed"
+      },
+      "heatmap": {
+        "title": "Habits completed per day",
+        "summary": "From {from} to {to}: {days, plural, one {# day} other {# days}} with a completed habit; at most {max} in one day.",
+        "none": "No habit was completed from {from} to {to}.",
+        "cell": "{count, plural, =0 {no habit completed} one {# habit completed} other {# habits completed}}",
+        "date": "Date",
+        "count": "Habits completed",
+        "legend": "Legend",
+        "less": "Less",
+        "more": "More",
+        "legendHint": "Darker cells mean more habits completed that day, up to {max}."
+      },
+      "weekday": {
+        "title": "Weekday comparison",
+        "summary": "Best day {best}; weakest day {worst}.",
+        "noData": "No scheduled days have been judged in this period yet.",
+        "weekday": "Weekday",
+        "rate": "Completion",
+        "completed": "Completed",
+        "missed": "Missed"
+      },
+      "goals": {
+        "title": "Goals",
+        "emptyTitle": "No goals yet",
+        "emptyBody": "Set a goal with a target or milestones to see progress and whether it is on track.",
+        "emptyAction": "Create a goal"
+      },
+      "tasks": {
+        "title": "Tasks",
+        "onTimeRange": "Shown for a single week or month",
+        "emptyTitle": "No task activity in this period",
+        "emptyBody": "Completed and overdue tasks and the on-time rate appear here.",
+        "emptyAction": "Go to tasks"
+      },
+      "focus": {
+        "title": "Focus",
+        "duration": "{hours} h {minutes} min",
+        "durationMinutes": "{minutes} min",
+        "emptyTitle": "No focus time in this period",
+        "emptyBody": "Start a focus session to see your focus time and sessions here.",
+        "emptyAction": "Start a focus session"
+      }
     }
   }
 }
