@@ -129,7 +129,15 @@ describe('AI usage, quotas, rate limits and cost (whole API on PostgreSQL + Redi
     process.env.AI_QUOTA_DAILY_REQUESTS = '40';
     const { AppModule } = await import('../src/app.module.js');
     const { createApp } = await import('../src/app.factory.js');
-    app = await createApp(AppModule, { logger: false });
+    const { JsonLogger } = await import('../src/common/logging/json-logger.js');
+    const logger = new JsonLogger({
+      service: 'api',
+      level: 'warn',
+      format: 'json',
+      includeErrorMessages: false,
+      write: () => undefined,
+    });
+    app = await createApp(AppModule, { logger });
     await app.init();
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     store = app.get(AiUsageStore);
