@@ -152,7 +152,7 @@ beforeEach(() => {
           { today: TODAY, ...overrides },
         );
       }
-      if (failSummary) throw new ApiError('INTERNAL', 'boom', { status: 500 });
+      if (failSummary) throw new ApiError('INTERNAL_ERROR', 'boom', { status: 500 });
       if (q.period === 'week' && q.from !== q.to) {
         // A custom range: two whole weeks.
         const two = Object.fromEntries(
