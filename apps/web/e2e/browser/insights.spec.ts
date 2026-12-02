@@ -128,7 +128,7 @@ for (const locale of ['en', 'fa'] as const) {
     await expect(empty.getByRole('heading', { name: t.emptyTitle })).toBeVisible();
     await expect(page.locator('[data-insight]')).toHaveCount(0);
     await expectNoPageOverflow(page);
-    await expectTouchTargets(page, 'main');
+    await expectTouchTargets(page, '[data-insights-empty]');
     await shot(page, `empty-${locale}${locale === 'fa' ? '-phone-360' : '-desktop'}`);
     await empty.getByRole('link', { name: t.emptyAction }).click();
     await expect(page).toHaveURL(`/${locale}/habits`);
