@@ -6,7 +6,7 @@ import type { Insight, InsightEvidenceSide } from '@habit/shared-types';
 import { Button, EmptyState, Skeleton, cn } from '@habit/ui';
 import { ChartLineIcon } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useLocalDate } from '@/components/analytics/charts';
 import { QueryError } from '@/components/status/query-error';
 import { actionHref, evidenceRows, useInsights, weekdayOf } from '@/lib/insights/insights';
@@ -93,7 +93,21 @@ const BADGE: Record<Insight['confidence'], string> = {
   low: 'border-dashed border-border-strong text-text-secondary',
 };
 
-function InsightCard({ insight, calendar }: { insight: Insight; calendar: CalendarSystem }) {
+/**
+ * One insight card. The recommendation lifecycle (P6-04, ADR-0058) adds a `status` line above the
+ * footer and its `actions` beside the insight's own link.
+ */
+export function InsightCard({
+  insight,
+  calendar,
+  status,
+  actions,
+}: {
+  insight: Insight;
+  calendar: CalendarSystem;
+  status?: ReactNode;
+  actions?: ReactNode;
+}) {
   const t = useTranslations('insights');
   const titleId = useId();
   const w = weekdayOf(insight);
@@ -149,12 +163,14 @@ function InsightCard({ insight, calendar }: { insight: Insight; calendar: Calend
         </p>
       </div>
       <Evidence insight={insight} calendar={calendar} />
-      <div className="mt-auto">
+      {status}
+      <div className="mt-auto flex flex-wrap gap-2">
         <Button asChild variant="outline" className="min-h-11">
           <Link href={actionHref(insight)} data-insight-action="">
             {t(`links.${insight.action.target}`)}
           </Link>
         </Button>
+        {actions}
       </div>
     </article>
   );

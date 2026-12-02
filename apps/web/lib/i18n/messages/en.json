@@ -2686,6 +2686,66 @@
         "action": "Choose which tasks to reschedule, hand off or remove.",
         "success": "Open tasks overdue or due within the next {horizonDays, plural, one {# day} other {# days}} fall to {targetCount, number} or fewer within {weeks, plural, one {# week} other {# weeks}}."
       }
+    },
+    "lifecycle": {
+      "tabs": {
+        "label": "Insight lists",
+        "active": "Active",
+        "accepted": "Accepted",
+        "archived": "Archived"
+      },
+      "tabCount": "{count, number}",
+      "syncing": "Checking for new insights…",
+      "actions": {
+        "accept": "Accept",
+        "reject": "Not for me",
+        "dismiss": "Dismiss",
+        "startExperiment": "Start experiment",
+        "archive": "Archive"
+      },
+      "status": {
+        "accepted": "Accepted on {when}",
+        "experimenting": "Experiment started on {when}",
+        "evaluated": "Evaluated on {when}",
+        "rejected": "Set aside on {when}",
+        "archived": "Archived on {when}"
+      },
+      "experimentNote": "Experiment details (length, starting point and results) arrive in a later update. For now, starting one only records the date.",
+      "reasonLine": "Your reason: {reason}",
+      "noteLine": "Your note: {note}",
+      "reasons": {
+        "not_relevant": "Not relevant to me",
+        "already_doing": "I already do this",
+        "too_hard": "Too much right now",
+        "wrong_data": "The data looks wrong",
+        "other": "Something else"
+      },
+      "feedback": {
+        "title": "Not for me",
+        "description": "Choose a reason. It is saved with this insight in your account and included in your data export.",
+        "legend": "Reason",
+        "noteLabel": "Note (optional)",
+        "noteHint": "Up to {max, number} characters",
+        "submit": "Set aside",
+        "cancel": "Cancel",
+        "close": "Close"
+      },
+      "toasts": {
+        "accepted": "Accepted. You can find it in the Accepted tab.",
+        "rejected": "Set aside. Thanks for the feedback.",
+        "archived": "Archived. You can find it in the Archived tab.",
+        "experimenting": "Experiment started",
+        "conflict": "This changed in another window. The list has been refreshed.",
+        "failed": "That did not work. Try again."
+      },
+      "empty": {
+        "activeTitle": "Nothing new right now",
+        "activeBody": "New insights appear here when your data shows a new pattern. An insight you set aside or archive can return after {days, number} days.",
+        "acceptedTitle": "Nothing accepted yet",
+        "acceptedBody": "Insights you accept appear here.",
+        "archivedTitle": "Nothing archived",
+        "archivedBody": "Insights you set aside or dismiss appear here."
+      }
     }
   }
 }
