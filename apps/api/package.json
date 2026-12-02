@@ -31,6 +31,7 @@
     "db:migrate:status": "prisma migrate status"
   },
   "dependencies": {
+    "@habit/ai": "workspace:*",
     "@habit/habit-engine": "workspace:*",
     "@habit/shared-types": "workspace:*",
     "@habit/shared-validation": "workspace:*",

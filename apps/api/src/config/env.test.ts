@@ -147,6 +147,53 @@ describe('validateEnv', () => {
   });
 });
 
+describe('AI settings (P7-01, ADR-0061)', () => {
+  const KEY = 'sk-test-SENTINEL-env-0123456789';
+
+  it('are shared by the API and the worker, with safe defaults', () => {
+    for (const env of [validateEnv(required), validateWorkerEnv(required)]) {
+      expect(env).toMatchObject({
+        AI_TIMEOUT_MS: 30_000,
+        AI_MAX_RETRIES: 2,
+        AI_REPAIR_INVALID_OUTPUT: false,
+      });
+      expect(env.AI_PROVIDER).toBeUndefined();
+      expect(env.AI_API_KEY).toBeUndefined();
+    }
+  });
+
+  it('refuse the fake provider in production, by name only', () => {
+    for (const validate of [validateEnv, validateWorkerEnv]) {
+      expect(() => validate({ ...required, NODE_ENV: 'production', AI_PROVIDER: 'fake' })).toThrow(
+        /AI_PROVIDER: AI_PROVIDER=fake is not allowed/,
+      );
+      expect(
+        validate({ ...required, NODE_ENV: 'production', AI_PROVIDER: 'none' }).AI_PROVIDER,
+      ).toBe('none');
+    }
+  });
+
+  it('reject unknown providers and out-of-range values without echoing them', () => {
+    let message = '';
+    try {
+      validateEnv({ ...required, AI_PROVIDER: 'vendor-x', AI_TIMEOUT_MS: '5', AI_API_KEY: KEY });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/AI_PROVIDER/);
+    expect(message).toMatch(/AI_TIMEOUT_MS/);
+    expect(message).not.toContain('vendor-x');
+    expect(message).not.toContain(KEY);
+  });
+
+  it('keep the key wrapped: the validated env never serialises it', () => {
+    const env = validateEnv({ ...required, AI_API_KEY: KEY });
+    expect(JSON.stringify(env)).not.toContain(KEY);
+    expect(String(env.AI_API_KEY)).toBe('[redacted]');
+    expect(env.AI_API_KEY!.reveal()).toBe(KEY);
+  });
+});
+
 describe('validateWorkerEnv', () => {
   it('applies worker defaults and does not require API-only settings', () => {
     const env = validateWorkerEnv(required);

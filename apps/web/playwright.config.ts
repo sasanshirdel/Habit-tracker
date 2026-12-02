@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import {
+  E2E_AI_KEY_SENTINEL,
   E2E_API_BASE_URL,
   E2E_API_ORIGIN,
   E2E_API_PORT,
@@ -98,6 +99,9 @@ export default defineConfig({
         TRUST_PROXY: '1',
         QUEUE_PREFIX: E2E_QUEUE_PREFIX,
         LOG_LEVEL: 'warn',
+        // P7-01: a sentinel key (AI stays off — `none` in production); ai-secrecy.spec.ts checks it
+        // never reaches a response.
+        AI_API_KEY: E2E_AI_KEY_SENTINEL,
       },
     },
     {

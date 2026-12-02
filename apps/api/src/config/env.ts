@@ -1,3 +1,4 @@
+import { aiEnvShape, AiConfigError, resolveAiConfig } from '@habit/ai';
 import { z } from 'zod';
 import { logEnvSchema } from '../common/logging/log-settings.js';
 import { SAFE_MESSAGE } from '../common/logging/redact.js';
@@ -27,6 +28,11 @@ export const baseEnvSchema = logEnvSchema.extend({
     .regex(/^[A-Za-z0-9_-]+(:[A-Za-z0-9_-]+)*$/, 'letters, digits, "_", "-" separated by ":"')
     .max(64)
     .default('habit:q'),
+  // AI provider settings (backlog P7-01, ADR-0061): AI_PROVIDER (none|fake; default none in
+  // production, fake otherwise), AI_MODEL, AI_TIMEOUT_MS, AI_MAX_RETRIES,
+  // AI_REPAIR_INVALID_OUTPUT, AI_API_KEY (server-side only, wrapped so it never serialises). No
+  // real provider exists until the owner chooses one (ROADMAP #51).
+  ...aiEnvShape,
 });
 
 export const envSchema = baseEnvSchema.extend({
@@ -155,17 +161,35 @@ function validateWith<S extends z.ZodType>(schema: S, raw: Record<string, unknow
   return result.data;
 }
 
+/**
+ * Cross-field AI rules (`resolveAiConfig`: no fake provider in production), reported like any
+ * other configuration problem — by name, never by value.
+ */
+function checkAi<T extends BaseEnv>(env: T): T {
+  try {
+    resolveAiConfig(env);
+  } catch (error) {
+    if (error instanceof AiConfigError) {
+      throw new EnvValidationError(
+        `Invalid environment configuration:\n  - AI_PROVIDER: ${error.message}`,
+      );
+    }
+    throw error;
+  }
+  return env;
+}
+
 /** Validates only the shared settings (e.g. a producer-only context for scripts and tests). */
 export function validateBaseEnv(raw: Record<string, unknown>): BaseEnv {
-  return validateWith(baseEnvSchema, raw);
+  return checkAi(validateWith(baseEnvSchema, raw));
 }
 
 /** Validates the HTTP API's environment (used by `ConfigModule` in `AppModule`). */
 export function validateEnv(raw: Record<string, unknown>): Env {
-  return validateWith(envSchema, raw);
+  return checkAi(validateWith(envSchema, raw));
 }
 
 /** Validates the worker's environment (used by `ConfigModule` in `WorkerModule`). */
 export function validateWorkerEnv(raw: Record<string, unknown>): WorkerEnv {
-  return validateWith(workerEnvSchema, raw);
+  return checkAi(validateWith(workerEnvSchema, raw));
 }

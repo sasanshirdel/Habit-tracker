@@ -29,12 +29,15 @@ const rules = {
     /** Pure habit logic (ADR-0029): contract types and calendar settings only, no zod, no I/O. */
     '@habit/habit-engine': ['@habit/shared-types', '@habit/localization'],
     '@habit/ui': [],
+    /** Server-only AI layer (ADR-0061): zod only, no workspace dependency, no vendor SDK. */
+    '@habit/ai': [],
     /** The API uses the habit engine at runtime since P3-03 (ADR-0030: today, version checks). */
     '@habit/api': [
       '@habit/shared-types',
       '@habit/shared-validation',
       '@habit/localization',
       '@habit/habit-engine',
+      '@habit/ai',
     ],
     '@habit/worker': [
       '@habit/api',
@@ -63,6 +66,16 @@ const rules = {
       reason: 'the worker runs the API queue/worker modules (ADR-0002, P1-03)',
     },
   ],
+
+  /**
+   * Packages that hold server secrets or call external services (ADR-0061). Only the listed
+   * importers may depend on them, whatever `allowedDependencies` says — so neither the web app
+   * nor a package it uses can pull them into a browser bundle.
+   */
+  serverOnly: {
+    packages: ['@habit/ai'],
+    importers: ['@habit/api', '@habit/worker'],
+  },
 
   /** Internal layering of the modular-monolith API (ADR-0006). */
   api: {

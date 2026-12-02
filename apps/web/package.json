@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:e2e": "NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4100/api/v1 next build",
+    "build:e2e": "AI_API_KEY=sk-e2e-AI-KEY-SENTINEL-must-never-reach-the-browser NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:4100/api/v1 next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
