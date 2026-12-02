@@ -26,7 +26,7 @@ const HREF: Record<Kind, (id: string) => string> = {
 };
 
 const LINK_CLASS =
-  'inline-flex min-h-11 items-center font-medium text-accent underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-accent/50';
+  'inline-flex min-h-11 min-w-11 items-center font-medium text-accent underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-accent/50';
 
 /** A locale-aware link (`createElement`: the navigation `Link` is not a static component here). */
 function appLink(href: string, label: string, kind: string): ReactNode {
