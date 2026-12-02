@@ -364,3 +364,28 @@ export type {
   RecommendationSyncResult,
   RecommendationTimestamps,
 } from './recommendations.js';
+export {
+  EXPERIMENT_DURATIONS,
+  EXPERIMENT_LIMITS,
+  EXPERIMENT_METRIC_IDS,
+  EXPERIMENT_PHASES,
+  EXPERIMENT_RULE_KINDS,
+  EXPERIMENT_STATUSES,
+  EXPERIMENT_SUBJECT_KINDS,
+} from './experiments.js';
+export type {
+  Experiment,
+  ExperimentDuration,
+  ExperimentEvaluation,
+  ExperimentList,
+  ExperimentMetricId,
+  ExperimentPhase,
+  ExperimentProgress,
+  ExperimentRange,
+  ExperimentRuleKind,
+  ExperimentSide,
+  ExperimentStatus,
+  ExperimentSubject,
+  ExperimentSubjectKind,
+  ExperimentSuccessRule,
+} from './experiments.js';

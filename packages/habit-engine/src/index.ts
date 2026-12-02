@@ -246,3 +246,20 @@ export {
   type RecommendationTransitionRequest,
   type RecommendationTransitionResult,
 } from './recommendations.js';
+export {
+  canTransitionExperiment,
+  evaluateExperiment,
+  EXPERIMENT_METRIC_UNITS,
+  EXPERIMENT_RULES,
+  EXPERIMENT_RULES_VERSION,
+  EXPERIMENT_TRANSITIONS,
+  experimentPhase,
+  experimentPlanFromInsight,
+  experimentProgress,
+  experimentWindows,
+  isExperimentDuration,
+  measureExperimentWindow,
+  planExperimentAdvance,
+  type ExperimentActor,
+  type ExperimentSpec,
+} from './experiments.js';

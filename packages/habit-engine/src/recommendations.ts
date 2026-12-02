@@ -34,7 +34,10 @@ const BOTH = ['user', 'system'] as const;
  * The allowed transitions, from → to, and who may make each:
  * - `detected → presented` only by the sync (a slot among the shown ones became free);
  * - `presented → accepted | rejected` only by the user; `→ archived` by the user ("dismiss");
- * - `accepted → experimenting → evaluated` by the user (experiment details: P6-05);
+ * - `accepted → experimenting` by the user (starting an experiment, P6-05 / ADR-0059, or the
+ *   plain state change); `experimenting → evaluated` by the user (with an outcome) or by the
+ *   system when the experiment's evaluation completes (its computed outcome); `experimenting →
+ *   accepted` only by the system, when the user cancels the experiment (so it can start again);
  * - `→ archived` from every other state by the user; the sync archives a queued (`detected`)
  *   insight that is no longer detected and a rejection whose cooldown is over.
  */
@@ -55,7 +58,8 @@ export const RECOMMENDATION_TRANSITIONS: Readonly<Record<RecommendationStatus, r
     ],
     rejected: [{ to: 'archived', actors: BOTH }],
     experimenting: [
-      { to: 'evaluated', actors: USER },
+      { to: 'evaluated', actors: BOTH },
+      { to: 'accepted', actors: SYSTEM },
       { to: 'archived', actors: USER },
     ],
     evaluated: [{ to: 'archived', actors: USER }],
