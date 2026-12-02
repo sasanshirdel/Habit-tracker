@@ -7,7 +7,7 @@ import { addDays, apiToday, signUpAndSignIn } from './habits-helpers';
 /**
  * The performance dashboard in a real browser against the real API (backlog P6-02, ADR-0056):
  * a new account sees an empty state with a link in every section; an account with a habit
- * (checked off on several days), a goal and an overdue task sees the server's own registry values
+ * (checked off on several days), a goal and a task done on time sees the server's own registry values
  * in the tiles, the trend, the heatmap and the weekday comparison, each with its table; the
  * custom range and the trend granularity ask the server again; Persian RTL with Persian digits;
  * the phone at 360 px (no sideways scroll, 44 px targets).
@@ -53,10 +53,10 @@ async function api<T>(page: Page, method: 'GET' | 'POST' | 'PATCH', path: string
   return json as T;
 }
 
-/** A daily habit started 20 days ago, done on 5 of the last days; a goal; an overdue task. */
+/** A daily habit started 20 days ago, done on 5 of the last days; a goal; a task done on time. */
 async function seed(page: Page, locale: Locale): Promise<string> {
   const today = await apiToday(page);
-  const habit = await api<{ id: string }>(page, 'POST', '/habits', {
+  const { habit } = await api<{ habit: { id: string } }>(page, 'POST', '/habits', {
     name: locale === 'en' ? 'Read 10 pages' : 'خواندن ۱۰ صفحه',
     type: 'binary',
     schedule: { kind: 'daily' },
@@ -79,9 +79,13 @@ async function seed(page: Page, locale: Locale): Promise<string> {
     targetDate: addDays(today, 30),
     status: 'in_progress',
   });
-  await api(page, 'POST', '/tasks', {
+  const task = await api<{ id: string; version: number }>(page, 'POST', '/tasks', {
     title: locale === 'en' ? 'Renew the passport' : 'تمدید گذرنامه',
-    dueDate: addDays(today, -1),
+    dueDate: today,
+  });
+  await api(page, 'PATCH', `/tasks/${task.id}`, {
+    status: 'completed',
+    expectedVersion: task.version,
   });
   return today;
 }
@@ -193,11 +197,12 @@ for (const locale of ['en', 'fa'] as const) {
       'data-value',
       String(value('goals.active')),
     );
-    await expect(tile(page, 'tasks.overdue')).toHaveAttribute(
+    await expect(tile(page, 'tasks.completed')).toHaveAttribute(
       'data-value',
-      String(value('tasks.overdue')),
+      String(value('tasks.completed')),
     );
-    expect(value('tasks.overdue')).toBe(1);
+    expect(value('tasks.completed')).toBe(1);
+    await expect(tile(page, 'tasks.on_time_rate')).toHaveAttribute('data-value', '1');
     await expect(page.locator('[data-dashboard-empty="focus"]')).toBeVisible();
     const streak = (value('habits.current_streak') as { day: number }).day;
     expect(streak).toBe(3);

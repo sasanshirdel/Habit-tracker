@@ -1,4 +1,4 @@
-import { addDays } from '@habit/habit-engine';
+import { addDays, periodContaining, type PeriodOptions } from '@habit/habit-engine';
 import type {
   AnalyticsGranularity,
   AnalyticsMetricId,
@@ -33,13 +33,26 @@ export type DashboardSelection =
 /** Weeks of the heatmap: about half a year on wider screens, a quarter on phones. */
 export const HEATMAP_WEEKS = { wide: 26, narrow: 13 } as const;
 
-/** The trend's granularity switch and how much history each shows outside a custom range. */
+/** The trend's granularity switch and how many periods it shows outside a custom range. */
 export const TREND_GRANULARITIES = ['day', 'week', 'month'] as const;
-export const TREND_DEFAULT_DAYS: Record<AnalyticsGranularity, number> = {
-  day: 30,
-  week: 84,
-  month: 365,
-};
+export const TREND_PERIODS: Record<AnalyticsGranularity, number> = { day: 30, week: 12, month: 12 };
+
+/** First day of the `count` whole periods ending with the one containing `today`. */
+export function trendStart(
+  granularity: AnalyticsGranularity,
+  today: string,
+  count: number,
+  options: PeriodOptions,
+): string {
+  if (granularity === 'day') return addDays(today, -(count - 1));
+  if (granularity === 'week') {
+    return addDays(periodContaining(today, 'week', options).start, -7 * (count - 1));
+  }
+  let start = periodContaining(today, 'month', options).start;
+  for (let i = 1; i < count; i++)
+    start = periodContaining(addDays(start, -1), 'month', options).start;
+  return start;
+}
 
 const DAY_MS = 86_400_000;
 
@@ -62,11 +75,12 @@ export function summaryQuery(selection: DashboardSelection, today: string) {
   return { period: selection.mode, from: today, to: today };
 }
 
-/** Query of the completion trend for a granularity. */
+/** Query of the completion trend: 30 days / 12 weeks / 12 months to today, or the custom range. */
 export function trendQuery(
   selection: DashboardSelection,
   granularity: AnalyticsGranularity,
   today: string,
+  options: PeriodOptions,
 ) {
   const ids = 'habits.completion_rate,habits.completed,habits.missed';
   if (selection.mode === 'custom') {
@@ -75,7 +89,7 @@ export function trendQuery(
   return {
     ids,
     period: granularity,
-    from: addDays(today, -(TREND_DEFAULT_DAYS[granularity] - 1)),
+    from: trendStart(granularity, today, TREND_PERIODS[granularity], options),
     to: today,
   };
 }

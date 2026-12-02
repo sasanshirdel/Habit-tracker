@@ -53,7 +53,15 @@ export function DashboardView() {
   const today = useMemo(() => (timeZone ? localDateAt(new Date(), timeZone) : null), [timeZone]);
   const weeks = wide === false ? HEATMAP_WEEKS.narrow : HEATMAP_WEEKS.wide;
   const summary = useAnalyticsMetrics(today ? summaryQuery(selection, today) : null);
-  const trend = useAnalyticsMetrics(today ? trendQuery(selection, granularity, today) : null);
+  const prefs = preferences.data;
+  const trend = useAnalyticsMetrics(
+    today && prefs
+      ? trendQuery(selection, granularity, today, {
+          weekStart: prefs.weekStart,
+          calendar: prefs.calendar,
+        })
+      : null,
+  );
   const heat = useAnalyticsMetrics(
     today && wide !== null ? heatmapQuery(selection, today, weeks) : null,
   );

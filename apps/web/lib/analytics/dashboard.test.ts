@@ -35,15 +35,25 @@ describe('dashboard queries', () => {
     });
   });
 
-  it('trend: 30 days / 12 weeks / 12 months to today, or the custom range', () => {
-    expect(trendQuery({ mode: 'week' }, 'day', '2030-01-30')).toMatchObject({
+  it('trend: 30 days / 12 whole weeks / 12 whole months to today, or the custom range', () => {
+    const monday = { weekStart: 'monday', calendar: 'gregorian' } as const;
+    expect(trendQuery({ mode: 'week' }, 'day', '2030-01-30', monday)).toMatchObject({
       period: 'day',
       from: '2030-01-01',
       to: '2030-01-30',
     });
-    expect(trendQuery({ mode: 'month' }, 'week', '2030-03-25').from).toBe('2030-01-01');
+    // 2030-03-27 is a Wednesday: its week starts on Monday the 25th; 11 weeks earlier.
+    expect(trendQuery({ mode: 'month' }, 'week', '2030-03-27', monday).from).toBe('2030-01-07');
+    expect(trendQuery({ mode: 'week' }, 'month', '2030-03-27', monday).from).toBe('2029-04-01');
+    // Solar Hijri months: 2030-02-25 is in Esfand 1408, so twelve months start on 1 Farvardin 1408.
     expect(
-      trendQuery({ mode: 'custom', from: '2030-01-01', to: '2030-02-01' }, 'month', 'x'),
+      trendQuery({ mode: 'week' }, 'month', '2030-02-25', {
+        weekStart: 'saturday',
+        calendar: 'solar_hijri',
+      }).from,
+    ).toBe('2029-03-20');
+    expect(
+      trendQuery({ mode: 'custom', from: '2030-01-01', to: '2030-02-01' }, 'month', 'x', monday),
     ).toMatchObject({ period: 'month', from: '2030-01-01', to: '2030-02-01' });
   });
 
