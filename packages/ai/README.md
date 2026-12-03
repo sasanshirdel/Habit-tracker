@@ -53,3 +53,10 @@ const { toolCalls } = await ai.chat(messages, { tools: [suggest] }); // validate
 
 Features never call `AiProvider` directly. They inject `AiGateway` from the API `ai` module and
 call `gateway.run({ userId, feature, prompt, estimatedTokens }, (ai) => ai.chat(…))`.
+
+## Coach replies of the fake provider (P7-03, ADR-0063)
+
+When a request carries `<user-data source="…">` blocks in a system message (the AI coach's
+context), the `fake` adapter answers `fakeCoachReply(characters, sources)`: a fixed coaching
+sentence naming only the source ids it received — never their content — so tests can assert
+which sources the context held. Other requests keep the default reply.
