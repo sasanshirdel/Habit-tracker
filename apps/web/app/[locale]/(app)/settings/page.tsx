@@ -1,4 +1,5 @@
 import {
+  BellIcon,
   ChevronRightIcon,
   DatabaseIcon,
   HeartPulseIcon,
@@ -22,11 +23,12 @@ type PageProps = { params: Promise<{ locale: string }> };
 
 /** The settings pages that exist so far, in display order (ARCHITECTURE §7). */
 const PAGES: readonly {
-  key: 'profile' | 'preferences' | 'security' | 'privacy' | 'wellbeing' | 'ai';
+  key: 'profile' | 'preferences' | 'notifications' | 'security' | 'privacy' | 'wellbeing' | 'ai';
   icon: LucideIcon;
 }[] = [
   { key: 'profile', icon: UserRoundIcon },
   { key: 'preferences', icon: SlidersHorizontalIcon },
+  { key: 'notifications', icon: BellIcon },
   { key: 'security', icon: ShieldCheckIcon },
   { key: 'privacy', icon: DatabaseIcon },
   { key: 'wellbeing', icon: HeartPulseIcon },
@@ -40,7 +42,8 @@ const PAGES: readonly {
  * sources and "what the coach sees" (P7-03, `/settings/ai`);
  * Install the app — the PWA install entry (P8-01, client-only, hidden when installed);
  * Offline data — what the device keeps and a button to clear it (P8-02, client-only);
- * notifications and the rest are added by the features that own them
+ * Notifications — categories, channels and quiet hours (P8-04, `/settings/notifications`);
+ * the rest are added by the features that own them
  * (ARCHITECTURE §7). Static: no user data in the server HTML (ADR-0020).
  */
 export default async function SettingsPage({ params }: PageProps) {

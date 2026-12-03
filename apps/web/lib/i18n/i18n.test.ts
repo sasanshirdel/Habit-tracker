@@ -195,6 +195,9 @@ const SAMPLE_VALUES = {
   // P8-03 sync conflicts.
   mine: 'Done',
   theirs: 'In progress',
+  // P8-04 notifications.
+  channel: 'Push',
+  timeZone: 'Asia/Tehran',
 };
 
 /** Rich-text tag names used by a message (`<em>…</em>` → `['em']`). */

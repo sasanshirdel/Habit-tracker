@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { AccountMenu } from '@/components/auth/account-menu';
 import { QuickCapture, QuickCaptureHeader } from '@/components/capture/quick-capture';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { SyncStatus } from '@/components/offline/sync-status';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { Brand } from './brand';
@@ -23,6 +24,8 @@ export const MAIN_ID = 'main';
  * Quick capture (P5-04, ADR-0052): a header button and inbox link from `md`, a floating button
  * above the phone bottom bar (the phone `main` keeps extra bottom padding so it never covers the
  * end of a page) and the global shortcut, all signed-in only.
+ *
+ * Notifications (P8-04, ADR-0070): a bell with the unread count links to the notification centre.
  *
  * The chrome shows navigation only; the account menu (P2-09) appears once the session is known, and
  * the `(app)` layout's `AuthGate` holds page content back until then (ADR-0020). The API is the
@@ -57,6 +60,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
                   system: tTheme('system'),
                 }}
               />
+              <NotificationBell />
               <AccountMenu />
             </div>
           </header>

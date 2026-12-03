@@ -285,6 +285,20 @@ describe('application shell (P1-11)', () => {
       }
     });
 
+    it(`/${locale}/notifications and /${locale}/settings/notifications (P8-04) render behind the auth gate`, async () => {
+      for (const path of [`/${locale}/notifications`, `/${locale}/settings/notifications`]) {
+        const res = await get(path);
+        expect(res.status).toBe(200);
+        const html = await res.text();
+        expect(htmlTag(html)).toContain(`dir="${dir}"`);
+        expect(html).toContain('data-auth-gate="checking"');
+        // No notifications or preferences in the server HTML.
+        expect(html).not.toContain('data-notification-list');
+        expect(html).not.toContain('data-notification-matrix');
+        expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
+      }
+    });
+
     it.each(['profile', 'preferences'])(
       `/${locale}/settings/%s (P2-07) renders inside the shell behind the auth gate`,
       async (page) => {
