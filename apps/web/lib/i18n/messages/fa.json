@@ -3270,7 +3270,7 @@
     "retry": "تلاش دوباره",
     "discard": "کنار گذاشتن",
     "discarded": "تغییر کنار گذاشته شد",
-    "opHabitCheckIn": "ثبت عادت برای {date}",
+    "opHabitCheckIn": "ثبت عادت برای {day}",
     "opTaskStatus": "انتقال کار به «{status}»",
     "opCaptureCreate": "یادداشت سریع",
     "snapshotNote": "آفلاین — آنچه روی این دستگاه ذخیره شده نمایش داده می‌شود؛ آخرین به‌روزرسانی {when}.",

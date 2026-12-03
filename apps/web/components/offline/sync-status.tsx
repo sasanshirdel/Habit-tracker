@@ -78,7 +78,7 @@ function OpLabel({ op }: { op: OfflineOp }) {
   switch (op.type) {
     case 'habit.checkIn':
       return t('opHabitCheckIn', {
-        date: format.dateTime(new Date(`${op.payload.date}T00:00:00Z`), {
+        day: format.dateTime(new Date(`${op.payload.date}T00:00:00Z`), {
           dateStyle: 'medium',
           timeZone: 'UTC',
         }),

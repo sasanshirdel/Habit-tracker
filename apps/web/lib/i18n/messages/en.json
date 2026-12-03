@@ -3270,7 +3270,7 @@
     "retry": "Retry",
     "discard": "Discard",
     "discarded": "Change discarded",
-    "opHabitCheckIn": "Habit check-in for {date}",
+    "opHabitCheckIn": "Habit check-in for {day}",
     "opTaskStatus": "Task moved to “{status}”",
     "opCaptureCreate": "Quick capture",
     "snapshotNote": "Offline — showing what was saved on this device, last updated {when}.",
