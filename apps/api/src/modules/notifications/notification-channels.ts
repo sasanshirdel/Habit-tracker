@@ -4,8 +4,9 @@ import type { NotificationChannel } from '@habit/shared-types';
 /**
  * Channel adapters (backlog P8-04, ADR-0070). `NotificationService` records one delivery per
  * enabled channel; an `available` adapter other than in-app gets a `notifications.deliver` job
- * (deferred past quiet hours) that calls `send`. In this phase only in-app is available: Web Push
- * (#73) and email (#74) replace the disabled stubs below without touching the service.
+ * (deferred past quiet hours) that calls `send`. In-app is always available; Web Push (P8-05,
+ * ADR-0071, `push-channel.adapter.ts`) when VAPID keys are configured; email is a disabled stub
+ * until #74.
  */
 export interface NotificationMessage {
   id: string;
@@ -18,11 +19,29 @@ export interface NotificationMessage {
   link: string | null;
 }
 
+/**
+ * What a send achieved. `void` (or `delivered`) marks the delivery delivered; `skipped` /
+ * `failed` record the reason (e.g. push with no subscribed device → `skipped`
+ * `no_subscription`). Throw {@link RetryableChannelError} for a temporary failure: the
+ * `notifications.deliver` job retries with backoff and records `failed` after its last attempt.
+ */
+export type ChannelSendResult =
+  | { status: 'delivered' }
+  | { status: 'skipped' | 'failed'; reason: string };
+
 export interface NotificationChannelAdapter {
   readonly channel: NotificationChannel;
   /** False until the channel can really deliver (server configured, feature shipped). */
   readonly available: boolean;
-  send(message: NotificationMessage): Promise<void>;
+  send(message: NotificationMessage): Promise<ChannelSendResult | void>;
+}
+
+/** A temporary failure (rate limit, push service down, network): retry later. */
+export class RetryableChannelError extends Error {
+  constructor(readonly reason: string) {
+    super(`Notification channel temporarily failed: ${reason}`);
+    this.name = 'RetryableChannelError';
+  }
 }
 
 /** Injection token: every channel adapter, one per channel. */
@@ -46,16 +65,6 @@ export class ChannelUnavailableError extends Error {
   }
 }
 
-/** Web Push: a disabled stub until P8-05 (#73). */
-@Injectable()
-export class PushChannelAdapter implements NotificationChannelAdapter {
-  readonly channel = 'push' as const;
-  readonly available = false;
-  send(): Promise<void> {
-    return Promise.reject(new ChannelUnavailableError('push'));
-  }
-}
-
 /** Email: a disabled stub until P8-06 (#74). */
 @Injectable()
 export class EmailChannelAdapter implements NotificationChannelAdapter {
@@ -65,14 +74,3 @@ export class EmailChannelAdapter implements NotificationChannelAdapter {
     return Promise.reject(new ChannelUnavailableError('email'));
   }
 }
-
-/** The adapter list as a provider (shared by the API and worker modules). */
-export const channelAdaptersProvider = {
-  provide: NOTIFICATION_CHANNEL_ADAPTERS,
-  useFactory: (
-    inApp: InAppChannelAdapter,
-    push: PushChannelAdapter,
-    email: EmailChannelAdapter,
-  ): NotificationChannelAdapter[] => [inApp, push, email],
-  inject: [InAppChannelAdapter, PushChannelAdapter, EmailChannelAdapter],
-};

@@ -11,9 +11,11 @@ export class PushConfigError extends Error {
 
 /** Resolves the validated environment into a `PushConfig` (checks the key pair belongs together). */
 export function resolvePushConfig(
-  env: Pick<
-    BaseEnv,
-    'VAPID_PUBLIC_KEY' | 'VAPID_PRIVATE_KEY' | 'VAPID_SUBJECT' | 'PUSH_TEST_ENDPOINT_ORIGIN'
+  env: Partial<
+    Pick<
+      BaseEnv,
+      'VAPID_PUBLIC_KEY' | 'VAPID_PRIVATE_KEY' | 'VAPID_SUBJECT' | 'PUSH_TEST_ENDPOINT_ORIGIN'
+    >
   >,
 ): PushConfig {
   const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: subject } =

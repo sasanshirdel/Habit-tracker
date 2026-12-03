@@ -75,7 +75,15 @@ export class NotificationDeliverHandler {
 
   constructor(private readonly notifications: NotificationService) {}
 
-  async handle(payload: z.output<typeof NOTIFICATION_DELIVER_JOB.schema>): Promise<void> {
-    await this.notifications.deliver(payload.deliveryId);
+  async handle(
+    payload: z.output<typeof NOTIFICATION_DELIVER_JOB.schema>,
+    /** The worker's `JobContext` (attempt numbers), structurally. */
+    context?: { attempt: number; maxAttempts: number },
+  ): Promise<void> {
+    await this.notifications.deliver(
+      payload.deliveryId,
+      new Date(),
+      context ?? { attempt: 1, maxAttempts: 1 },
+    );
   }
 }
