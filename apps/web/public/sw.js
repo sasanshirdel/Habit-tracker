@@ -19,6 +19,7 @@
  * The routing logic is `createHabitSw`, which has no globals of its own: `sw.test.ts` evaluates
  * this file with a fake `self` and tests it through `self.__habitSw`.
  */
+/* global self, URL, Request -- service worker globals (ESLint has no service-worker environment here). */
 'use strict';
 
 (function (scope) {

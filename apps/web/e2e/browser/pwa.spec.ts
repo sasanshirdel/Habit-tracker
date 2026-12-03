@@ -108,9 +108,7 @@ test.describe('offline', () => {
   }
 });
 
-test('caches build assets and the offline pages only — never an API response', async ({
-  page,
-}) => {
+test('caches build assets and the offline pages only — never an API response', async ({ page }) => {
   await openApp(page, '/en/overview');
   await controlled(page);
   // Pages that read user data through the API, so there was something to (not) cache.
@@ -191,9 +189,9 @@ test.describe('install entry in Settings', () => {
       await shot(page, `install-entry-${locale}`);
       await button.click();
       await expect(card).toContainText(pwa(locale).install.accepted);
-      expect(await page.evaluate(() => (window as unknown as { __prompted?: boolean }).__prompted)).toBe(
-        true,
-      );
+      expect(
+        await page.evaluate(() => (window as unknown as { __prompted?: boolean }).__prompted),
+      ).toBe(true);
 
       await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
       await expect(card).toHaveCount(0);
