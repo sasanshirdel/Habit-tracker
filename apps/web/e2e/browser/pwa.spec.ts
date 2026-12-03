@@ -17,8 +17,11 @@ async function shot(page: Page, name: string): Promise<void> {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
 }
 
-/** Chromium's console errors while the network is down (failed requests of the open page). */
-const OFFLINE_ERRORS = [/ERR_INTERNET_DISCONNECTED/, /Failed to fetch/, /Failed to load resource/];
+/**
+ * Chromium's console errors while the network is down (failed requests of the open page). One
+ * pattern: `test.use` reads a longer array as a `[value, options]` fixture tuple.
+ */
+const OFFLINE_ERRORS = [/ERR_INTERNET_DISCONNECTED|Failed to fetch|Failed to load resource/];
 
 interface Pwa {
   shortName: string;
