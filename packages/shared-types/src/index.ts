@@ -449,3 +449,21 @@ export {
   AI_TOOL_LIMITS,
   AI_TOOL_NAMES,
 } from './ai.js';
+export type {
+  AiBreakdownMilestone,
+  AiBreakdownTask,
+  AiGoalBreakdown,
+  AiPlanApplyResult,
+  AiPlanDraft,
+  AiPlanDraftKind,
+  AiPlanDraftStatus,
+  AiPlanFallbackReason,
+  AiWeekPlan,
+  AiWeekPlanBlock,
+} from './ai-planning.js';
+export {
+  AI_PLAN_DRAFT_KINDS,
+  AI_PLAN_DRAFT_STATUSES,
+  AI_PLAN_FALLBACK_REASONS,
+  AI_PLANNING_LIMITS,
+} from './ai-planning.js';

@@ -20,8 +20,11 @@ export type { AiClock, AiPolicy, AiProviderDeps } from './provider.js';
 export {
   FAKE_MODEL,
   FakeAiAdapter,
+  FAKE_INVALID_OUTPUT_MARKER,
   fakeCoachReply,
+  fakeGoalBreakdown,
   fakeToolCallsFor,
+  fakeWeeklyPlan,
   sampleFromJsonSchema,
 } from './adapters/fake.js';
 export type { FakeAiAdapterOptions, FakeReply } from './adapters/fake.js';

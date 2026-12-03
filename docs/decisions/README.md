@@ -70,5 +70,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0063](0063-ai-coach-conversations-context-privacy.md)        | AI coach: explicit opt-in, per-source toggles (journal and mood off), bounded context builder with delimited data blocks         | Accepted          |
 | [0064](0064-controlled-ai-tools-confirmation.md)              | AI tools: server-side allowlist, owner-scoped execution through domain services, confirm-once proposals                          | Accepted          |
 | [0065](0065-ai-coach-ui.md)                                   | AI coach screen: non-streaming chat, inline confirm cards, fake-provider browser suite                                           | Accepted          |
+| [0066](0066-ai-goal-breakdown-weekly-planning.md)             | AI goal breakdown and weekly planning: reviewable drafts over the deterministic planner                                          | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

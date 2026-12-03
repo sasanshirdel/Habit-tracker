@@ -498,3 +498,15 @@ export {
   type AiToolActionListQuery,
   type AiToolActionListQueryInput,
 } from './ai.js';
+export {
+  AI_PLANNING_VALIDATION_LIMITS,
+  aiGoalBreakdownRequestSchema,
+  aiPlanApplyRequestSchema,
+  aiWeekPlanRequestSchema,
+  type AiGoalBreakdownInput,
+  type AiGoalBreakdownRequest,
+  type AiPlanApplyInput,
+  type AiPlanApplyRequest,
+  type AiWeekPlanInput,
+  type AiWeekPlanRequest,
+} from './ai-planning.js';

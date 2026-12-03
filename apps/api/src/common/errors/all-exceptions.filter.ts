@@ -59,6 +59,7 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   AI_UNAVAILABLE: 'AI is not available right now.',
   AI_CONTENT_BLOCKED: 'The AI request was refused by the content policy.',
   AI_DISABLED: 'The AI coach is off. Turn it on in settings first.',
+  AI_INVALID_OUTPUT: 'The AI answer could not be used. Try again.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

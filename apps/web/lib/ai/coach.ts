@@ -15,10 +15,13 @@ export type CoachErrorInfo =
   | { kind: 'unavailable' }
   | { kind: 'budget' }
   | { kind: 'disabled' }
+  | { kind: 'sourceOff' }
+  | { kind: 'invalid' }
   | { kind: 'conversationCap'; max: number }
   | { kind: 'messageCap'; max: number }
   | { kind: 'blocked' }
   | { kind: 'expired' }
+  | { kind: 'applied' }
   | { kind: 'other'; error: unknown };
 
 function detailsOf(error: { details: unknown }): AiErrorDetails & { reason?: string } {
@@ -44,7 +47,9 @@ export function coachErrorInfo(error: unknown): CoachErrorInfo {
     case 'AI_BUDGET_EXHAUSTED':
       return { kind: 'budget' };
     case 'AI_DISABLED':
-      return { kind: 'disabled' };
+      return details.reason === 'source_disabled' ? { kind: 'sourceOff' } : { kind: 'disabled' };
+    case 'AI_INVALID_OUTPUT':
+      return { kind: 'invalid' };
     case 'AI_CONTENT_BLOCKED':
       return { kind: 'blocked' };
     case 'CONFLICT':
@@ -55,6 +60,7 @@ export function coachErrorInfo(error: unknown): CoachErrorInfo {
         return { kind: 'messageCap', max: AI_COACH_LIMITS.messagesPerConversationMax };
       }
       if (details.reason === 'expired') return { kind: 'expired' };
+      if (details.reason === 'already_applied') return { kind: 'applied' };
       return { kind: 'other', error };
     default:
       return { kind: 'other', error };

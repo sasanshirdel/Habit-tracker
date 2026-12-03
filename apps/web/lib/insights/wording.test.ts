@@ -148,6 +148,24 @@ describe('insight wording (no judgments, no causal claims)', () => {
     }
   });
 
+  // P7-06 (ADR-0066): the AI planning sheets' own copy is neutral too.
+  it.each(locales)('%s: every AI planning message avoids the banned words', (locale) => {
+    const list = BANNED[locale];
+    const all = strings(messages[locale].aiPlanning, 'aiPlanning');
+    expect(all.length).toBeGreaterThan(25);
+    for (const [path, template] of all) {
+      const words = tokens(prose(template));
+      for (const w of words) {
+        expect(list.words.includes(w), `${path}: "${w}"`).toBe(false);
+        for (const p of list.prefixes) expect(w.startsWith(p), `${path}: "${w}"`).toBe(false);
+      }
+      const joined = ` ${words.join(' ')} `;
+      for (const phrase of list.phrases) {
+        expect(joined.includes(` ${phrase} `), `${path}: "${phrase}"`).toBe(false);
+      }
+    }
+  });
+
   // P6-06 (ADR-0060): generated reviews use the same neutral, descriptive wording.
   it.each(locales)('%s: every generated review template avoids the banned words', (locale) => {
     const list = BANNED[locale];

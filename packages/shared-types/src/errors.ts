@@ -69,6 +69,8 @@ export const API_ERROR_CODES = [
   'AI_CONTENT_BLOCKED',
   // P7-03 (ADR-0063): the user has not opted in to the AI coach.
   'AI_DISABLED',
+  // P7-06 (ADR-0066): the AI's structured answer could not be used.
+  'AI_INVALID_OUTPUT',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

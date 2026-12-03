@@ -11,6 +11,11 @@ import {
   AiToolActionStateError,
   AiToolsDisabledError,
 } from './ai-tool-actions.service.js';
+import {
+  AiPlanNotFoundError,
+  AiPlanSourceDisabledError,
+  AiPlanStateError,
+} from './ai-planning.service.js';
 
 /**
  * Maps the AI coach's domain errors onto the API error envelope (ADR-0009, ADR-0063). Messages
@@ -30,6 +35,29 @@ export function toAiCoachApiError(error: unknown): unknown {
       already_decided: 'This proposal was already confirmed.',
     }[error.reason];
     return new ApiException(HttpStatus.CONFLICT, 'CONFLICT', message, { reason: error.reason });
+  }
+  if (error instanceof AiPlanNotFoundError) {
+    return new ApiException(
+      HttpStatus.NOT_FOUND,
+      'NOT_FOUND',
+      error.what === 'goal' ? 'Goal not found.' : 'Draft not found.',
+    );
+  }
+  if (error instanceof AiPlanStateError) {
+    const message = {
+      expired: 'This proposal has expired. Ask again.',
+      discarded: 'This proposal was discarded.',
+      already_applied: 'This proposal was already applied.',
+    }[error.reason];
+    return new ApiException(HttpStatus.CONFLICT, 'CONFLICT', message, { reason: error.reason });
+  }
+  if (error instanceof AiPlanSourceDisabledError) {
+    return new ApiException(
+      HttpStatus.FORBIDDEN,
+      'AI_DISABLED',
+      'Sharing tasks and goals with AI is off. Turn it on in settings first.',
+      { reason: 'source_disabled' },
+    );
   }
   if (error instanceof AiCoachDisabledError || error instanceof AiToolsDisabledError) {
     return new ApiException(

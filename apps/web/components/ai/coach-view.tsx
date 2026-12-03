@@ -230,7 +230,8 @@ function UsageMeter() {
   );
 }
 
-function ErrorNotice({ info }: { info: CoachErrorInfo }) {
+/** A failed AI call as a friendly notice (shared with AI planning, P7-06). */
+export function ErrorNotice({ info }: { info: CoachErrorInfo }) {
   const t = useTranslations('coach.errors');
   const format = useFormatter();
   const display = useDateDisplay();
@@ -266,7 +267,7 @@ function ErrorNotice({ info }: { info: CoachErrorInfo }) {
     <Alert tone="danger" data-coach-error={info.kind}>
       <span className="flex flex-col items-start gap-1">
         <span>{text}</span>
-        {info.kind === 'disabled' ? (
+        {info.kind === 'disabled' || info.kind === 'sourceOff' ? (
           <Link href="/settings/ai" className="font-medium text-accent underline">
             {t('settingsLink')}
           </Link>

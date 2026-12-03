@@ -340,7 +340,8 @@
     "INVALID_RESPONSE": "We received an unexpected response. Try again in a moment.",
     "UNKNOWN": "Something went wrong. Try again.",
     "reference": "Reference: {requestId}",
-    "retry": "Try again"
+    "retry": "Try again",
+    "AI_INVALID_OUTPUT": "The AI answer could not be used. Try again."
   },
   "status": {
     "title": "System status",
@@ -3181,7 +3182,53 @@
       "messageCap": "This conversation is full ({max, number} messages). Start a new conversation.",
       "blocked": "The coach couldn't help with that request. Try asking differently.",
       "expired": "This suggestion has expired. Ask the coach again.",
-      "settingsLink": "Open AI coach settings"
+      "settingsLink": "Open AI coach settings",
+      "sourceOff": "Sharing tasks and goals with the AI is off. Turn it on in Settings → AI coach.",
+      "invalid": "The AI answer could not be used. Try again.",
+      "applied": "This proposal was already applied."
+    }
+  },
+  "aiPlanning": {
+    "close": "Close",
+    "off": "AI planning uses the AI coach and your shared tasks and goals. Turn them on in Settings → AI coach.",
+    "settingsLink": "Open AI coach settings",
+    "loading": "Preparing a proposal…",
+    "retry": "Try again",
+    "discard": "Discard",
+    "applyFailed": "Nothing was applied. Try again.",
+    "applied": "{count, plural, one {Added # item.} other {Added # items.}}",
+    "skipped": "{count, plural, one {# item no longer fits and was skipped.} other {# items no longer fit and were skipped.}}",
+    "breakdown": {
+      "button": "Break down with AI",
+      "title": "Break down this goal",
+      "description": "A proposal of milestones and tasks. Untick what you don't want and edit titles or dates. Nothing is added until you apply.",
+      "listLabel": "Proposed milestones and tasks",
+      "apply": "{count, plural, one {Apply # item} other {Apply # items}}",
+      "includeMilestone": "Include milestone {title}",
+      "includeTask": "Include task {title}",
+      "milestoneTitle": "Milestone title",
+      "taskTitle": "Task title",
+      "targetDate": "Target",
+      "dueDate": "Due",
+      "estimate": "About {minutes, number} min"
+    },
+    "week": {
+      "button": "Plan my week with AI",
+      "title": "Plan your week",
+      "description": "Blocks for your open tasks in your free time this week, in a suggested order. Untick what you don't want. Nothing is added until you apply.",
+      "range": "{from} – {to}",
+      "fallback": {
+        "ai_unavailable": "AI is unavailable right now, so this is the app's own plan without explanations.",
+        "quota": "You've reached your AI limit, so this is the app's own plan without explanations.",
+        "rate": "Too many AI requests just now, so this is the app's own plan without explanations.",
+        "budget": "AI features are paused, so this is the app's own plan without explanations.",
+        "invalid_output": "The AI answer could not be used, so this is the app's own plan without explanations."
+      },
+      "empty": "No open tasks fit into your free time this week.",
+      "listLabel": "Proposed blocks",
+      "when": "{day}, {start}–{end}",
+      "unplanned": "{count, plural, one {# open task did not fit this week.} other {# open tasks did not fit this week.}}",
+      "apply": "{count, plural, one {Apply # block} other {Apply # blocks}}"
     }
   }
 }

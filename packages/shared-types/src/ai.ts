@@ -255,5 +255,5 @@ export interface AiContextPreview {
 
 /** `details` of 403 `AI_DISABLED`. */
 export interface AiDisabledErrorDetails {
-  reason: 'ai_disabled';
+  reason: 'ai_disabled' | 'source_disabled';
 }
