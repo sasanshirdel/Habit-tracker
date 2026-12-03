@@ -196,8 +196,9 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       ]);
       // P5-05 (ADR-0053): never opted in → no settings and no records.
       expect(doc.sections.wellbeing).toEqual({ settings: null, records: [] });
-      // P7-02 (ADR-0062): AI usage metadata (no prompts); none yet.
-      expect(doc.sections.ai).toEqual({ usageEvents: [] });
+      // P7-02 (ADR-0062): AI usage metadata (no prompts); none yet. P7-03 (ADR-0063): coach
+      // settings (never chosen → null) and conversations with their messages; none yet.
+      expect(doc.sections.ai).toEqual({ settings: null, conversations: [], usageEvents: [] });
       // P6-01 (ADR-0055): snapshots are derived values and left out; the section stays empty.
       expect(doc.sections.analytics).toEqual({});
       expect(doc.sections.journal).toEqual({ entries: [], tags: [] });

@@ -10,6 +10,9 @@ const isoDate = (value: Date | null) => (value ? value.toISOString().slice(0, 10
  * error code, latency, times. It never contains a prompt or a model answer (the ledger stores
  * none). The quota counters are derived totals of the same rows and are left out. Account
  * deletion needs nothing here: both tables cascade from `users`.
+ *
+ * P7-03 (ADR-0063): the AI coach opt-in and source toggles (`settings`, `null` when never chosen)
+ * and every conversation with its messages, oldest first. All three tables cascade from `users`.
  */
 @Injectable()
 export class AiDataExportContributor implements UserDataContributor, OnModuleInit {
@@ -17,6 +20,9 @@ export class AiDataExportContributor implements UserDataContributor, OnModuleIni
   readonly tables = {
     ai_usage_events: 'included',
     ai_usage_counters: { excluded: 'Derived totals of ai_usage_events (quota counters).' },
+    ai_settings: 'included',
+    ai_conversations: 'included',
+    ai_messages: 'included',
   } as const;
 
   constructor(private readonly registry: UserDataExportRegistry) {}
@@ -30,7 +36,46 @@ export class AiDataExportContributor implements UserDataContributor, OnModuleIni
       where: { userId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
+    const settings = await db.aiSettings.findUnique({ where: { userId } });
+    const conversations = await db.aiConversation.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      include: { messages: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } },
+    });
     return {
+      settings: settings
+        ? {
+            enabled: settings.enabled,
+            consentedAt: settings.consentedAt?.toISOString() ?? null,
+            sources: {
+              habits: settings.sourceHabits,
+              tasksGoals: settings.sourceTasksGoals,
+              focus: settings.sourceFocus,
+              insights: settings.sourceInsights,
+              mood: settings.sourceMood,
+              journal: settings.sourceJournal,
+            },
+            createdAt: settings.createdAt.toISOString(),
+            updatedAt: settings.updatedAt.toISOString(),
+          }
+        : null,
+      conversations: conversations.map((c) => ({
+        id: c.id,
+        title: c.title,
+        locale: c.locale,
+        archivedAt: c.archivedAt?.toISOString() ?? null,
+        createdAt: c.createdAt.toISOString(),
+        updatedAt: c.updatedAt.toISOString(),
+        messages: c.messages.map((m) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          promptKey: m.promptKey,
+          promptVersion: m.promptVersion,
+          usageEventId: m.usageEventId,
+          createdAt: m.createdAt.toISOString(),
+        })),
+      })),
       usageEvents: rows.map((row) => ({
         id: row.id,
         requestId: row.requestId,

@@ -414,10 +414,23 @@ export type {
 } from './generated-reviews.js';
 
 export type {
+  AiContextPreview,
+  AiContextSection,
+  AiContextSource,
+  AiContextSources,
+  AiConversationDetail,
+  AiConversationList,
+  AiConversationMessage,
+  AiConversationSummary,
+  AiDisabledErrorDetails,
   AiErrorDetails,
   AiLimitName,
+  AiMessageExchange,
+  AiMessageRole,
+  AiSettings,
   AiStatusResponse,
   AiUsageAmount,
   AiUsagePeriod,
   AiUsageResponse,
 } from './ai.js';
+export { AI_COACH_LIMITS, AI_CONTEXT_SOURCE_DEFAULTS, AI_CONTEXT_SOURCES } from './ai.js';

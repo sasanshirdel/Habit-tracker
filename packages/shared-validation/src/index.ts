@@ -478,3 +478,20 @@ export {
   generatedReviewListQuerySchema,
   type GeneratedReviewListQuery,
 } from './generated-reviews.js';
+export {
+  AI_COACH_VALIDATION_LIMITS,
+  aiContextSourcesPatchSchema,
+  aiConversationCreateSchema,
+  aiConversationTitleSchema,
+  aiConversationUpdateSchema,
+  aiMessageSendSchema,
+  aiSettingsSaveSchema,
+  type AiConversationCreateInput,
+  type AiConversationCreateRequest,
+  type AiConversationUpdateInput,
+  type AiConversationUpdateRequest,
+  type AiMessageSendInput,
+  type AiMessageSendRequest,
+  type AiSettingsSaveInput,
+  type AiSettingsSaveRequest,
+} from './ai.js';
