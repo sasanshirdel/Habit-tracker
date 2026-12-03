@@ -130,6 +130,24 @@ describe('insight wording (no judgments, no causal claims)', () => {
     }
   });
 
+  // P7-05 (ADR-0065): the coach screen's own copy (not the model's answers) is neutral too.
+  it.each(locales)('%s: every AI coach screen message avoids the banned words', (locale) => {
+    const list = BANNED[locale];
+    const all = strings(messages[locale].coach, 'coach');
+    expect(all.length).toBeGreaterThan(40);
+    for (const [path, template] of all) {
+      const words = tokens(prose(template));
+      for (const w of words) {
+        expect(list.words.includes(w), `${path}: "${w}"`).toBe(false);
+        for (const p of list.prefixes) expect(w.startsWith(p), `${path}: "${w}"`).toBe(false);
+      }
+      const joined = ` ${words.join(' ')} `;
+      for (const phrase of list.phrases) {
+        expect(joined.includes(` ${phrase} `), `${path}: "${phrase}"`).toBe(false);
+      }
+    }
+  });
+
   // P6-06 (ADR-0060): generated reviews use the same neutral, descriptive wording.
   it.each(locales)('%s: every generated review template avoids the banned words', (locale) => {
     const list = BANNED[locale];
