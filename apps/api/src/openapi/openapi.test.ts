@@ -559,6 +559,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'HabitWeekRow',
       'HabitWeekSummary',
       'HealthResponse',
+      'IdempotencyKeyReusedError',
       'Insights',
       'InvalidCredentialsError',
       'InvalidTokenError',
