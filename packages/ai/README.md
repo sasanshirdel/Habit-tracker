@@ -60,3 +60,13 @@ When a request carries `<user-data source="…">` blocks in a system message (th
 context), the `fake` adapter answers `fakeCoachReply(characters, sources)`: a fixed coaching
 sentence naming only the source ids it received — never their content — so tests can assert
 which sources the context held. Other requests keep the default reply.
+
+## Tool triggers of the fake provider (P7-04, ADR-0064)
+
+When a request offers tools, each line of the last user message that matches a fixed test phrase
+becomes a call of an **offered** tool (`fakeToolCallsFor`): `create task: …` / `کار بساز: …`,
+`create habit: …` / `عادت بساز: …`, `log habit <uuid> [YYYY-MM-DD]` / `ثبت عادت …`,
+`plan focus <date> HH:MM-HH:MM <title>` / `برنامه تمرکز …`, `goal progress <uuid>` /
+`پیشرفت هدف …`, `list today` / `کارهای امروز`. The answer text is then
+`I prepared N step(s) for you to review.` Executing a call (with authorization and the user's
+confirmation) is the API's job, never this package's.
