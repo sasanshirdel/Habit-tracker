@@ -187,6 +187,8 @@ const SAMPLE_VALUES = {
   used: '3',
   limit: '40',
   tokens: '420',
+  // AI coach screen (P7-05): a tool action's machine-readable error code.
+  code: 'not_found',
 };
 
 /** Rich-text tag names used by a message (`<em>…</em>` → `['em']`). */

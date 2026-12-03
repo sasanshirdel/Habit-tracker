@@ -88,7 +88,13 @@ export default defineConfig({
       stderr: 'pipe',
       gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
       env: {
-        NODE_ENV: 'production',
+        // P7-05 (ADR-0065): `test`, not `production`, only so the API may run the deterministic,
+        // offline `fake` AI provider (refused in production, ADR-0061) and the coach screen can be
+        // driven end to end. Nothing else in the API reads NODE_ENV except the docs default
+        // (pinned off below) and log defaults (LOG_LEVEL is set). Never a real provider or network.
+        NODE_ENV: 'test',
+        AI_PROVIDER: 'fake',
+        API_DOCS_ENABLED: 'false',
         API_PORT: String(E2E_API_PORT),
         CORS_ORIGINS: E2E_WEB_ORIGIN,
         DATABASE_URL: requireEnv('DATABASE_URL'),
@@ -99,8 +105,7 @@ export default defineConfig({
         TRUST_PROXY: '1',
         QUEUE_PREFIX: E2E_QUEUE_PREFIX,
         LOG_LEVEL: 'warn',
-        // P7-01: a sentinel key (AI stays off — `none` in production); ai-secrecy.spec.ts checks it
-        // never reaches a response.
+        // P7-01: a sentinel key; ai-secrecy.spec.ts checks it never reaches a response.
         AI_API_KEY: E2E_AI_KEY_SENTINEL,
       },
     },

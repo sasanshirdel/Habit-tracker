@@ -3071,5 +3071,117 @@
         "body": "Accept a recommendation, then start an experiment from the Accepted tab."
       }
     }
+  },
+  "coach": {
+    "description": "Ask about your habits, tasks and focus. The coach only reads the data you share in Settings → AI coach, and it never changes anything until you confirm.",
+    "loading": "Loading your coach…",
+    "disclaimer": "The coach can be wrong. It is not medical or psychological advice.",
+    "notAvailable": {
+      "title": "The AI coach isn't available yet",
+      "body": "AI is not turned on for this app yet. Your settings are kept and the coach appears here once it is."
+    },
+    "consentNeeded": {
+      "title": "Turn on the AI coach first",
+      "body": "Choose what the coach may read and give your consent in Settings → AI coach. Nothing is shared until you do.",
+      "action": "Open AI coach settings"
+    },
+    "list": {
+      "title": "Conversations",
+      "new": "New conversation",
+      "empty": "No conversations yet. Ask your first question below.",
+      "untitled": "Untitled conversation",
+      "archived": "Archived ({count, number})",
+      "messages": "{count, plural, one {# message} other {# messages}}",
+      "back": "All conversations",
+      "show": "Conversations"
+    },
+    "thread": {
+      "label": "Messages",
+      "you": "You",
+      "coach": "Coach",
+      "empty": "Start with a question, or pick one of these:",
+      "thinking": "The coach is writing a reply…",
+      "replied": "The coach replied.",
+      "archivedNote": "This conversation is archived."
+    },
+    "suggestions": {
+      "focus": "What could I focus on today?",
+      "habits": "How are my habits going this week?",
+      "step": "Help me pick one small step for this week."
+    },
+    "composer": {
+      "label": "Message to the coach",
+      "placeholder": "Ask the coach…",
+      "hint": "Enter to send, Shift+Enter for a new line.",
+      "send": "Send",
+      "count": "{count, number} / {max, number}",
+      "tooLong": "Messages can be up to {max, number} characters."
+    },
+    "actions": {
+      "menu": "Conversation options",
+      "rename": "Rename",
+      "archive": "Archive",
+      "unarchive": "Restore from archive",
+      "delete": "Delete",
+      "archivedToast": "Conversation archived",
+      "unarchivedToast": "Conversation restored",
+      "renamedToast": "Conversation renamed",
+      "deletedToast": "Conversation deleted",
+      "saveFailed": "Couldn't save. Try again."
+    },
+    "rename": {
+      "title": "Rename conversation",
+      "label": "Name",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "delete": {
+      "title": "Delete this conversation?",
+      "body": "Its messages are deleted permanently. Tasks or habits you already confirmed stay.",
+      "confirm": "Delete",
+      "cancel": "Cancel"
+    },
+    "usage": {
+      "label": "AI requests used today",
+      "today": "Today {used} of {limit}"
+    },
+    "tool": {
+      "proposedTitle": "Suggested action",
+      "readTitle": "Looked up",
+      "confirm": "Confirm",
+      "reject": "Reject",
+      "expiresIn": "{minutes, plural, =0 {Expires in under a minute} one {Expires in # minute} other {Expires in # minutes}}",
+      "status": {
+        "proposed": "Waiting for your confirmation",
+        "confirmed": "Confirmed",
+        "executed": "Done",
+        "failed": "Couldn't be done",
+        "rejected": "Rejected",
+        "expired": "Expired. Ask the coach again if you still want it."
+      },
+      "open": {
+        "task": "Open tasks",
+        "habit": "Open habit",
+        "check_in": "Open habit",
+        "planner_block": "Open planner"
+      },
+      "executedToast": "Done. It was added to your data.",
+      "rejectedToast": "Suggestion rejected",
+      "notDone": "Couldn't complete this action ({code}).",
+      "refused": "{count, plural, one {# suggested action was not allowed and was skipped.} other {# suggested actions were not allowed and were skipped.}}"
+    },
+    "errors": {
+      "quota": "You've reached your AI limit. It resets {when}.",
+      "quotaNoTime": "You've reached your AI limit for now.",
+      "rate": "{seconds, plural, =0 {Too many requests. Try again in a moment.} one {Too many requests. Try again in # second.} other {Too many requests. Try again in # seconds.}}",
+      "unavailable": "The coach is unavailable right now. Try again later.",
+      "budget": "AI features are paused for now. Try again later.",
+      "disabled": "The AI coach is off. Turn it on in Settings → AI coach.",
+      "conversationCap": "You have reached the limit of {max, number} conversations. Delete one to start a new one.",
+      "messageCap": "This conversation is full ({max, number} messages). Start a new conversation.",
+      "blocked": "The coach couldn't help with that request. Try asking differently.",
+      "expired": "This suggestion has expired. Ask the coach again.",
+      "settingsLink": "Open AI coach settings"
+    }
   }
 }
