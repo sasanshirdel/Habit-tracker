@@ -5,6 +5,8 @@
  * owner chooses a vendor — ROADMAP #51), its config (`AI_CONFIG`), prompt versioning
  * (`AiPromptService`, table `ai_prompt_versions`) and `GET /ai/status`.
  * P7-02 (ADR-0062): `AiGateway` (quotas, rate limit, budget, usage ledger, cost), `GET /ai/usage`.
+ * P7-03 (ADR-0063): the AI coach (`AiCoachService`, context builder, `/ai/settings`,
+ * `/ai/context-preview`, `/ai/conversations…`).
  */
 export { AiModule } from './ai.module.js';
 export {
@@ -34,3 +36,13 @@ export {
   type RenderedPrompt,
 } from './ai-prompts.service.js';
 export { aiStatusSchema, aiUsageSchema } from './ai.schemas.js';
+export { AiCoachService, COACH_PROMPT_KEYS, coachMessages } from './ai-coach.service.js';
+export {
+  buildCoachContext,
+  cleanText,
+  estimateTokens,
+  redactPii,
+  type CoachContext,
+  type CoachContextData,
+  type CoachContextInput,
+} from './ai-coach-context.js';

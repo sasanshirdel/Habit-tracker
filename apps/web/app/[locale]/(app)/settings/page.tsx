@@ -3,6 +3,7 @@ import {
   DatabaseIcon,
   HeartPulseIcon,
   ShieldCheckIcon,
+  SparklesIcon,
   SlidersHorizontalIcon,
   UserRoundIcon,
 } from 'lucide-react';
@@ -19,7 +20,7 @@ type PageProps = { params: Promise<{ locale: string }> };
 
 /** The settings pages that exist so far, in display order (ARCHITECTURE §7). */
 const PAGES: readonly {
-  key: 'profile' | 'preferences' | 'security' | 'privacy' | 'wellbeing';
+  key: 'profile' | 'preferences' | 'security' | 'privacy' | 'wellbeing' | 'ai';
   icon: LucideIcon;
 }[] = [
   { key: 'profile', icon: UserRoundIcon },
@@ -27,12 +28,14 @@ const PAGES: readonly {
   { key: 'security', icon: ShieldCheckIcon },
   { key: 'privacy', icon: DatabaseIcon },
   { key: 'wellbeing', icon: HeartPulseIcon },
+  { key: 'ai', icon: SparklesIcon },
 ];
 
 /**
  * `/{locale}/settings` — the list of settings pages: Profile and Preferences (P2-07), Sessions and
  * security (P2-08), Your data — export and account deletion (P2-10, `/settings/privacy`); Wellbeing — the opt-in to
- * mood, energy and stress check-ins (P5-05, `/settings/wellbeing`);
+ * mood, energy and stress check-ins (P5-05, `/settings/wellbeing`); AI coach — opt-in, data
+ * sources and "what the coach sees" (P7-03, `/settings/ai`);
  * notifications and the rest are added by the features that own them
  * (ARCHITECTURE §7). Static: no user data in the server HTML (ADR-0020).
  */

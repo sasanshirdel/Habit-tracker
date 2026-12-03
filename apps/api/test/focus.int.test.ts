@@ -117,7 +117,9 @@ describe('focus (whole API on PostgreSQL + Redis)', () => {
   });
 
   it('starts on the server clock and settles a block that ran out while the tab slept', async () => {
-    const who = await signedUp('settle');
+    // The block is rewound 3 hours and then counted in "today": pick a zone where 3 hours ago is
+    // still today (UTC+12 during the first hours of the UTC day), so the test passes at any hour.
+    const who = await signedUp('settle', new Date().getUTCHours() < 4 ? 'Etc/GMT-12' : 'UTC');
     const empty = await state(who);
     expect(empty.active).toBeNull();
     expect(empty.settings.version).toBe(0);

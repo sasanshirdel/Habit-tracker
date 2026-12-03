@@ -13,6 +13,9 @@ import type {
  *
  * - plain chat: a fixed sentence that states only the size of the last user message (it never
  *   echoes content, so nothing a user typed reaches a log through it);
+ * - coach chat (P7-03, ADR-0063 — a request carrying `<user-data source="…">` blocks): a short,
+ *   deterministic coaching reply naming only which data sources it received (identifiers from a
+ *   fixed pattern, never the data itself), so tests can assert what the context contained;
  * - structured output: a deterministic sample value built from the requested JSON Schema;
  * - token usage: ⌈characters ÷ 4⌉ of the input and of the output.
  *
@@ -143,7 +146,11 @@ export class FakeAiAdapter implements AiAdapter {
       text = JSON.stringify(sampleFromJsonSchema(request.output.jsonSchema));
     } else {
       const last = [...request.messages].reverse().find((m) => m.role === 'user');
-      text = `Fake reply to a message of ${last?.content.length ?? 0} characters.`;
+      const size = last?.content.length ?? 0;
+      const sources = coachSources(request);
+      text = sources
+        ? fakeCoachReply(size, sources)
+        : `Fake reply to a message of ${size} characters.`;
     }
     return {
       text,
@@ -153,4 +160,31 @@ export class FakeAiAdapter implements AiAdapter {
       model: request.model,
     };
   }
+}
+
+const DATA_BLOCK = /<user-data source="([a-zA-Z]{1,32})"[^>\n]*>/g;
+
+/** The data-source ids of a coach request's `<user-data>` blocks, or `null` when it has none. */
+function coachSources(request: AiAdapterRequest): string[] | null {
+  let found = false;
+  const sources: string[] = [];
+  for (const message of request.messages) {
+    if (message.role !== 'system') continue;
+    for (const match of message.content.matchAll(DATA_BLOCK)) {
+      found = true;
+      if (match[1] !== 'none' && !sources.includes(match[1]!)) sources.push(match[1]!);
+    }
+  }
+  return found ? sources : null;
+}
+
+/** Deterministic coach answer: sensible, short, and free of any user content. */
+export function fakeCoachReply(messageChars: number, sources: readonly string[]): string {
+  const seen = sources.length
+    ? `I looked at: ${sources.join(', ')}.`
+    : 'You have not shared any data with me, so this is general advice.';
+  return (
+    `Thanks for your message (${messageChars} characters). ${seen} ` +
+    'Pick one small step you can finish today, and check it off when it is done.'
+  );
 }

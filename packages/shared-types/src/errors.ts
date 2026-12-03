@@ -67,6 +67,8 @@ export const API_ERROR_CODES = [
   'AI_BUDGET_EXHAUSTED',
   'AI_UNAVAILABLE',
   'AI_CONTENT_BLOCKED',
+  // P7-03 (ADR-0063): the user has not opted in to the AI coach.
+  'AI_DISABLED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

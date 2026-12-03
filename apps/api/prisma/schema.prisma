@@ -203,6 +203,9 @@ model User {
   generatedReviews     GeneratedReview[]
   aiUsageEvents        AiUsageEvent[]
   aiUsageCounters      AiUsageCounter[]
+  aiSettings           AiSettings?
+  aiConversations      AiConversation[]
+  aiMessages           AiMessage[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1605,7 +1608,8 @@ model AiUsageEvent {
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aiMessages AiMessage[]
 
   @@unique([userId, requestId])
   @@index([userId, createdAt])
@@ -1642,4 +1646,72 @@ model AiBudgetCounter {
 
   @@id([periodStart, currency])
   @@map("ai_budget_counters")
+}
+
+/// AI coach opt-in and context-source toggles (backlog P7-03, ADR-0063): one row per user once they
+/// first choose; no row = off with the default toggles. `consented_at` is when the user last opted
+/// in (kept after opting out; CHECK: enabled → set). Journal and mood default to off.
+model AiSettings {
+  userId           String    @id @map("user_id") @db.Uuid
+  enabled          Boolean   @default(false)
+  consentedAt      DateTime? @map("consented_at") @db.Timestamptz(3)
+  sourceHabits     Boolean   @default(true) @map("source_habits")
+  sourceTasksGoals Boolean   @default(true) @map("source_tasks_goals")
+  sourceFocus      Boolean   @default(true) @map("source_focus")
+  sourceInsights   Boolean   @default(true) @map("source_insights")
+  sourceMood       Boolean   @default(false) @map("source_mood")
+  sourceJournal    Boolean   @default(false) @map("source_journal")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ai_settings")
+}
+
+/// An AI coach conversation (backlog P7-03, ADR-0063). ≤ 200 per user and ≤ 200 messages each
+/// (service, under an advisory lock). Deleting one is a hard delete (its messages cascade).
+model AiConversation {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  /// 1..120 characters, or `null` (unnamed).
+  title        String?
+  locale       Locale
+  messageCount Int       @default(0) @map("message_count")
+  archivedAt   DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+
+  @@index([userId, updatedAt(sort: Desc), id(sort: Desc)])
+  @@map("ai_conversations")
+}
+
+/// One message of an AI coach conversation (backlog P7-03, ADR-0063). The direct `user_id` keeps
+/// export, isolation and account deletion simple; it always equals the conversation's owner.
+model AiMessage {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  /// user | assistant (written now); system | tool reserved for P7-04 (CHECK).
+  role           String
+  /// 1..8000 characters.
+  content        String
+  /// Prompt version an assistant message was generated with.
+  promptKey      String?  @map("prompt_key")
+  promptVersion  Int?     @map("prompt_version")
+  /// The usage-ledger row of the call that produced an assistant message.
+  usageEventId   String?  @map("usage_event_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  usageEvent   AiUsageEvent?  @relation(fields: [usageEventId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt, id])
+  @@index([userId])
+  @@index([usageEventId])
+  @@map("ai_messages")
 }

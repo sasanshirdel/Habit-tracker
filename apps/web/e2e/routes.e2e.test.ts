@@ -259,6 +259,18 @@ describe('application shell (P1-11)', () => {
       expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
     });
 
+    it(`/${locale}/settings/ai (P7-03) renders behind the auth gate`, async () => {
+      const res = await get(`/${locale}/settings/ai`);
+      expect(res.status).toBe(200);
+      const html = await res.text();
+      expect(htmlTag(html)).toContain(`dir="${dir}"`);
+      expect(html).toContain('data-auth-gate="checking"');
+      // Opt-in and private: no state, toggle or context preview in the server HTML.
+      expect(html).not.toContain('data-ai-settings');
+      expect(html).not.toContain('data-ai-preview');
+      expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
+    });
+
     it(`/${locale}/settings/wellbeing and /${locale}/wellbeing (P5-05) render behind the auth gate`, async () => {
       for (const path of [`/${locale}/settings/wellbeing`, `/${locale}/wellbeing`]) {
         const res = await get(path);

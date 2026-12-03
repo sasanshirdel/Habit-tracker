@@ -334,6 +334,7 @@
     "AI_BUDGET_EXHAUSTED": "AI features are paused for now. Please try again later.",
     "AI_UNAVAILABLE": "AI isn't available right now. Try again later.",
     "AI_CONTENT_BLOCKED": "The AI couldn't help with that request.",
+    "AI_DISABLED": "The AI coach is off. Turn it on in Settings → AI coach first.",
     "NETWORK_ERROR": "Couldn't connect. Check your internet connection and try again.",
     "TIMEOUT": "The server took too long to respond. Try again.",
     "INVALID_RESPONSE": "We received an unexpected response. Try again in a moment.",
@@ -663,6 +664,104 @@
       "deleteAll": "Delete all check-ins",
       "saved": "Wellbeing settings saved",
       "failed": "Could not save. Try again."
+    },
+    "ai": {
+      "title": "AI coach",
+      "summary": "Optional coaching chat over the data you choose. Off unless you turn it on.",
+      "description": "The AI coach can answer questions about your habits, tasks and focus and suggest next steps. Nothing is shared with it until you turn it on, and you choose which of your data it may read.",
+      "loading": "Loading your AI coach settings…",
+      "statusOff": "The AI coach is off.",
+      "statusOn": "The AI coach is on.",
+      "consentedAt": "You turned it on {when}.",
+      "conversationCount": "{count, plural, =0 {No conversations saved.} one {# conversation saved.} other {# conversations saved.}}",
+      "unavailable": "AI is not available on this server yet. Your choices are saved and apply once it is.",
+      "turnOn": "Turn on the AI coach",
+      "turnOff": "Turn off the AI coach",
+      "saved": "AI coach settings saved",
+      "failed": "Could not save. Try again.",
+      "consent": {
+        "title": "Turn on the AI coach?",
+        "body": "When you message the coach, a summary of the data you allow is sent with your message to the AI service that writes the answer:",
+        "points": {
+          "sources": "Only the sources you tick below: names, dates and counts from the last 14 days.",
+          "sensitive": "Your journal and mood check-ins are never included unless you turn them on separately.",
+          "provider": "Your e-mail address, passwords and other people's data are never sent. Conversations are stored in your account.",
+          "delete": "You can turn it off, download your conversations, or delete them at any time."
+        },
+        "notAdvice": "The coach gives general suggestions. It is not medical, financial or professional advice.",
+        "agree": "I agree to share the selected data with the AI coach",
+        "confirm": "Turn on",
+        "cancel": "Cancel"
+      },
+      "off": {
+        "title": "Turn off the AI coach?",
+        "body": "No data is sent to the coach while it is off.",
+        "deleteHistory": "Also delete all my coach conversations",
+        "confirm": "Turn off",
+        "cancel": "Keep on"
+      },
+      "deleteHistory": {
+        "action": "Delete all conversations",
+        "title": "Delete all coach conversations?",
+        "body": "Every conversation and message is deleted for good. This cannot be undone.",
+        "confirm": "Delete all",
+        "cancel": "Cancel",
+        "done": "{count, plural, one {# conversation deleted} other {# conversations deleted}}",
+        "failed": "Could not delete. Try again."
+      },
+      "sources": {
+        "title": "Data the coach can use",
+        "description": "Changes apply to your next message.",
+        "sensitive": "(sensitive, off by default)",
+        "never": "Never shared: your e-mail, passwords, notes on habits, focus sessions and check-ins, and anyone else's data.",
+        "failed": "Could not save. Try again.",
+        "items": {
+          "habits": {
+            "label": "Habits",
+            "hint": "Habit names and how many days you did or skipped each."
+          },
+          "tasksGoals": {
+            "label": "Tasks and goals",
+            "hint": "Open tasks with due dates and priority, active goals, and how many tasks you finished."
+          },
+          "focus": {
+            "label": "Focus",
+            "hint": "How many focus sessions you finished or stopped, and the total minutes."
+          },
+          "insights": {
+            "label": "Insights",
+            "hint": "The kinds of patterns the app noticed for you, without the details."
+          },
+          "mood": {
+            "label": "Mood and energy",
+            "hint": "Daily averages of your mood, energy and stress check-ins, without notes."
+          },
+          "journal": {
+            "label": "Journal",
+            "hint": "Up to 7 recent entries, shortened to 280 characters each."
+          }
+        }
+      },
+      "usage": {
+        "title": "Your AI usage",
+        "today": "Today: {used} of {limit} requests",
+        "month": "This month: {used} of {limit} requests",
+        "todayLabel": "Requests used today",
+        "monthLabel": "Requests used this month",
+        "hint": "Limits reset at the start of your next day and month."
+      },
+      "preview": {
+        "title": "What the coach sees",
+        "description": "The exact data your selected sources would send with a message right now.",
+        "show": "Show what the coach sees",
+        "hide": "Hide",
+        "window": "{from} – {to} · about {tokens} tokens",
+        "empty": "Nothing is shared: all sources are off.",
+        "noData": "Nothing recorded in this period.",
+        "omitted": "{count, plural, one {# more item not sent} other {# more items not sent}}",
+        "truncated": "Some items were left out to keep the message short.",
+        "english": "The data is sent in this compact English form; the coach answers in your language."
+      }
     }
   },
   "habits": {

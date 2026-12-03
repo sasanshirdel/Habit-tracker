@@ -17,7 +17,12 @@ export {
   systemClock,
 } from './provider.js';
 export type { AiClock, AiPolicy, AiProviderDeps } from './provider.js';
-export { FAKE_MODEL, FakeAiAdapter, sampleFromJsonSchema } from './adapters/fake.js';
+export {
+  FAKE_MODEL,
+  FakeAiAdapter,
+  fakeCoachReply,
+  sampleFromJsonSchema,
+} from './adapters/fake.js';
 export type { FakeAiAdapterOptions, FakeReply } from './adapters/fake.js';
 export { NoneAiAdapter } from './adapters/none.js';
 export {

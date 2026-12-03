@@ -183,6 +183,10 @@ const SAMPLE_VALUES = {
   otherRatio: 0.9,
   // Rich-text tags (`t.rich`): the landing page emphasises one phrase per headline (ADR-0033).
   em: (chunks: string[]) => chunks.join(''),
+  // AI coach settings (P7-03).
+  used: '3',
+  limit: '40',
+  tokens: '420',
 };
 
 /** Rich-text tag names used by a message (`<em>…</em>` → `['em']`). */
