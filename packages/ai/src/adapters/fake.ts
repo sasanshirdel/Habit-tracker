@@ -19,7 +19,11 @@ import type {
  * - tool triggers (P7-04, ADR-0064 — only when the request offers tools): each line of the last
  *   user message that matches a fixed test phrase ({@link fakeToolCallsFor}) becomes a call of an
  *   offered tool, so tests can drive the confirmation workflow without a real model;
- * - structured output: a deterministic sample value built from the requested JSON Schema;
+ * - structured output: a deterministic sample value built from the requested JSON Schema — except
+ *   the planning schemas of P7-06 (ADR-0066): `goal_breakdown` answers a fixed, valid three-step
+ *   breakdown ({@link fakeGoalBreakdown}) and `weekly_plan` explains every `- [bN]` candidate line
+ *   of the request ({@link fakeWeeklyPlan}); a request containing {@link FAKE_INVALID_OUTPUT_MARKER}
+ *   (e.g. in a goal title) gets non-JSON, so tests can drive the `AI_INVALID_OUTPUT` path;
  * - token usage: ⌈characters ÷ 4⌉ of the input and of the output.
  *
  * Tests script exact replies (text, tool calls, finish reasons, errors, delays) with `replies`;
@@ -146,7 +150,7 @@ export class FakeAiAdapter implements AiAdapter {
   #default(request: AiAdapterRequest): AiAdapterResponse {
     let text: string;
     if (request.output) {
-      text = JSON.stringify(sampleFromJsonSchema(request.output.jsonSchema));
+      text = fakeStructuredText(request);
     } else {
       const last = [...request.messages].reverse().find((m) => m.role === 'user');
       const size = last?.content.length ?? 0;
@@ -268,4 +272,91 @@ export function fakeToolCallsFor(content: string, offered: readonly string[]): A
     }
   }
   return calls;
+}
+
+/** A request containing this text gets a non-JSON structured answer (tests of `AI_INVALID_OUTPUT`). */
+export const FAKE_INVALID_OUTPUT_MARKER = '[fake:invalid-output]';
+
+const PERSIAN = /[\u0600-\u06ff]/u;
+
+function fakeStructuredText(request: AiAdapterRequest): string {
+  const output = request.output!;
+  if (request.messages.some((m) => m.content.includes(FAKE_INVALID_OUTPUT_MARKER))) {
+    return 'not json';
+  }
+  const fa = request.messages.some((m) => m.role === 'system' && PERSIAN.test(m.content));
+  if (output.name === 'goal_breakdown') return JSON.stringify(fakeGoalBreakdown(fa));
+  if (output.name === 'weekly_plan') return JSON.stringify(fakeWeeklyPlan(request, fa));
+  return JSON.stringify(sampleFromJsonSchema(output.jsonSchema));
+}
+
+/**
+ * The fake answer of `goal_breakdown` (P7-06): three milestones with one or two tasks each. The
+ * last milestone and its task carry a far-future date, so the server's date clamping is always
+ * exercised. Never derived from user content.
+ */
+export function fakeGoalBreakdown(fa = false) {
+  const t = (en: string, persian: string) => (fa ? persian : en);
+  return {
+    milestones: [
+      {
+        title: t('Get started', 'شروع کار'),
+        targetDate: null,
+        tasks: [
+          {
+            title: t('Write down the first step', 'نوشتن اولین قدم'),
+            estimateMinutes: 30,
+            dueDate: null,
+            quadrant: 'do',
+          },
+          {
+            title: t('Block time for it this week', 'کنار گذاشتن زمان در این هفته'),
+            estimateMinutes: 15,
+            dueDate: null,
+            quadrant: 'schedule',
+          },
+        ],
+      },
+      {
+        title: t('Build momentum', 'ساختن شتاب'),
+        targetDate: null,
+        tasks: [
+          {
+            title: t('Do one focused work session', 'یک جلسهٔ کار متمرکز'),
+            estimateMinutes: 45,
+            dueDate: null,
+            quadrant: 'schedule',
+          },
+        ],
+      },
+      {
+        title: t('Finish strong', 'پایان قوی'),
+        targetDate: '2999-12-31',
+        tasks: [
+          {
+            title: t('Review progress and adjust', 'مرور پیشرفت و اصلاح برنامه'),
+            estimateMinutes: 30,
+            dueDate: '2999-12-31',
+            quadrant: null,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+const CANDIDATE = /^- \[(b[1-9]\d?)\]/gmu;
+
+/** The fake answer of `weekly_plan` (P7-06): every candidate key of the request, in order. */
+export function fakeWeeklyPlan(request: AiAdapterRequest, fa = false) {
+  const keys: string[] = [];
+  for (const message of request.messages) {
+    for (const match of message.content.matchAll(CANDIDATE)) {
+      if (!keys.includes(match[1]!)) keys.push(match[1]!);
+    }
+  }
+  const rationale = fa
+    ? 'در وقت آزاد شما جا می‌شود و این کار را پیش از موعدش جلو می‌برد.'
+    : 'Fits your free time and moves this task forward before it is due.';
+  return { blocks: keys.map((key) => ({ key, rationale })) };
 }

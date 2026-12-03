@@ -28,6 +28,7 @@ export class AiDataExportContributor implements UserDataContributor, OnModuleIni
     ai_conversations: 'included',
     ai_messages: 'included',
     ai_tool_actions: 'included',
+    ai_plan_drafts: 'included',
   } as const;
 
   constructor(private readonly registry: UserDataExportRegistry) {}
@@ -48,6 +49,10 @@ export class AiDataExportContributor implements UserDataContributor, OnModuleIni
       include: { messages: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } },
     });
     const actions = await db.aiToolAction.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const drafts = await db.aiPlanDraft.findMany({
       where: { userId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
@@ -101,6 +106,21 @@ export class AiDataExportContributor implements UserDataContributor, OnModuleIni
         decidedAt: a.decidedAt?.toISOString() ?? null,
         executedAt: a.executedAt?.toISOString() ?? null,
         createdAt: a.createdAt.toISOString(),
+      })),
+      planDrafts: drafts.map((d) => ({
+        id: d.id,
+        kind: d.kind,
+        status: d.status,
+        goalId: d.goalId,
+        weekStart: d.weekStart ? isoDate(d.weekStart) : null,
+        payload: d.payload,
+        result: d.result,
+        errorCode: d.errorCode,
+        promptKey: d.promptKey,
+        promptVersion: d.promptVersion,
+        expiresAt: d.expiresAt.toISOString(),
+        decidedAt: d.decidedAt?.toISOString() ?? null,
+        createdAt: d.createdAt.toISOString(),
       })),
       usageEvents: rows.map((row) => ({
         id: row.id,

@@ -207,6 +207,7 @@ model User {
   aiConversations      AiConversation[]
   aiMessages           AiMessage[]
   aiToolActions        AiToolAction[]
+  aiPlanDrafts         AiPlanDraft[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -806,6 +807,7 @@ model Goal {
   habits          Habit[]
   tasks           Task[]
   focusSessions   FocusSession[]
+  aiPlanDrafts    AiPlanDraft[]
 
   /// Target for P4-02/P4-03 children's composite (goal, owner) foreign keys.
   @@unique([id, userId])
@@ -1759,4 +1761,37 @@ model AiToolAction {
   @@index([conversationId])
   @@index([messageId])
   @@map("ai_tool_actions")
+}
+
+/// P7-06 (ADR-0066): an AI goal breakdown or weekly plan the user reviews before anything is
+/// created. Proposal only: applying it (once) creates milestones, tasks or planner blocks through
+/// the domain services, as the user. Expires 15 minutes after it was proposed.
+model AiPlanDraft {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  /// goal_breakdown | weekly_plan
+  kind          String
+  /// proposed | applying | applied | failed | discarded | expired
+  status        String
+  goalId        String?   @map("goal_id") @db.Uuid
+  /// First local date of the planned week (weekly_plan only).
+  weekStart     DateTime? @map("week_start") @db.Date
+  /// The validated, clamped proposal (`AiGoalBreakdown` or `AiWeekPlan`).
+  payload       Json
+  /// What the apply created (`AiPlanApplyResult`).
+  result        Json?
+  errorCode     String?   @map("error_code")
+  promptKey     String?   @map("prompt_key")
+  promptVersion Int?      @map("prompt_version")
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+  decidedAt     DateTime? @map("decided_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goal Goal? @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([goalId])
+  @@map("ai_plan_drafts")
 }

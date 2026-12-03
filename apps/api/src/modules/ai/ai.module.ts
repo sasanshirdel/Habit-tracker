@@ -8,6 +8,8 @@ import { AiCoachController } from './ai-coach.controller.js';
 import { AiCoachDataLoader } from './ai-coach-data.js';
 import { AiCoachService } from './ai-coach.service.js';
 import { AiController } from './ai.controller.js';
+import { AiPlanningController } from './ai-planning.controller.js';
+import { AiPlanningService } from './ai-planning.service.js';
 import { AiPromptService } from './ai-prompts.service.js';
 import { AiGateway } from './ai-gateway.js';
 import { AiToolActionsController } from './ai-tool-actions.controller.js';
@@ -30,10 +32,12 @@ import {
  * messages, the context builder and `GET /ai/context-preview`.
  * P7-04 (ADR-0064): controlled AI tools — the allowlisted tool registry (over the tasks, habits,
  * planner and goals services), `ai_tool_actions` proposals and `/ai/tool-actions…` confirm/reject.
+ * P7-06 (ADR-0066): AI goal breakdown and weekly planning — `ai_plan_drafts` the user reviews and
+ * applies once (`/ai/goals/{goalId}/breakdown`, `/ai/planning/week`, `/ai/plan-drafts/…`).
  */
 @Module({
   imports: [TasksModule, HabitsModule, PlannerModule, GoalsModule],
-  controllers: [AiController, AiCoachController, AiToolActionsController],
+  controllers: [AiController, AiCoachController, AiToolActionsController, AiPlanningController],
   providers: [
     ...aiProviders,
     AiPromptService,
@@ -41,6 +45,7 @@ import {
     AiCoachDataLoader,
     AiCoachService,
     AiToolActionsService,
+    AiPlanningService,
   ],
   exports: [
     AI_CONFIG,
