@@ -9,7 +9,9 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { QueryProvider } from '@/components/providers/query-provider';
+import { PwaProvider } from '@/components/pwa/pwa-provider';
 import { getDirection, locales, parseLocale } from '@/lib/i18n/config';
+import { manifestPath } from '@/lib/pwa/manifest';
 import '../globals.css';
 
 export const dynamicParams = false;
@@ -26,7 +28,17 @@ export async function generateMetadata({
   const locale = parseLocale((await params).locale);
   if (!locale) return {};
   const t = await getTranslations({ locale, namespace: 'meta' });
-  return { title: t('title'), description: t('description') };
+  // The installable app (P8-01, ADR-0067): this locale's manifest, the icons, iOS home-screen mode.
+  return {
+    title: t('title'),
+    description: t('description'),
+    manifest: manifestPath(locale),
+    icons: {
+      icon: [{ url: '/icons/icon.svg', type: 'image/svg+xml' }],
+      apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180' }],
+    },
+    appleWebApp: { capable: true, title: t('title'), statusBarStyle: 'default' },
+  };
 }
 
 export default async function LocaleLayout({
@@ -60,6 +72,7 @@ export default async function LocaleLayout({
         <NextIntlClientProvider>
           <UiProvider dir={dir} nonce={nonce}>
             <QueryProvider>{children}</QueryProvider>
+            <PwaProvider />
             <Toaster label={t('label')} regionLabel={t('region')} closeLabel={t('close')} />
           </UiProvider>
         </NextIntlClientProvider>

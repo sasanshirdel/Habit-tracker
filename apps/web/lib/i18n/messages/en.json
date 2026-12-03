@@ -3230,5 +3230,29 @@
       "unplanned": "{count, plural, one {# open task did not fit this week.} other {# open tasks did not fit this week.}}",
       "apply": "{count, plural, one {Apply # block} other {Apply # blocks}}"
     }
+  },
+  "pwa": {
+    "shortName": "Habits",
+    "shortcutPlanner": "Today’s plan",
+    "shortcutCapture": "Quick capture",
+    "updateAvailable": "A new version of the app is ready.",
+    "updateReload": "Reload",
+    "updateLater": "Later",
+    "offlineBanner": "You’re offline. Pages that aren’t open yet can’t load, and changes can’t be saved until you reconnect.",
+    "install": {
+      "title": "Install the app",
+      "summary": "Add Habit Tracker to your home screen or desktop. It opens in its own window and shows a simple page when you’re offline.",
+      "button": "Install app",
+      "accepted": "Installing… the app will appear on your home screen or desktop.",
+      "iosTitle": "Install on iPhone or iPad",
+      "iosSteps": "In Safari, tap the Share button, then “Add to Home Screen”.",
+      "unavailable": "This browser can’t install the app from here. In Chrome or Edge, use “Install” in the browser menu; on iPhone or iPad, use Safari’s “Add to Home Screen”."
+    }
+  },
+  "offline": {
+    "title": "Offline — Habit Tracker",
+    "heading": "You’re offline",
+    "body": "This page needs an internet connection. Check your connection, then try again. Nothing you saved before going offline is lost.",
+    "retry": "Try again"
   }
 }

@@ -92,3 +92,13 @@ export const WEB_SECURITY_HEADERS: ReadonlyArray<{ key: string; value: string }>
       'camera=(), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()',
   },
 ]);
+
+/**
+ * Extra headers for `/sw.js` (P8-01, ADR-0067): never served from an HTTP cache (the browser
+ * checks it for updates on every navigation anyway, but `no-cache` keeps proxies honest), and the
+ * widest scope it may claim is the origin root — which is also its default scope.
+ */
+export const SERVICE_WORKER_HEADERS: ReadonlyArray<{ key: string; value: string }> = Object.freeze([
+  { key: 'Cache-Control', value: 'no-cache, max-age=0, must-revalidate' },
+  { key: 'Service-Worker-Allowed', value: '/' },
+]);

@@ -65,6 +65,10 @@ export default defineConfig({
     // locale it needs through the URL (or Accept-Language where negotiation is under test).
     timezoneId: 'UTC',
     colorScheme: 'light',
+    // The production build registers a service worker (P8-01, ADR-0067). Blocked by default so
+    // no test is answered from its cache or loses `page.route` interception to it; pwa.spec.ts
+    // allows it for the tests that are about it.
+    serviceWorkers: 'block',
   },
   projects: [
     // Signs the shared account in once and saves the browser state (P2-09).

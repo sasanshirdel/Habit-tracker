@@ -1,8 +1,9 @@
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import nextConfig from '../../next.config';
-import { config as proxyConfig, proxy } from '../../proxy';
+import { isLocalizedRequest, config as proxyConfig, proxy } from '../../proxy';
 import {
+  SERVICE_WORKER_HEADERS,
   WEB_SECURITY_HEADERS,
   apiOrigin,
   buildContentSecurityPolicy,
@@ -105,10 +106,39 @@ describe('proxy (per-request CSP)', () => {
   });
 });
 
+describe('PWA (P8-01, ADR-0067)', () => {
+  it('the CSP allows only this origin to provide the service worker and the manifest', () => {
+    for (const isDev of [false, true]) {
+      const d = directives(buildContentSecurityPolicy({ nonce: NONCE, isDev }));
+      expect(d['worker-src']).toEqual(["'self'"]);
+      expect(d['manifest-src']).toEqual(["'self'"]);
+    }
+  });
+
+  it('the service worker script is always revalidated and scoped to the origin root at most', () => {
+    const headers = Object.fromEntries(SERVICE_WORKER_HEADERS.map((h) => [h.key, h.value]));
+    expect(headers['Cache-Control']).toMatch(/^no-cache/);
+    expect(headers['Service-Worker-Allowed']).toBe('/');
+  });
+
+  it('the proxy leaves the service worker, manifest and icons out of locale routing', () => {
+    expect(isLocalizedRequest({ method: 'GET', nextUrl: { pathname: '/sw.js' } })).toBe(false);
+    expect(
+      isLocalizedRequest({ method: 'GET', nextUrl: { pathname: '/fa/app.webmanifest' } }),
+    ).toBe(false);
+    expect(
+      isLocalizedRequest({ method: 'GET', nextUrl: { pathname: '/icons/icon-192.png' } }),
+    ).toBe(false);
+  });
+});
+
 describe('next.config headers', () => {
   it('sends the static security headers on every path', async () => {
     const rules = (await nextConfig.headers?.()) ?? [];
-    expect(rules).toEqual([{ source: '/:path*', headers: [...WEB_SECURITY_HEADERS] }]);
+    expect(rules).toEqual([
+      { source: '/:path*', headers: [...WEB_SECURITY_HEADERS] },
+      { source: '/sw.js', headers: [...SERVICE_WORKER_HEADERS] },
+    ]);
     const keys = WEB_SECURITY_HEADERS.map((h) => h.key);
     expect(keys).toEqual(
       expect.arrayContaining([

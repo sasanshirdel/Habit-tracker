@@ -142,6 +142,9 @@ no admin UI can edit or delete entries. Retention defined before launch.
 | Encryption in transit (TLS everywhere), at rest (managed DB/S3 encryption)       | Phase 12 deployment                                     |
 | Backups with tested restore                                                      | Phase 12                                                |
 | Security monitoring & alerting                                                   | Phase 10–12                                             |
+| Service worker scope and caching (no API / authenticated / user data cached)     | **Done (P8-01)** — ADR-0067, tested                     |
+
+**Service worker (P8-01, ADR-0067).** `/sw.js` is same-origin only (`worker-src 'self'`, `manifest-src 'self'`), scope `/` (`Service-Worker-Allowed: /` is the ceiling), served `Cache-Control: no-cache`. It caches only content-hashed `/_next/static` assets and the localized offline page; it never handles or caches `/api/**`, requests with an `Authorization` header, cross-origin requests (the API origin) or non-GET requests, and never stores page HTML (per-request nonce, per-user pages). Old caches are deleted on activate; a new worker waits for the user. Kill switch: build with `NEXT_PUBLIC_PWA_DISABLED=1` and clients unregister the worker and delete its caches on their next page load. Any offline data cache (P8-02) needs its own policy (shared devices, sign-out wipe).
 
 ## 9. AI and privacy
 

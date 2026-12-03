@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import { loadRepositoryEnv, sameOriginApiWarning } from './lib/config/repository-env';
-import { WEB_SECURITY_HEADERS } from './lib/security/headers';
+import { serviceWorkerVersion } from './lib/pwa/version';
+import { SERVICE_WORKER_HEADERS, WEB_SECURITY_HEADERS } from './lib/security/headers';
 
 // The repository-root `.env` (from `.env.example`) — the one file the README tells developers to
 // create — so `NEXT_PUBLIC_API_BASE_URL` reaches the build; real env and `apps/web/.env*` still win.
@@ -18,9 +19,15 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@habit/ui'],
+  // The service worker's cache version (P8-01, ADR-0067): the commit being built.
+  env: { HABIT_SW_VERSION: serviceWorkerVersion(import.meta.dirname) },
   async headers() {
     // Static security headers on every path (P1-08). The per-request CSP is set in proxy.ts.
-    return [{ source: '/:path*', headers: [...WEB_SECURITY_HEADERS] }];
+    // The service worker script is always revalidated, so an update is seen at once (P8-01).
+    return [
+      { source: '/:path*', headers: [...WEB_SECURITY_HEADERS] },
+      { source: '/sw.js', headers: [...SERVICE_WORKER_HEADERS] },
+    ];
   },
   // No redirect for `/`: proxy.ts negotiates the locale (cookie → Accept-Language → default).
 };
