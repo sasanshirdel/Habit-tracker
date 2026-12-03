@@ -23,14 +23,26 @@ test.use({
 });
 
 const SHOTS = process.env.OQ_SHOTS;
-async function shot(page: Page, name: string): Promise<void> {
-  if (!SHOTS) return;
-  // Let the popover's open animation finish first.
+/** Waits until no animation runs (the popover zooms in: measuring mid-animation reads ~95 %). */
+async function settled(page: Page): Promise<void> {
   await expect
     .poll(() =>
-      page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length),
+      page.evaluate(
+        () =>
+          document
+            .getAnimations()
+            .filter(
+              (a) =>
+                a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity,
+            ).length,
+      ),
     )
     .toBe(0);
+}
+
+async function shot(page: Page, name: string): Promise<void> {
+  if (!SHOTS) return;
+  await settled(page);
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 }
 
@@ -248,6 +260,7 @@ for (const locale of locales) {
       await status(page).click();
       const item = page.locator('[data-offline-failed-item="task.setStatus"]');
       await expect(item).toContainText(taskStatuses(locale).completed!);
+      await settled(page);
       await expectTouchTarget(item.locator('[data-offline-retry]'));
       await expectTouchTarget(item.locator('[data-offline-discard]'));
       // Retry is refused again and stays listed.
