@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AnalyticsModule } from '../analytics/index.js';
+import { NotificationsCoreModule } from '../notifications/index.js';
 import { GeneratedReviewsController } from './generated-reviews.controller.js';
 import { ReviewsGenerateHandler } from './generated-reviews-jobs.js';
 import { GeneratedReviewsService } from './generated-reviews.service.js';
@@ -15,7 +16,7 @@ import { ReviewsService } from './reviews.service.js';
  * the path is not read as a review id), built from the analytics module's data loader.
  */
 @Module({
-  imports: [AnalyticsModule],
+  imports: [AnalyticsModule, NotificationsCoreModule],
   controllers: [GeneratedReviewsController, ReviewsController],
   providers: [ReviewsService, GeneratedReviewsService, ReviewsDataExportContributor],
   exports: [ReviewsService],
@@ -24,6 +25,8 @@ export class ReviewsModule {}
 
 /** Worker-side part: the hourly generation job (registered by `WorkerModule`). */
 @Module({
+  // P8-04 (ADR-0070): a generated review raises a `reports` notification.
+  imports: [NotificationsCoreModule],
   providers: [GeneratedReviewsService, ReviewsGenerateHandler],
   exports: [ReviewsGenerateHandler],
 })
