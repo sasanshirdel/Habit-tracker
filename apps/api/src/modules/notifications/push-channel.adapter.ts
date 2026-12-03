@@ -42,9 +42,13 @@ export class PushChannelAdapter implements NotificationChannelAdapter {
   }
 
   async send(message: NotificationMessage, now = new Date()): Promise<ChannelSendResult> {
+    // Devices of sessions that ended (signed out, revoked, expired) are dropped, never sent to.
+    await this.prisma.pushSubscription.deleteMany({
+      where: { userId: message.userId, session: endedSession(now) },
+    });
     const [subs, pref] = await Promise.all([
       this.prisma.pushSubscription.findMany({
-        where: { userId: message.userId, disabledAt: null, NOT: { session: endedSession(now) } },
+        where: { userId: message.userId, disabledAt: null },
         orderBy: { createdAt: 'asc' },
       }),
       this.prisma.userPreference.findUnique({

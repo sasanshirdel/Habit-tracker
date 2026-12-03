@@ -253,3 +253,56 @@ describe('validateWorkerEnv', () => {
     expect(() => validateWorkerEnv({})).toThrow(/DATABASE_URL[\s\S]*REDIS_URL/);
   });
 });
+
+describe('Web Push settings (P8-05, ADR-0071)', () => {
+  const PUB = `B${'A'.repeat(86)}`;
+  const PRIV = 'C'.repeat(43);
+
+  it('are optional (push unavailable), shared by the API and the worker', () => {
+    const env = validateEnv(required);
+    expect(env.VAPID_PUBLIC_KEY).toBeUndefined();
+    expect(env.VAPID_PRIVATE_KEY).toBeUndefined();
+    expect(validateWorkerEnv(required).VAPID_SUBJECT).toBeUndefined();
+  });
+
+  it('need all three together and never echo the private key', () => {
+    const env = validateEnv({
+      ...required,
+      VAPID_PUBLIC_KEY: PUB,
+      VAPID_PRIVATE_KEY: PRIV,
+      VAPID_SUBJECT: 'mailto:ops@example.com',
+    });
+    expect(String(env.VAPID_PRIVATE_KEY)).toBe('[redacted]');
+    expect(env.VAPID_PRIVATE_KEY?.reveal()).toBe(PRIV);
+    expect(JSON.stringify(env)).not.toContain(PRIV);
+    let message = '';
+    try {
+      validateEnv({ ...required, VAPID_PRIVATE_KEY: PRIV });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('VAPID_*');
+    expect(message).not.toContain(PRIV);
+    expect(() =>
+      validateEnv({ ...required, VAPID_PUBLIC_KEY: 'short', VAPID_PRIVATE_KEY: PRIV }),
+    ).toThrow(/VAPID_PUBLIC_KEY/);
+    expect(() =>
+      validateEnv({
+        ...required,
+        VAPID_PUBLIC_KEY: PUB,
+        VAPID_PRIVATE_KEY: PRIV,
+        VAPID_SUBJECT: 'ops@example.com',
+      }),
+    ).toThrow(/VAPID_SUBJECT/);
+  });
+
+  it('allow the extra test push origin only with NODE_ENV=test', () => {
+    expect(
+      validateEnv({ ...required, NODE_ENV: 'test', PUSH_TEST_ENDPOINT_ORIGIN: 'http://127.0.0.1:4555/' })
+        .PUSH_TEST_ENDPOINT_ORIGIN,
+    ).toBe('http://127.0.0.1:4555');
+    expect(() =>
+      validateEnv({ ...required, NODE_ENV: 'production', PUSH_TEST_ENDPOINT_ORIGIN: 'http://127.0.0.1:4555' }),
+    ).toThrow(/PUSH_TEST_ENDPOINT_ORIGIN/);
+  });
+});
