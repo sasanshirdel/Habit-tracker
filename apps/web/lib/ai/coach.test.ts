@@ -58,6 +58,18 @@ describe('coachErrorInfo', () => {
     expect(coachErrorInfo(new ApiError('AI_CONTENT_BLOCKED', 'x')).kind).toBe('blocked');
   });
 
+  it('maps the AI planning errors (P7-06)', () => {
+    expect(
+      coachErrorInfo(new ApiError('AI_DISABLED', 'x', { details: { reason: 'source_disabled' } }))
+        .kind,
+    ).toBe('sourceOff');
+    expect(coachErrorInfo(new ApiError('AI_INVALID_OUTPUT', 'x')).kind).toBe('invalid');
+    expect(
+      coachErrorInfo(new ApiError('CONFLICT', 'x', { details: { reason: 'already_applied' } }))
+        .kind,
+    ).toBe('applied');
+  });
+
   it('maps the conversation caps and an expired proposal (409)', () => {
     const conflict = (reason: string) =>
       coachErrorInfo(new ApiError('CONFLICT', 'x', { status: 409, details: { reason } }));
