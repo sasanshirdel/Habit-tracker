@@ -125,32 +125,35 @@ no admin UI can edit or delete entries. Retention defined before launch.
 
 ## 8. Application security controls
 
-| Control                                                                          | Status                                                  |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Input validation at API edge (DTO schemas)                                       | Phase 1 (env validation done in Phase 0)                |
-| API docs off in production; admin endpoints never documented                     | **Done (P1-06)** — tested                               |
-| Output encoding / XSS (React escaping, CSP)                                      | **Done (P1-08)** — nonce CSP + security headers, tested |
-| `X-Powered-By` removed                                                           | **Done (Phase 0)** — tested                             |
-| SQL injection (Prisma parameterisation; raw SQL reviewed)                        | Phase 1+ (only raw SQL so far: readiness `SELECT 1`)    |
-| Rate limiting & brute-force protection (Redis-backed)                            | **Done**: baseline (P1-08), login lockout (P2-02)       |
-| Re-authentication for account deletion; data export; erase after grace period    | **Done (P2-10)** — purge scheduled daily (ADR-0026)     |
-| CORS allow-list from env                                                         | **Done (Phase 0)**; hardened + tested (P1-08)           |
-| Secure file uploads (type/size checks, private S3, signed URLs)                  | Phase 2 (avatar)                                        |
-| Webhook signature verification + idempotency                                     | Phase 9                                                 |
-| Dependency scanning (`pnpm audit`, Dependabot/Renovate), secret scanning, CodeQL | Backlog (Phase 1)                                       |
-| pnpm `allowBuilds` allow-list + minimum release age for install scripts          | **Done (Phase 0)**                                      |
-| Encryption in transit (TLS everywhere), at rest (managed DB/S3 encryption)       | Phase 12 deployment                                     |
-| Backups with tested restore                                                      | Phase 12                                                |
-| Security monitoring & alerting                                                   | Phase 10–12                                             |
-| Service worker scope and caching (no API / authenticated / user data cached)     | **Done (P8-01)** — ADR-0067, tested                     |
-| Offline data on the device (minimised, per user, deleted on sign-out)            | **Done (P8-02)** — ADR-0068, tested                     |
-| Idempotent replay of offline writes; sync cannot replay sensitive writes         | **Done (P8-03)** — ADR-0069, tested                     |
+| Control                                                                           | Status                                                  |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Input validation at API edge (DTO schemas)                                        | Phase 1 (env validation done in Phase 0)                |
+| API docs off in production; admin endpoints never documented                      | **Done (P1-06)** — tested                               |
+| Output encoding / XSS (React escaping, CSP)                                       | **Done (P1-08)** — nonce CSP + security headers, tested |
+| `X-Powered-By` removed                                                            | **Done (Phase 0)** — tested                             |
+| SQL injection (Prisma parameterisation; raw SQL reviewed)                         | Phase 1+ (only raw SQL so far: readiness `SELECT 1`)    |
+| Rate limiting & brute-force protection (Redis-backed)                             | **Done**: baseline (P1-08), login lockout (P2-02)       |
+| Re-authentication for account deletion; data export; erase after grace period     | **Done (P2-10)** — purge scheduled daily (ADR-0026)     |
+| CORS allow-list from env                                                          | **Done (Phase 0)**; hardened + tested (P1-08)           |
+| Secure file uploads (type/size checks, private S3, signed URLs)                   | Phase 2 (avatar)                                        |
+| Webhook signature verification + idempotency                                      | Phase 9                                                 |
+| Dependency scanning (`pnpm audit`, Dependabot/Renovate), secret scanning, CodeQL  | Backlog (Phase 1)                                       |
+| pnpm `allowBuilds` allow-list + minimum release age for install scripts           | **Done (Phase 0)**                                      |
+| Encryption in transit (TLS everywhere), at rest (managed DB/S3 encryption)        | Phase 12 deployment                                     |
+| Backups with tested restore                                                       | Phase 12                                                |
+| Security monitoring & alerting                                                    | Phase 10–12                                             |
+| Service worker scope and caching (no API / authenticated / user data cached)      | **Done (P8-01)** — ADR-0067, tested                     |
+| Offline data on the device (minimised, per user, deleted on sign-out)             | **Done (P8-02)** — ADR-0068, tested                     |
+| Idempotent replay of offline writes; sync cannot replay sensitive writes          | **Done (P8-03)** — ADR-0069, tested                     |
+| Notifications: owner-scoped, no open-redirect links, no rendered user text stored | **Done (P8-04)** — ADR-0070, tested                     |
 
 **Service worker (P8-01, ADR-0067).** `/sw.js` is same-origin only (`worker-src 'self'`, `manifest-src 'self'`), scope `/` (`Service-Worker-Allowed: /` is the ceiling), served `Cache-Control: no-cache`. It caches only content-hashed `/_next/static` assets and the localized offline page; it never handles or caches `/api/**`, requests with an `Authorization` header, cross-origin requests (the API origin) or non-GET requests, and never stores page HTML (per-request nonce, per-user pages). Old caches are deleted on activate; a new worker waits for the user. Kill switch: build with `NEXT_PUBLIC_PWA_DISABLED=1` and clients unregister the worker and delete its caches on their next page load. Any offline data cache (P8-02) needs its own policy (shared devices, sign-out wipe).
 
 **Data stored on the device (P8-02, ADR-0068).** IndexedDB database `habit-offline-<userId>`, one per account, holds only: (1) the **operation queue** — habit check-ins (habit id, date, action, value), task status changes (task id, status) and quick-capture text written while offline, each with its client operation id, attempt count and last error code; (2) the **snapshot read model** — this week's habit matrix without habit descriptions, and the open tasks without notes. Never stored: journal, mood / wellbeing, the capture inbox, AI conversations, credentials, CSRF tokens. Not encrypted (a key in the same browser profile would not protect it); minimised instead. Deleted on sign-out, on revoking the current session and on account deletion; on sign-in other accounts' offline databases on the device are deleted; Settings → "Offline data" clears it on demand. An expired session keeps the queue for the same user. Replayed writes go through the normal authenticated, CSRF-protected API and carry `X-Operation-Id` (allow-listed in CORS).
 
 **Sync and idempotency (P8-03, ADR-0069).** The API honours an operation id (`X-Operation-Id` / `Idempotency-Key`) only on the three routes the offline queue replays (task edit, capture create, habit check-in; allow-list enforced by a route-inventory test); any other write that carries one is refused with 400, so sign-in, account, export, deletion, billing, AI and admin writes cannot be replayed through sync. Replays happen after authentication and CSRF, per user: an id is scoped to `(user_id, key)`, so another account's identical id never replays or reveals anything. Stored responses (`idempotency_keys.response_body`) are the user's own task, capture or check-in JSON — never credentials or tokens — kept at most 7 days (hourly purge), cascaded on account deletion and left out of the export (a replay cache of data already exported). A reused id with a different request is refused (422), so an id cannot be used to fetch another request's response. Stale task changes are refused (409 `VERSION_CONFLICT` with the user's own current task) and shown to the user; nothing is silently overwritten or dropped.
+
+**Notifications (P8-04, ADR-0070).** Only server-side producers create notifications (`NotificationService.notify`); there is no client route that creates one. Every read and write is scoped to the signed-in user (someone else's notification answers 404 like a missing one) and writes need the CSRF token. A notification stores message keys and parameters (strings ≤ 200 characters, numbers), never HTML; the web app renders them as plain text through next-intl. Links are in-app paths only (`notificationLinkSchema` + a database CHECK: no scheme, host, `//`, `..`, query or fragment), so a notification cannot redirect off-site. Logs carry category and channel names only. All four tables cascade on account deletion and are in the data export; expired and long-handled rows are purged daily. Push and email are disabled stubs until #73 / #74 review their own risks (subscriptions, addresses, unsubscribe).
 
 ## 9. AI and privacy
 
