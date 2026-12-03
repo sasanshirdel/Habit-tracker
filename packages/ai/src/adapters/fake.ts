@@ -16,6 +16,9 @@ import type {
  * - coach chat (P7-03, ADR-0063 — a request carrying `<user-data source="…">` blocks): a short,
  *   deterministic coaching reply naming only which data sources it received (identifiers from a
  *   fixed pattern, never the data itself), so tests can assert what the context contained;
+ * - tool triggers (P7-04, ADR-0064 — only when the request offers tools): each line of the last
+ *   user message that matches a fixed test phrase ({@link fakeToolCallsFor}) becomes a call of an
+ *   offered tool, so tests can drive the confirmation workflow without a real model;
  * - structured output: a deterministic sample value built from the requested JSON Schema;
  * - token usage: ⌈characters ÷ 4⌉ of the input and of the output.
  *
@@ -147,6 +150,18 @@ export class FakeAiAdapter implements AiAdapter {
     } else {
       const last = [...request.messages].reverse().find((m) => m.role === 'user');
       const size = last?.content.length ?? 0;
+      const offered = (request.tools ?? []).map((tool) => tool.name);
+      const toolCalls = offered.length ? fakeToolCallsFor(last?.content ?? '', offered) : [];
+      if (toolCalls.length) {
+        const proposal = `I prepared ${toolCalls.length} step(s) for you to review.`;
+        return {
+          text: proposal,
+          toolCalls,
+          finishReason: 'tool_calls',
+          usage: usageOf(request, proposal),
+          model: request.model,
+        };
+      }
       const sources = coachSources(request);
       text = sources
         ? fakeCoachReply(size, sources)
@@ -187,4 +202,70 @@ export function fakeCoachReply(messageChars: number, sources: readonly string[])
     `Thanks for your message (${messageChars} characters). ${seen} ` +
     'Pick one small step you can finish today, and check it off when it is done.'
   );
+}
+
+const UUID_TEXT = '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})';
+
+/**
+ * Test phrases of the fake provider (one per line, English or Persian) and the tool call each
+ * becomes. Arguments come straight from the phrase, so tests can also feed invalid or foreign ids.
+ */
+const FAKE_TOOL_TRIGGERS: readonly {
+  pattern: RegExp;
+  tool: string;
+  args: (m: RegExpMatchArray) => Record<string, unknown>;
+}[] = [
+  {
+    pattern: /^(?:create task|کار بساز):\s*(.+)$/iu,
+    tool: 'create_task',
+    args: (m) => ({ title: m[1]!.trim() }),
+  },
+  {
+    pattern: /^(?:create habit|عادت بساز):\s*(.+)$/iu,
+    tool: 'create_habit',
+    args: (m) => ({ name: m[1]!.trim() }),
+  },
+  {
+    pattern: new RegExp(
+      `^(?:log habit|ثبت عادت)\\s+${UUID_TEXT}(?:\\s+(\\d{4}-\\d{2}-\\d{2}))?$`,
+      'iu',
+    ),
+    tool: 'log_habit_check_in',
+    args: (m) => ({ habitId: m[1]!, ...(m[2] ? { date: m[2] } : {}) }),
+  },
+  {
+    pattern:
+      /^(?:plan focus|برنامه تمرکز)\s+(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})-(\d{2}:\d{2})\s+(.+)$/iu,
+    tool: 'schedule_planner_block',
+    args: (m) => ({ date: m[1]!, start: m[2]!, end: m[3]!, kind: 'focus', title: m[4]!.trim() }),
+  },
+  {
+    pattern: new RegExp(`^(?:goal progress|پیشرفت هدف)\\s+${UUID_TEXT}$`, 'iu'),
+    tool: 'get_goal_progress',
+    args: (m) => ({ goalId: m[1]! }),
+  },
+  {
+    pattern: /^(?:list today|کارهای امروز)$/iu,
+    tool: 'list_today_tasks',
+    args: () => ({}),
+  },
+];
+
+/** The deterministic tool calls for `content` (offered tools only; ids `fake-call-<n>`). */
+export function fakeToolCallsFor(content: string, offered: readonly string[]): AiRawToolCall[] {
+  const calls: AiRawToolCall[] = [];
+  for (const line of content.split(/\r?\n/)) {
+    const text = line.trim();
+    for (const trigger of FAKE_TOOL_TRIGGERS) {
+      const match = text.match(trigger.pattern);
+      if (!match || !offered.includes(trigger.tool)) continue;
+      calls.push({
+        id: `fake-call-${calls.length + 1}`,
+        name: trigger.tool,
+        arguments: JSON.stringify(trigger.args(match)),
+      });
+      break;
+    }
+  }
+  return calls;
 }

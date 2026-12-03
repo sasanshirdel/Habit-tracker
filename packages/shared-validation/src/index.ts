@@ -486,6 +486,7 @@ export {
   aiConversationUpdateSchema,
   aiMessageSendSchema,
   aiSettingsSaveSchema,
+  aiToolActionListQuerySchema,
   type AiConversationCreateInput,
   type AiConversationCreateRequest,
   type AiConversationUpdateInput,
@@ -494,4 +495,6 @@ export {
   type AiMessageSendRequest,
   type AiSettingsSaveInput,
   type AiSettingsSaveRequest,
+  type AiToolActionListQuery,
+  type AiToolActionListQueryInput,
 } from './ai.js';

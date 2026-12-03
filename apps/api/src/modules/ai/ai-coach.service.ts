@@ -28,6 +28,7 @@ import { buildCoachContext, estimateTokens, type CoachContext } from './ai-coach
 import { AiCoachDataLoader } from './ai-coach-data.js';
 import { AiGateway } from './ai-gateway.js';
 import { AiPromptService } from './ai-prompts.service.js';
+import { AiToolActionsService } from './ai-tool-actions.service.js';
 
 /** The user has not opted in to the AI coach (→ 403 `AI_DISABLED`). */
 export class AiCoachDisabledError extends Error {
@@ -114,6 +115,7 @@ export class AiCoachService {
     private readonly gateway: AiGateway,
     private readonly prompts: AiPromptService,
     private readonly loader: AiCoachDataLoader,
+    private readonly toolActions: AiToolActionsService,
   ) {}
 
   /** Clock seam for tests. */
@@ -273,7 +275,10 @@ export class AiCoachService {
     if (conversation.messageCount + 2 > max) throw new AiCoachLimitError('messages');
 
     const now = this.now();
-    const { window, context } = await this.context(userId, sourcesOf(settings), now);
+    const sources = sourcesOf(settings);
+    const { window, context } = await this.context(userId, sources, now);
+    // P7-04 (ADR-0064): only the allowlisted tools of the sources the user shares are offered.
+    const tools = this.toolActions.toolsFor(sources);
     const prompt = await this.prompts.render(COACH_PROMPT_KEYS[conversation.locale], {
       today: window.to,
     });
@@ -301,6 +306,7 @@ export class AiCoachService {
         provider.chat(messages, {
           purpose: 'coach.chat',
           maxOutputTokens: AI_COACH_LIMITS.maxOutputTokens,
+          ...(tools.length ? { tools } : {}),
         }),
     );
     const usage = await this.prisma.aiUsageEvent.findUnique({
@@ -308,6 +314,9 @@ export class AiCoachService {
       select: { id: true },
     });
     const answer = Array.from(result.text.trim()).slice(0, MESSAGE_CONTENT_MAX).join('') || '…';
+    // Tool calls are checked (allowlist, toggles, caps, ownership) before anything is stored;
+    // write tools only become proposals, read tools have run as the user.
+    const { accepted, refused } = await this.toolActions.accept(userId, sources, result.toolCalls);
 
     return this.prisma.$transaction(async (tx) => {
       await lockConversations(tx, userId);
@@ -334,10 +343,19 @@ export class AiCoachService {
         where: { id },
         data: { messageCount: { increment: 2 } },
       });
+      const toolActions = await this.toolActions.record(
+        tx,
+        userId,
+        id,
+        assistantMessage.id,
+        accepted,
+      );
       return {
         conversation: toSummary(updated),
         userMessage: toMessage(userMessage),
         assistantMessage: toMessage(assistantMessage),
+        toolActions,
+        refusedToolCalls: refused,
       };
     });
   }

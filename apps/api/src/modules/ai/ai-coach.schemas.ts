@@ -1,10 +1,17 @@
 import { z } from 'zod';
-import { AI_COACH_LIMITS, AI_CONTEXT_SOURCES } from '@habit/shared-types';
+import {
+  AI_COACH_LIMITS,
+  AI_CONTEXT_SOURCES,
+  AI_TOOL_ACTION_STATUSES,
+  AI_TOOL_LIMITS,
+  AI_TOOL_NAMES,
+} from '@habit/shared-types';
 import {
   aiConversationCreateSchema,
   aiConversationUpdateSchema,
   aiMessageSendSchema,
   aiSettingsSaveSchema,
+  aiToolActionListQuerySchema,
 } from '@habit/shared-validation';
 import { component, errorEnvelopeWith } from '../../openapi/index.js';
 
@@ -100,13 +107,101 @@ export const aiConversationDetailSchema = component(
   { id: 'AiConversationDetail', description: 'A conversation with its messages, oldest first.' },
 );
 
+// ── P7-04 (ADR-0064): controlled AI tools ──────────────────────────────────────────────────────
+
+export const aiToolActionIdParamSchema = z
+  .uuid()
+  .meta({ description: 'Id of one of your AI tool actions.' });
+
+export const aiToolActionListQueryParamsSchema = aiToolActionListQuerySchema.meta({
+  description: 'Filter by `status` and/or `conversationId`.',
+});
+
+export const aiToolActionSchema = component(
+  z.strictObject({
+    id: z.uuid(),
+    conversationId: z.uuid(),
+    messageId: z.uuid().meta({ description: 'The assistant message that made the call.' }),
+    tool: z.enum(AI_TOOL_NAMES),
+    risk: z.enum(['read', 'write']).meta({
+      description: '`read` ran inside the turn; `write` changes nothing until you confirm it.',
+    }),
+    status: z.enum(AI_TOOL_ACTION_STATUSES),
+    input: z.record(z.string(), z.unknown()).meta({ description: 'The validated input.' }),
+    preview: z
+      .strictObject({ en: z.string(), fa: z.string() })
+      .meta({ description: 'What the action does, in English and Persian.' }),
+    result: z
+      .strictObject({
+        type: z.enum(['task', 'habit', 'check_in', 'planner_block']),
+        id: z.uuid(),
+      })
+      .nullable()
+      .meta({ description: 'What an executed write created.' }),
+    errorCode: z.string().nullable().meta({ description: 'Why a confirmed action failed.' }),
+    data: z
+      .unknown()
+      .optional()
+      .meta({ description: 'Result of a read-only tool, only in the answer that ran it.' }),
+    expiresAt: instant(
+      `Last moment it can be confirmed (UTC; ${AI_TOOL_LIMITS.expiryMinutes} minutes after the answer).`,
+    ),
+    decidedAt: instant('When you confirmed or rejected it (UTC).').nullable(),
+    executedAt: instant('When it ran or failed (UTC).').nullable(),
+    createdAt: instant('Created (UTC).'),
+  }),
+  {
+    id: 'AiToolAction',
+    description:
+      'One tool call of the coach: a write proposal waiting for you (`proposed` → `confirmed` → `executed` | `failed`, or `rejected` / `expired`), or a read-only lookup (`executed`).',
+  },
+);
+
+export const aiToolActionListSchema = component(
+  z.strictObject({ items: z.array(aiToolActionSchema) }),
+  { id: 'AiToolActionList', description: 'Your AI tool actions, newest first (at most 100).' },
+);
+
+const refusedToolCallSchema = component(
+  z.strictObject({
+    tool: z.string(),
+    reason: z.enum(['not_found', 'not_allowed', 'invalid', 'unsupported', 'limit']),
+  }),
+  { id: 'AiRefusedToolCall', description: 'A tool call that was dropped; nothing was stored.' },
+);
+
+export const aiToolActionNotFoundErrorSchema = component(
+  errorEnvelopeWith(z.literal('NOT_FOUND'), z.unknown().optional()),
+  {
+    id: 'AiToolActionNotFoundError',
+    description:
+      '404 `NOT_FOUND`: not one of your tool actions — missing and someone else’s look the same.',
+  },
+);
+
+export const aiToolActionConflictErrorSchema = component(
+  errorEnvelopeWith(z.literal('CONFLICT'), z.unknown().optional()),
+  {
+    id: 'AiToolActionConflictError',
+    description:
+      '409 `CONFLICT`: `details.reason` `expired` (past its expiry), `rejected` (cannot be confirmed after a reject), or `already_decided` (cannot be rejected after a confirm).',
+  },
+);
+
 export const aiMessageExchangeSchema = component(
   z.strictObject({
     conversation: aiConversationSummarySchema,
     userMessage: aiConversationMessageSchema,
     assistantMessage: aiConversationMessageSchema,
+    toolActions: z.array(aiToolActionSchema).meta({
+      description: `Accepted tool calls of the answer (at most ${AI_TOOL_LIMITS.proposalsPerTurn}): proposals to confirm, and read-only lookups with their \`data\`.`,
+    }),
+    refusedToolCalls: z.array(refusedToolCallSchema),
   }),
-  { id: 'AiMessageExchange', description: 'Your stored message and the coach’s answer.' },
+  {
+    id: 'AiMessageExchange',
+    description: 'Your stored message, the coach’s answer and the actions it proposed.',
+  },
 );
 
 export const aiConversationBulkDeleteSchema = component(

@@ -146,6 +146,87 @@ export interface AiMessageExchange {
   conversation: AiConversationSummary;
   userMessage: AiConversationMessage;
   assistantMessage: AiConversationMessage;
+  /**
+   * P7-04 (ADR-0064): the tool calls of this answer that were accepted — write proposals waiting
+   * for your confirmation (`proposed`) and read-only lookups already run (`executed`, with `data`).
+   */
+  toolActions: AiToolAction[];
+  /** Tool calls that were dropped (not yours, not allowed, over a cap); nothing was stored. */
+  refusedToolCalls: AiRefusedToolCall[];
+}
+
+/** The AI tools of the server allowlist (P7-04, ADR-0064). */
+export const AI_TOOL_NAMES = [
+  'create_habit',
+  'create_task',
+  'get_goal_progress',
+  'list_today_tasks',
+  'log_habit_check_in',
+  'schedule_planner_block',
+] as const;
+export type AiToolName = (typeof AI_TOOL_NAMES)[number];
+
+/** `read` runs inside the turn; `write` is only ever a proposal until you confirm it. */
+export type AiToolRisk = 'read' | 'write';
+
+export const AI_TOOL_ACTION_STATUSES = [
+  'proposed',
+  'confirmed',
+  'executed',
+  'failed',
+  'rejected',
+  'expired',
+] as const;
+export type AiToolActionStatus = (typeof AI_TOOL_ACTION_STATUSES)[number];
+
+export const AI_TOOL_LIMITS = {
+  /** Tool calls accepted from one answer; more are refused (`limit`). */
+  proposalsPerTurn: 3,
+  /** Tool calls accepted per user in a rolling 24 hours. */
+  proposalsPerDay: 50,
+  /** Minutes a proposal can be confirmed for. */
+  expiryMinutes: 15,
+  /** Characters of a stored preview line. */
+  previewMaxLength: 300,
+} as const;
+
+export type AiToolResultType = 'task' | 'habit' | 'check_in' | 'planner_block';
+
+/** Why a tool call was refused before anything was stored. */
+export type AiToolRefusalReason = 'not_found' | 'not_allowed' | 'invalid' | 'unsupported' | 'limit';
+
+export interface AiRefusedToolCall {
+  tool: string;
+  reason: AiToolRefusalReason;
+}
+
+/** One tool call of the coach and what became of it. */
+export interface AiToolAction {
+  id: string;
+  conversationId: string;
+  /** The assistant message that made the call. */
+  messageId: string;
+  tool: AiToolName;
+  risk: AiToolRisk;
+  status: AiToolActionStatus;
+  /** The validated input the action runs with. */
+  input: Record<string, unknown>;
+  /** What the action does, in both app languages (Persian digits in `fa`). */
+  preview: { en: string; fa: string };
+  /** What an executed write created; `null` otherwise. */
+  result: { type: AiToolResultType; id: string } | null;
+  /** Machine-readable cause of `failed` (e.g. `not_found`, `source_disabled`, `invalid_input`). */
+  errorCode: string | null;
+  /** Result of a read-only tool, only in the answer that ran it (never stored). */
+  data?: unknown;
+  expiresAt: string;
+  decidedAt: string | null;
+  executedAt: string | null;
+  createdAt: string;
+}
+
+export interface AiToolActionList {
+  items: AiToolAction[];
 }
 
 /** One source's lines in the context preview ("what the coach sees"). */

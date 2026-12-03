@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { GoalsModule } from '../goals/index.js';
+import { HabitsModule } from '../habits/index.js';
+import { PlannerModule } from '../planner/index.js';
+import { TasksModule } from '../tasks/index.js';
 import { AiDataExportContributor } from './ai-data-export.contributor.js';
 import { AiCoachController } from './ai-coach.controller.js';
 import { AiCoachDataLoader } from './ai-coach-data.js';
@@ -6,6 +10,8 @@ import { AiCoachService } from './ai-coach.service.js';
 import { AiController } from './ai.controller.js';
 import { AiPromptService } from './ai-prompts.service.js';
 import { AiGateway } from './ai-gateway.js';
+import { AiToolActionsController } from './ai-tool-actions.controller.js';
+import { AiToolActionsService } from './ai-tool-actions.service.js';
 import {
   AI_CONFIG,
   AI_PROVIDER,
@@ -22,15 +28,19 @@ import {
  * section. Later AI features (P7-03…) import this module and inject `AiGateway`.
  * P7-03 (ADR-0063): the AI coach — opt-in and source toggles (`ai_settings`), conversations and
  * messages, the context builder and `GET /ai/context-preview`.
+ * P7-04 (ADR-0064): controlled AI tools — the allowlisted tool registry (over the tasks, habits,
+ * planner and goals services), `ai_tool_actions` proposals and `/ai/tool-actions…` confirm/reject.
  */
 @Module({
-  controllers: [AiController, AiCoachController],
+  imports: [TasksModule, HabitsModule, PlannerModule, GoalsModule],
+  controllers: [AiController, AiCoachController, AiToolActionsController],
   providers: [
     ...aiProviders,
     AiPromptService,
     AiDataExportContributor,
     AiCoachDataLoader,
     AiCoachService,
+    AiToolActionsService,
   ],
   exports: [
     AI_CONFIG,

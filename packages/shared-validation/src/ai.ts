@@ -81,3 +81,11 @@ export const aiMessageSendSchema = z.strictObject({
 });
 export type AiMessageSendInput = z.input<typeof aiMessageSendSchema>;
 export type AiMessageSendRequest = z.output<typeof aiMessageSendSchema>;
+
+/** `GET /ai/tool-actions` (P7-04, ADR-0064): filter by status and/or conversation. */
+export const aiToolActionListQuerySchema = z.strictObject({
+  status: z.enum(['proposed', 'confirmed', 'executed', 'failed', 'rejected', 'expired']).optional(),
+  conversationId: z.uuid().optional(),
+});
+export type AiToolActionListQueryInput = z.input<typeof aiToolActionListQuerySchema>;
+export type AiToolActionListQuery = z.output<typeof aiToolActionListQuerySchema>;
