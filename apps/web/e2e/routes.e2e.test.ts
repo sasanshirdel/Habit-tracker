@@ -585,3 +585,45 @@ describe('auth pages (P2-09)', () => {
     }
   });
 });
+
+describe('installable PWA (P8-01, ADR-0067)', () => {
+  it.each([
+    ['en', 'ltr'],
+    ['fa', 'rtl'],
+  ])('/%s links its own manifest, which is localized JSON', async (locale, dir) => {
+    const html = await (await get(`/${locale}`)).text();
+    expect(html).toContain(`<link rel="manifest" href="/${locale}/app.webmanifest"`);
+    const res = await get(`/${locale}/app.webmanifest`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/manifest+json');
+    const manifest = (await res.json()) as Record<string, unknown>;
+    expect(manifest).toMatchObject({ lang: locale, dir, start_url: `/${locale}/overview` });
+  });
+
+  it('an unsupported locale has no manifest', async () => {
+    expect((await get('/de/app.webmanifest')).status).toBe(404);
+  });
+
+  it.each(['en', 'fa'])(
+    '/%s/offline is self-contained, nonce-styled and not stored by HTTP caches',
+    async (locale) => {
+      const res = await get(`/${locale}/offline`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('no-store');
+      const html = await res.text();
+      const nonce = cspNonce(res);
+      expect(nonce).not.toBe('');
+      expect(html).toContain(`<style nonce="${nonce}">`);
+      expect(html).not.toMatch(/<script/i);
+      expect(htmlTag(html)).toContain(`lang="${locale}"`);
+    },
+  );
+
+  it('serves the service worker revalidated, with its scope ceiling', async () => {
+    const res = await get('/sw.js');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/javascript/);
+    expect(res.headers.get('cache-control')).toMatch(/^no-cache/);
+    expect(res.headers.get('service-worker-allowed')).toBe('/');
+  });
+});

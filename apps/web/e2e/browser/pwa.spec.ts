@@ -20,9 +20,21 @@ async function shot(page: Page, name: string): Promise<void> {
 /** Chromium's console errors while the network is down (failed requests of the open page). */
 const OFFLINE_ERRORS = [/ERR_INTERNET_DISCONNECTED/, /Failed to fetch/, /Failed to load resource/];
 
-type Pwa = Record<string, string> & { install: Record<string, string> };
+interface Pwa {
+  shortName: string;
+  updateAvailable: string;
+  updateReload: string;
+  updateLater: string;
+  offlineBanner: string;
+  install: { button: string; accepted: string; iosSteps: string; unavailable: string };
+}
+interface Offline {
+  heading: string;
+  retry: string;
+}
 const pwa = (locale: (typeof locales)[number]) => messages(locale).pwa as unknown as Pwa;
-const offline = (locale: (typeof locales)[number]) => messages(locale).offline!;
+const offline = (locale: (typeof locales)[number]) =>
+  messages(locale).offline as unknown as Offline;
 
 /** Waits until the service worker is active and controls this page (it claims on activate). */
 async function controlled(page: Page): Promise<string> {
@@ -186,6 +198,7 @@ test.describe('install entry in Settings', () => {
       const button = card.getByRole('button', { name: pwa(locale).install.button });
       await expect(button).toBeVisible();
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await card.scrollIntoViewIfNeeded();
       await shot(page, `install-entry-${locale}`);
       await button.click();
       await expect(card).toContainText(pwa(locale).install.accepted);
@@ -224,6 +237,7 @@ test.describe('install entry in Settings', () => {
     const card = page.locator('[data-install-app]');
     await expect(card).toHaveAttribute('data-install-app', 'ios');
     await expect(card).toContainText(pwa('fa').install.iosSteps);
+    await card.scrollIntoViewIfNeeded();
     await shot(page, 'install-ios-fa');
     await context.close();
   });
