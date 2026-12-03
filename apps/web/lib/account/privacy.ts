@@ -8,6 +8,7 @@ import type {
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api, csrfTokens, publicApi } from '@/lib/api/api';
 import { dropUserData, sessionQueryKey, type SessionState } from '@/lib/auth/session';
+import { wipeOfflineData } from '@/lib/offline/client';
 
 /**
  * Data export, account deletion and restore from the browser (backlog P2-10, ADR-0025). The API
@@ -60,6 +61,8 @@ export function useExportData() {
 function forgetAccount(queryClient: QueryClient): void {
   csrfTokens.remember(null);
   dropUserData(queryClient);
+  // The account is gone: so is everything it kept on this device (P8-02, ADR-0068).
+  void wipeOfflineData();
   queryClient.setQueryData<SessionState>(sessionQueryKey, () => ({
     status: 'signed-out',
     reason: 'account-deleted',

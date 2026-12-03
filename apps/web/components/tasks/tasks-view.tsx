@@ -43,6 +43,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { createElement, useEffect, useId, useState } from 'react';
+import { OfflineSnapshotNote } from '@/components/offline/snapshot-note';
 import { QueryError } from '@/components/status/query-error';
 import { usePreferences } from '@/lib/account/preferences';
 import { useErrorMessage } from '@/lib/api/error-messages';
@@ -50,9 +51,12 @@ import { isApiError } from '@/lib/api/errors';
 import { useGoals, DEFAULT_GOAL_FILTERS } from '@/lib/goals/queries';
 import { useHabitCategories } from '@/lib/habits/queries';
 import { usePathname, useRouter } from '@/lib/i18n/navigation';
+import { openTasksSnapshot, withPendingTaskStatus } from '@/lib/offline/snapshot';
+import { isUnreachable, useOfflineSnapshot } from '@/lib/offline/use-snapshot';
 import {
   DEFAULT_TASK_FILTERS,
   hasTaskFilters,
+  isDefaultTaskList,
   useClassifyTask,
   useMoveTask,
   useTaskLifecycle,
@@ -114,7 +118,16 @@ export function TasksView() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  if (prefs.isError) return <QueryError error={prefs.error} onRetry={() => void prefs.refetch()} />;
+  // P8-02 (ADR-0068): the open-tasks snapshot stands in while the API cannot be reached.
+  const offline = useOfflineSnapshot('tasks.open', tasks, {
+    enabled: isDefaultTaskList(filters),
+    toSnapshot: openTasksSnapshot,
+    withPending: withPendingTaskStatus,
+  });
+  const prefsUnreachable = prefs.isError && isUnreachable(prefs.error) && offline !== null;
+  if (prefs.isError && !prefsUnreachable) {
+    return <QueryError error={prefs.error} onRetry={() => void prefs.refetch()} />;
+  }
   const timeZone = prefs.data?.timezone ?? 'UTC';
   const calendar: CalendarSystem = prefs.data?.calendar ?? 'gregorian';
   const today = localDateAt(new Date(), timeZone);
@@ -186,7 +199,8 @@ export function TasksView() {
       },
     );
 
-  const list = tasks.data?.data ?? [];
+  const shown = offline?.data ?? tasks.data;
+  const list = shown?.data ?? [];
   const filtered = hasTaskFilters(filters);
 
   return (
@@ -239,9 +253,10 @@ export function TasksView() {
         goals={goals.data?.data ?? []}
       />
 
-      {tasks.isError ? (
+      {offline ? <OfflineSnapshotNote savedAt={offline.savedAt} /> : null}
+      {tasks.isError && !offline ? (
         <QueryError error={tasks.error} onRetry={() => void tasks.refetch()} />
-      ) : tasks.isPending || prefs.isPending ? (
+      ) : !offline && (tasks.isPending || prefs.isPending) ? (
         <div className="flex flex-col gap-2" aria-busy="true">
           <span className="sr-only">{t('loading')}</span>
           <Skeleton className="h-20 w-full" />
@@ -259,7 +274,7 @@ export function TasksView() {
         />
       ) : (
         <>
-          {tasks.data.truncated ? (
+          {shown?.truncated ? (
             <Alert tone="info">{t('truncated', { count: list.length })}</Alert>
           ) : null}
           {view === 'matrix' ? (

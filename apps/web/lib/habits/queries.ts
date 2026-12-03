@@ -30,6 +30,7 @@ import { api } from '@/lib/api/api';
 import { useErrorMessage } from '@/lib/api/error-messages';
 import { isApiError } from '@/lib/api/errors';
 import { queryRetryDelay, shouldRetryQuery } from '@/lib/api/query-client';
+import { sendOrQueue } from '@/lib/offline/client';
 import { applyOptimistic, applyResult, restoreCell, type CellChange } from './optimistic';
 
 /**
@@ -142,7 +143,23 @@ export function useCheckIn(queryKey: QueryKey) {
     mutationFn: (vars: CheckInVariables) => {
       const cell = `${vars.habitId}:${vars.date}`;
       const previous = cellChains.get(cell) ?? Promise.resolve();
-      const run = previous.catch(() => undefined).then(() => sendCheckIn(queryClient, vars));
+      // Offline (or no response): queued under the same operation id and replayed later
+      // (P8-02, ADR-0068); `null` = queued, the optimistic cell stays.
+      const run = previous
+        .catch(() => undefined)
+        .then(() =>
+          sendOrQueue(
+            () => sendCheckIn(queryClient, vars),
+            'habit.checkIn',
+            {
+              habitId: vars.habitId,
+              date: vars.date,
+              action: vars.action,
+              ...(vars.value !== undefined ? { value: vars.value } : {}),
+            },
+            vars.operationId,
+          ),
+        );
       cellChains.set(cell, run);
       void run
         .finally(() => {
@@ -151,6 +168,8 @@ export function useCheckIn(queryKey: QueryKey) {
         .catch(() => undefined);
       return run;
     },
+    // Runs while offline too (it queues instead of pausing in memory).
+    networkMode: 'always',
     // Safe to retry: the same operation id is applied once (transient failures only).
     retry: shouldRetryQuery,
     retryDelay: queryRetryDelay,
@@ -161,6 +180,7 @@ export function useCheckIn(queryKey: QueryKey) {
       return { previous };
     },
     onSuccess: (result, vars) => {
+      if (result === null) return;
       queryClient.setQueryData<HabitWeek>(vars.queryKey, (week) =>
         week ? applyResult(week, vars.habitId, result) : week,
       );
@@ -177,7 +197,9 @@ export function useCheckIn(queryKey: QueryKey) {
         void queryClient.invalidateQueries({ queryKey: vars.queryKey });
       }
     },
-    onSettled: () => {
+    onSettled: (result) => {
+      // Queued: nothing to refresh until it is replayed.
+      if (result === null) return;
       // The last pending check-in refreshes streaks, periods and the summary (one read).
       if (queryClient.isMutating({ mutationKey: CHECK_IN_KEY }) === 1) {
         void queryClient.invalidateQueries({ queryKey: ['habits', 'week'] });

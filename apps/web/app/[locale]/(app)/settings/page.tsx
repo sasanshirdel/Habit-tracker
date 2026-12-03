@@ -10,6 +10,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { ClearOfflineDataCard } from '@/components/offline/clear-offline-data-card';
 import { InstallAppCard } from '@/components/pwa/install-app-card';
 import { sectionMetadata } from '@/components/shell/section-page';
 import { parseLocale } from '@/lib/i18n/config';
@@ -38,6 +39,7 @@ const PAGES: readonly {
  * mood, energy and stress check-ins (P5-05, `/settings/wellbeing`); AI coach — opt-in, data
  * sources and "what the coach sees" (P7-03, `/settings/ai`);
  * Install the app — the PWA install entry (P8-01, client-only, hidden when installed);
+ * Offline data — what the device keeps and a button to clear it (P8-02, client-only);
  * notifications and the rest are added by the features that own them
  * (ARCHITECTURE §7). Static: no user data in the server HTML (ADR-0020).
  */
@@ -70,6 +72,7 @@ export default async function SettingsPage({ params }: PageProps) {
         ))}
       </ul>
       <InstallAppCard />
+      <ClearOfflineDataCard />
       <p className="text-sm text-text-secondary">{t('more')}</p>
     </div>
   );

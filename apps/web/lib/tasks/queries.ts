@@ -22,6 +22,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { api } from '@/lib/api/api';
+import { sendOrQueue } from '@/lib/offline/client';
 
 /**
  * Data layer of the task views (backlog P4-06, ADR-0043) on the P1-12 client and TanStack Query,
@@ -60,6 +61,15 @@ export const DEFAULT_TASK_FILTERS: TaskFilters = {
   q: '',
   sort: 'priority',
 };
+
+/** The list as it first opens (active, nothing filtered): the one the offline snapshot keeps. */
+export function isDefaultTaskList(filters: TaskFilters): boolean {
+  return (
+    filters.state === DEFAULT_TASK_FILTERS.state &&
+    filters.sort === DEFAULT_TASK_FILTERS.sort &&
+    !hasTaskFilters(filters)
+  );
+}
 
 /** Whether any filter (not the state, the sort or the search) narrows the list. */
 export function hasTaskFilters(filters: TaskFilters): boolean {
@@ -172,8 +182,16 @@ function patchCachedStatus(queryClient: QueryClient, taskId: string, status: Tas
 export function useMoveTask() {
   const queryClient = useQueryClient();
   return useMutation({
+    // Offline (or no response): queued and replayed later without `expectedVersion` (P8-02,
+    // ADR-0068); `null` = queued, the optimistic status stays.
     mutationFn: ({ task, status }: { task: Pick<Task, 'id' | 'version'>; status: TaskStatus }) =>
-      api.patch<Task>(`/tasks/${task.id}`, { status, expectedVersion: task.version }),
+      sendOrQueue(
+        () => api.patch<Task>(`/tasks/${task.id}`, { status, expectedVersion: task.version }),
+        'task.setStatus',
+        { taskId: task.id, status },
+        globalThis.crypto.randomUUID(),
+      ),
+    networkMode: 'always',
     onMutate: async ({ task, status }) => {
       await queryClient.cancelQueries({ queryKey: taskListsKey });
       const snapshot: ListSnapshot = queryClient.getQueriesData<TaskList>({
@@ -185,7 +203,7 @@ export function useMoveTask() {
     onError: (_error, _vars, context) => {
       for (const [key, data] of context?.snapshot ?? []) queryClient.setQueryData(key, data);
     },
-    onSettled: () => refreshTasks(queryClient),
+    onSettled: (result) => (result === null ? undefined : refreshTasks(queryClient)),
   });
 }
 
