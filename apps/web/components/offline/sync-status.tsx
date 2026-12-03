@@ -98,6 +98,7 @@ function OpLabel({ op }: { op: OfflineOp }) {
  */
 export function SyncStatus() {
   const t = useTranslations('offlineSync');
+  const format = useFormatter();
   const errorMessage = useErrorMessage();
   const titleId = useId();
   const userId = useOfflineLifecycle();
@@ -119,7 +120,9 @@ export function SyncStatus() {
           data-offline-failed={failed.length}
         >
           <Icon aria-hidden="true" className={failed.length > 0 ? 'text-danger' : undefined} />
-          <span className="tabular-nums">{pending > 0 ? pending : failed.length}</span>
+          <span className="tabular-nums">
+            {format.number(pending > 0 ? pending : failed.length)}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent

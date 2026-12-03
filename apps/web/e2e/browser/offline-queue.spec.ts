@@ -24,7 +24,14 @@ test.use({
 
 const SHOTS = process.env.OQ_SHOTS;
 async function shot(page: Page, name: string): Promise<void> {
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  if (!SHOTS) return;
+  // Let the popover's open animation finish first.
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length),
+    )
+    .toBe(0);
+  await page.screenshot({ path: `${SHOTS}/${name}.png` });
 }
 
 type SyncMessages = Record<string, string>;
@@ -100,6 +107,13 @@ async function offlineDatabases(page: Page): Promise<string[]> {
   );
 }
 
+async function expectNoPageOverflow(page: Page): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(0);
+}
+
 async function expectTouchTarget(locator: Locator): Promise<void> {
   const box = (await locator.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(43.5);
@@ -114,7 +128,6 @@ for (const locale of locales) {
     }) => {
       test.setTimeout(90_000);
       const t = sync(locale);
-      if (locale === 'fa') await page.setViewportSize({ width: 360, height: 800 });
       await signUpAndSignIn(page, locale);
       const s = await seed(page, locale);
       await expect(page.locator('html')).toHaveAttribute('dir', directionOf[locale]);
@@ -127,6 +140,7 @@ for (const locale of locales) {
       await box.click();
       await expect(box).toBeChecked();
       await expect(status(page)).toHaveAttribute('data-offline-pending', '1');
+      await expect(status(page)).toContainText(locale === 'en' ? '1' : '۱');
       await expectTouchTarget(status(page));
       if (locale === 'en') {
         await page.locator('[data-capture-open="header"]').click();
@@ -135,8 +149,14 @@ for (const locale of locales) {
         await dialog.locator('[data-capture-save]').click();
         await expect(dialog).toBeHidden();
         const capture = messages(locale).capture as unknown as Record<string, string>;
-        await expect(page.getByText(capture.savedOffline!)).toBeVisible();
+        await expect(page.getByText(capture.savedOffline!, { exact: true })).toBeVisible();
         await expect(status(page)).toHaveAttribute('data-offline-pending', '2');
+      }
+      // The indicator on a 360 px phone (fa): still in the banner, still a 44 px target.
+      if (locale === 'fa') {
+        await page.setViewportSize({ width: 360, height: 800 });
+        await expectTouchTarget(status(page));
+        await expectNoPageOverflow(page);
       }
       await status(page).click();
       const panel = page.locator('[data-offline-panel]');
@@ -167,7 +187,7 @@ for (const locale of locales) {
       }
 
       // ── Habits: check in offline, reload while the API is unreachable ──
-      if (locale === 'fa') await page.setViewportSize(viewports.desktop);
+      await page.setViewportSize(viewports.desktop);
       await page.goto(`/${locale}/habits`);
       const cell = habitCell(page, s.habitName, s.today);
       await expect(cell).toHaveAttribute('data-status', 'due');
@@ -198,7 +218,7 @@ for (const locale of locales) {
       // The API is reachable again: "Sync now" sends it.
       await page.unroute(`${E2E_API_BASE_URL}/habits/**`);
       await status(page).click();
-      await page.getByRole('button', { name: t.syncNow! }).click();
+      await page.getByRole('button', { name: t.syncNow!, exact: true }).click();
       await expect(status(page)).toHaveCount(0, { timeout: 15_000 });
       const week = await api<{
         habits: { habit: { name: string }; days: { date: string; status: string }[] }[];
