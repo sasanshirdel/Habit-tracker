@@ -34,6 +34,7 @@ import {
   csrfTokenFor,
   type ActiveSession,
 } from '../src/modules/identity/index.js';
+import { isIdempotentRoute } from '../src/common/idempotency/idempotent.js';
 import { MemoryRateLimitStore, RATE_LIMIT_STORE } from '../src/rate-limit/index.js';
 
 // Backlog P2-03 (ADR-0019): deny by default.
@@ -66,6 +67,17 @@ const PUBLIC_ROUTES: Record<string, Exclude<RouteAuthPolicy, 'required'>> = {
   'POST /auth/account-restore': 'public',
 };
 
+/**
+ * The reviewed list of routes that honour an operation id (`@Idempotent()`, P8-03, ADR-0069):
+ * exactly the writes the offline queue replays. Every other write refuses one (400), so sign-in,
+ * account, billing and admin writes can never be replayed through sync.
+ */
+const IDEMPOTENT_ROUTES = [
+  'PATCH /tasks/:taskId',
+  'POST /captures',
+  'POST /habits/:habitId/check-ins',
+];
+
 const METHODS: Partial<Record<RequestMethod, string>> = {
   [RequestMethod.GET]: 'GET',
   [RequestMethod.POST]: 'POST',
@@ -82,6 +94,7 @@ interface RouteInfo {
   method: string;
   path: string;
   policy: RouteAuthPolicy;
+  idempotent: boolean;
 }
 
 /** Every routed handler of every controller in the app, with its auth policy. */
@@ -115,6 +128,7 @@ function listRoutes(app: INestApplication): RouteInfo[] {
             method: method ?? '?',
             path,
             policy: routeAuthPolicy(reflector, handler, controller),
+            idempotent: isIdempotentRoute(reflector, handler),
           });
         }
       }
@@ -191,6 +205,12 @@ describe('route inventory: deny by default (AppModule)', () => {
       routes.filter((r) => r.policy !== 'required').map((r) => [r.key, r.policy]),
     );
     expect(marked).toEqual(PUBLIC_ROUTES);
+  });
+
+  it('honours operation ids on exactly the reviewed routes (P8-03)', () => {
+    const marked = routes.filter((r) => r.idempotent).map((r) => r.key);
+    expect(marked.sort()).toEqual([...IDEMPOTENT_ROUTES].sort());
+    expect(routes.filter((r) => r.idempotent).every((r) => r.policy === 'required')).toBe(true);
   });
 
   it('answers 401 UNAUTHENTICATED on every other route without a session', async () => {

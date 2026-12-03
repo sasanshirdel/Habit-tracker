@@ -8,6 +8,7 @@ import {
   classifyFailure,
   enqueue,
   replayQueue,
+  resolveConflict,
   retryOp,
 } from './queue';
 import {
@@ -31,8 +32,8 @@ import {
 import { createOfflineSync } from './sync';
 
 const USER = 'user-a';
-const apiError = (status: number | undefined, code: string) =>
-  new ApiError(code as never, code, status === undefined ? {} : { status });
+const apiError = (status: number | undefined, code: string, details?: unknown) =>
+  new ApiError(code as never, code, status === undefined ? {} : { status, details });
 
 async function fill(store: OfflineStore, n: number, start = 1000) {
   for (let i = 0; i < n; i += 1) {
@@ -129,7 +130,7 @@ describe('replayQueue', () => {
       { userId: USER, now },
     );
     expect(sent).toEqual(['op-0', 'same', 'op-1', 'op-2']);
-    expect(result).toEqual({ sent: 4, failed: 0, paused: false, waiting: 0 });
+    expect(result).toEqual({ sent: 4, failed: 0, conflicts: 0, paused: false, waiting: 0 });
     expect(await store.listOps()).toEqual([]);
   });
 
@@ -166,7 +167,7 @@ describe('replayQueue', () => {
       op.id === 'op-0' ? Promise.reject(apiError(503, 'SERVICE_UNAVAILABLE')) : Promise.resolve(),
     );
     const result = await replayQueue(store, send, { userId: USER, now, random: () => 0.5 });
-    expect(result).toEqual({ sent: 0, failed: 0, paused: false, waiting: 3 });
+    expect(result).toEqual({ sent: 0, failed: 0, conflicts: 0, paused: false, waiting: 3 });
     expect(send).toHaveBeenCalledTimes(1);
     const [head] = await store.listOps();
     expect(head).toMatchObject({
@@ -193,7 +194,7 @@ describe('replayQueue', () => {
       () => Promise.reject(apiError(401, 'UNAUTHENTICATED')),
       { userId: USER, now },
     );
-    expect(result).toEqual({ sent: 0, failed: 0, paused: true, waiting: 2 });
+    expect(result).toEqual({ sent: 0, failed: 0, conflicts: 0, paused: true, waiting: 2 });
     const ops = await store.listOps();
     expect(ops.map((op) => [op.status, op.attempts])).toEqual([
       ['pending', 0],
@@ -398,7 +399,13 @@ describe('offline sync manager', () => {
     await sync.wipe();
     expect(destroyed).toEqual([USER]);
     expect(stores.has(USER)).toBe(false);
-    expect(sync.getState()).toEqual({ userId: null, pending: 0, failed: [], paused: false });
+    expect(sync.getState()).toEqual({
+      userId: null,
+      pending: 0,
+      failed: [],
+      conflicts: [],
+      paused: false,
+    });
     expect(sync.isAttached()).toBe(false);
     // Nothing is queued without a user.
     expect(await sync.enqueue('capture.create', { text: 'b' })).toBeNull();
@@ -419,7 +426,13 @@ describe('offline sync manager', () => {
     await sync.replay();
     expect(sync.getState().pending).toBe(0);
     expect(sync.getState().failed.map((op) => op.lastError)).toEqual(['NOT_FOUND']);
-    expect(synced).toHaveBeenCalledWith({ sent: 1, failed: 1, paused: false, waiting: 0 });
+    expect(synced).toHaveBeenCalledWith({
+      sent: 1,
+      failed: 1,
+      conflicts: 0,
+      paused: false,
+      waiting: 0,
+    });
     refuse = false;
     await sync.retry(sync.getState().failed[0]!.id);
     expect(sync.getState().failed).toEqual([]);
@@ -476,5 +489,134 @@ describe('offline sync manager', () => {
     const snap = await sync.readSnapshot('tasks.open');
     expect(snap).toMatchObject({ key: 'tasks.open', data: { truncated: false, data: [] } });
     expect(typeof snap?.savedAt).toBe('number');
+  });
+});
+
+describe('task conflicts (P8-03, ADR-0069)', () => {
+  const now = () => 5_000;
+  const queueStatus = (store: OfflineStore, id: string, status: string, expectedVersion: number) =>
+    enqueue(
+      store,
+      {
+        id,
+        userId: USER,
+        type: 'task.setStatus',
+        payload: { taskId: 't1', status, expectedVersion },
+      },
+      now(),
+    );
+  const conflict409 = (version: number, status: string) =>
+    apiError(409, 'VERSION_CONFLICT', {
+      currentVersion: version,
+      current: { id: 't1', version, status, title: 'Write report', notes: 'secret' },
+    });
+
+  it('retries a request the server is still running (409 operation_in_progress)', () => {
+    expect(classifyFailure(apiError(409, 'CONFLICT', { reason: 'operation_in_progress' }))).toBe(
+      'retry',
+    );
+    expect(classifyFailure(apiError(409, 'CONFLICT', { reason: 'inbox_limit' }))).toBe('fail');
+  });
+
+  it('marks a stale task change as a conflict with the server state (no notes) and goes on', async () => {
+    const store = createMemoryStore();
+    await queueStatus(store, 'c1', 'done', 3);
+    await enqueue(
+      store,
+      { id: 'cap', userId: USER, type: 'capture.create', payload: { text: 'x' } },
+      now(),
+    );
+    const send = vi.fn((op: OfflineOp) =>
+      op.type === 'task.setStatus'
+        ? Promise.reject(conflict409(5, 'in_progress'))
+        : Promise.resolve(),
+    );
+    const result = await replayQueue(store, send, { userId: USER, now });
+    expect(result).toEqual({ sent: 1, failed: 0, conflicts: 1, paused: false, waiting: 0 });
+    const [left] = await store.listOps();
+    expect(left).toMatchObject({
+      id: 'c1',
+      status: 'conflict',
+      lastError: 'VERSION_CONFLICT',
+      conflict: { version: 5, status: 'in_progress', title: 'Write report' },
+    });
+    expect(JSON.stringify(left)).not.toContain('secret');
+    // A conflict is never sent again on its own.
+    send.mockClear();
+    await replayQueue(store, send, { userId: USER, now });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('"Keep server" drops the change; "Apply mine" resends it against the current version', async () => {
+    const store = createMemoryStore();
+    await queueStatus(store, 'c1', 'done', 3);
+    await replayQueue(store, () => Promise.reject(conflict409(5, 'in_progress')), {
+      userId: USER,
+      now,
+    });
+    await resolveConflict(store, 'c1', 'apply');
+    const [again] = await store.listOps();
+    expect(again).toMatchObject({ status: 'pending', conflict: null });
+    expect(again?.payload).toEqual({ taskId: 't1', status: 'done', expectedVersion: 5 });
+    const sent: unknown[] = [];
+    await replayQueue(
+      store,
+      (op) => {
+        sent.push(op.payload);
+        return Promise.resolve({ version: 6 });
+      },
+      { userId: USER, now },
+    );
+    expect(sent).toEqual([{ taskId: 't1', status: 'done', expectedVersion: 5 }]);
+    expect(await store.listOps()).toEqual([]);
+
+    await queueStatus(store, 'c2', 'todo', 6);
+    await replayQueue(store, () => Promise.reject(conflict409(7, 'done')), { userId: USER, now });
+    await resolveConflict(store, 'c2', 'keep');
+    expect(await store.listOps()).toEqual([]);
+  });
+
+  it('moves later changes of the same task onto the version its own earlier change produced', async () => {
+    const store = createMemoryStore();
+    await queueStatus(store, 'a', 'in_progress', 3);
+    await queueStatus(store, 'b', 'done', 3);
+    const versions: unknown[] = [];
+    let version = 3;
+    const result = await replayQueue(
+      store,
+      (op) => {
+        if (op.type !== 'task.setStatus') return Promise.resolve();
+        versions.push(op.payload.expectedVersion);
+        if (op.payload.expectedVersion !== version)
+          return Promise.reject(conflict409(version, 'x'));
+        version += 1;
+        return Promise.resolve({ version });
+      },
+      { userId: USER, now },
+    );
+    expect(versions).toEqual([3, 4]);
+    expect(result).toMatchObject({ sent: 2, conflicts: 0 });
+  });
+
+  it('lists conflicts in the sync state and resolves them', async () => {
+    const store = createMemoryStore();
+    const send = vi.fn(() => Promise.reject(conflict409(5, 'in_progress')));
+    const sync = createOfflineSync({
+      openStore: () => Promise.resolve(store),
+      destroyStore: () => Promise.resolve(),
+      send,
+      newId: () => 'id-1',
+      now,
+    });
+    await sync.attach(USER);
+    await sync.enqueue('task.setStatus', { taskId: 't1', status: 'done', expectedVersion: 3 });
+    const synced = vi.fn();
+    sync.onSynced(synced);
+    await sync.replay();
+    expect(synced).toHaveBeenCalledWith(expect.objectContaining({ conflicts: 1 }));
+    expect(sync.getState()).toMatchObject({ pending: 0, failed: [] });
+    expect(sync.getState().conflicts.map((op) => op.id)).toEqual(['id-1']);
+    await sync.resolve('id-1', 'keep');
+    expect(sync.getState().conflicts).toEqual([]);
   });
 });
