@@ -238,6 +238,7 @@ export class AiToolActionsService {
           status: read ? 'executed' : 'proposed',
           idempotencyKey: `${messageId}:${call.index}`,
           expiresAt,
+          createdAt: now,
           ...(read ? { decidedAt: now, executedAt: now } : {}),
         },
       });
