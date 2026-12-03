@@ -110,12 +110,18 @@ function SourcesCard({ settings }: { settings: AiSettings }) {
   const t = useTranslations('settings.ai.sources');
   const save = useSaveAiSettings();
   const id = useId();
+  // The ticked state while a save is in flight, so a checkbox flips the moment it is clicked.
+  const [pending, setPending] = useState<Partial<Record<AiContextSource, boolean>>>({});
+  const checked = (source: AiContextSource) => pending[source] ?? settings.sources[source];
 
   async function toggle(source: AiContextSource, value: boolean) {
+    setPending((p) => ({ ...p, [source]: value }));
     try {
       await save.mutateAsync({ sources: { [source]: value } });
     } catch {
       toast({ title: t('failed'), variant: 'error' });
+    } finally {
+      setPending(({ [source]: _done, ...rest }) => rest);
     }
   }
 
@@ -135,7 +141,7 @@ function SourcesCard({ settings }: { settings: AiSettings }) {
                 id={`${id}-${source}`}
                 type="checkbox"
                 className={CHECKBOX}
-                checked={settings.sources[source]}
+                checked={checked(source)}
                 onChange={(e) => void toggle(source, e.target.checked)}
                 aria-describedby={`${id}-${source}-hint`}
                 data-ai-source={source}

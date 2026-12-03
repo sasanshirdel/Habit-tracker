@@ -29,8 +29,16 @@ async function shot(page: Page, name: string) {
   if (!SHOTS) return;
   await page.mouse.move(0, 0);
   await expect(page.locator('[data-slot="toast"]')).toHaveCount(0, { timeout: 15_000 });
+  // Fixed bars would float over the middle of a full-page shot: hide them (CSSOM; CSP-safe).
+  const fixed = page.locator('[data-nav="bottom"], [data-capture-open="fab"]');
+  await fixed.evaluateAll((els) =>
+    els.forEach((el) => ((el as HTMLElement).style.visibility = 'hidden')),
+  );
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+  await fixed.evaluateAll((els) =>
+    els.forEach((el) => ((el as HTMLElement).style.visibility = '')),
+  );
 }
 
 /** POSTs to the API from the page with the session's CSRF token (test data setup). */

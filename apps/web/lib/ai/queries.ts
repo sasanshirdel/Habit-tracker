@@ -43,9 +43,8 @@ export function useSaveAiSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: AiSettingsSaveInput) => api.put<AiSettings>('/ai/settings', body),
-    onMutate: async (body) => {
+    onMutate: (body) => {
       if (!body.sources) return { previous: undefined };
-      await queryClient.cancelQueries({ queryKey: settingsKey });
       const previous = queryClient.getQueryData<AiSettings>(settingsKey);
       if (previous) {
         const sources = { ...previous.sources };
