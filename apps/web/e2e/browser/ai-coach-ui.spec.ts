@@ -31,6 +31,8 @@ async function shot(page: Page, name: string, fullPage = true) {
   await fixed.evaluateAll((els) =>
     els.forEach((el) => ((el as HTMLElement).style.visibility = 'hidden')),
   );
+  // A full-page shot starts at the top, so the sticky header does not float over the content.
+  if (fullPage) await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
   await fixed.evaluateAll((els) =>
     els.forEach((el) => ((el as HTMLElement).style.visibility = '')),

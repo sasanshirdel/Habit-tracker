@@ -163,13 +163,16 @@ function ConversationList({ selected }: { selected: string | null }) {
   const archived = items.filter((c) => c.archived);
   return (
     <nav aria-labelledby={`${id}-title`} className="flex w-full flex-col gap-3" data-coach-list="">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={`${id}-title`} className="text-base font-semibold text-text-primary">
           {t('title')}
         </h2>
         <Link
           href="/coach"
-          className={cn(LINK_BUTTON, 'border border-border-strong hover:bg-surface-secondary')}
+          className={cn(
+            LINK_BUTTON,
+            'border border-border-strong whitespace-nowrap hover:bg-surface-secondary',
+          )}
           data-coach-new=""
         >
           <PlusIcon aria-hidden="true" className="size-4" />
