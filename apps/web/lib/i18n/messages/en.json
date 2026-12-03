@@ -482,7 +482,7 @@
     }
   },
   "settings": {
-    "more": "Notification, billing, integration and accountability settings will be added here.",
+    "more": "Billing, integration and accountability settings will be added here.",
     "profile": {
       "title": "Profile",
       "summary": "Your display name.",
@@ -522,6 +522,30 @@
       "save": "Save preferences",
       "saving": "Saving…",
       "saved": "Preferences saved"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "summary": "What you’re notified about, on which channel, and quiet hours.",
+      "loading": "Loading notification settings…",
+      "matrixTitle": "Categories and channels",
+      "matrixDescription": "Choose where each kind of notification reaches you. Changes save right away.",
+      "category": "Category",
+      "channels": {
+        "in_app": "In-app",
+        "push": "Push",
+        "email": "Email"
+      },
+      "comingSoon": "Coming soon",
+      "toggle": "{channel} notifications for {category}",
+      "quietTitle": "Quiet hours",
+      "quietDescription": "Push and email notifications wait until quiet hours end; in-app notifications always appear. Times are in your time zone ({timeZone}).",
+      "quietEnabled": "Use quiet hours",
+      "quietStart": "From",
+      "quietEnd": "Until",
+      "sameTime": "Quiet hours must start and end at different times.",
+      "saveQuiet": "Save quiet hours",
+      "saved": "Notification settings saved",
+      "failed": "Couldn’t save. Please try again."
     },
     "security": {
       "title": "Sessions and security",
@@ -3289,6 +3313,48 @@
       "button": "Clear offline data",
       "warning": "{count, plural, one {# change that hasn’t synced will be lost.} other {# changes that haven’t synced will be lost.}}",
       "done": "Offline data cleared"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "description": "Updates from the app, newest first.",
+    "bell": "Notifications, {count, plural, =0 {none unread} one {# unread} other {# unread}}",
+    "filter": "Show",
+    "all": "All",
+    "unreadOnly": "Unread",
+    "unread": "Unread",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all as read",
+    "allRead": "All notifications marked as read",
+    "open": "Open",
+    "dismissLabel": "Dismiss: {title}",
+    "dismissed": "Notification dismissed",
+    "failed": "That didn’t work. Please try again.",
+    "loading": "Loading notifications…",
+    "loadMore": "Load more",
+    "empty": "You’re all caught up.",
+    "emptyUnread": "No unread notifications.",
+    "emptyHint": "Notifications about your reviews appear here. Reminders come later.",
+    "preferencesLink": "Notification settings",
+    "fallbackTitle": "Notification",
+    "categories": {
+      "habits": "Habit reminders",
+      "tasks": "Task reminders",
+      "goals": "Goal reminders",
+      "focus": "Focus reminders",
+      "milestones": "Milestones",
+      "inactivity": "Inactivity reminders",
+      "reports": "Weekly and monthly reviews"
+    },
+    "templates": {
+      "reviewWeeklyReady": {
+        "title": "Your weekly review is ready",
+        "body": "See how last week went and choose your next steps."
+      },
+      "reviewMonthlyReady": {
+        "title": "Your monthly review is ready",
+        "body": "See how last month went and choose your next steps."
+      }
     }
   }
 }

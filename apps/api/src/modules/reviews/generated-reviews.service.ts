@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import {
   addDays,
   buildGeneratedReview,
@@ -23,6 +23,7 @@ import type { GeneratedReviewListQuery } from '@habit/shared-validation';
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { loadAnalyticsInput } from '../analytics/index.js';
+import { NotificationService } from '../notifications/index.js';
 import { fromDbDate, readScheduleContext, toDbDate } from '../habits/index.js';
 
 /**
@@ -55,7 +56,13 @@ type GeneratedReviewRow = Prisma.GeneratedReviewGetPayload<object>;
  */
 @Injectable()
 export class GeneratedReviewsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger('GeneratedReviews');
+
+  constructor(
+    private readonly prisma: PrismaService,
+    // P8-04 (ADR-0070): optional so the service also runs without the notifications module.
+    @Optional() private readonly notifications?: NotificationService,
+  ) {}
 
   /** Users (not deleted) after `cursor`, by id, for the hourly batches. */
   async userBatch(cursor: string | null, take: number): Promise<string[]> {
@@ -74,7 +81,9 @@ export class GeneratedReviewsService {
    */
   async generateForUser(userId: string, options: { now?: Date } = {}): Promise<number> {
     const now = options.now ?? new Date();
-    return this.prisma.$transaction(
+    /** The newest non-empty period stored now, per kind: the one a notification is raised for. */
+    const ready = new Map<GeneratedReviewKind, string>();
+    const stored = await this.prisma.$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`generated-reviews:${userId}`}))`;
         const user = await tx.user.findUnique({
@@ -144,6 +153,7 @@ export class GeneratedReviewsService {
               update: {},
             });
             written += 1;
+            if (status === 'generated') ready.set(kind, period.start);
           }
           await this.prune(tx, userId, kind);
         }
@@ -151,6 +161,39 @@ export class GeneratedReviewsService {
       },
       { timeout: GENERATED_REVIEW_POLICY.transactionTimeoutMs },
     );
+    await this.notifyReady(userId, ready, now);
+    return stored;
+  }
+
+  /**
+   * P8-04 (ADR-0070): one `reports` notification per kind for the newest generated period (not
+   * one per caught-up period), de-duplicated per period. Best effort: a failure is logged and
+   * never fails the generation.
+   */
+  private async notifyReady(
+    userId: string,
+    ready: ReadonlyMap<GeneratedReviewKind, string>,
+    now: Date,
+  ): Promise<void> {
+    if (!this.notifications) return;
+    for (const [kind, start] of ready) {
+      try {
+        await this.notifications.notify(
+          userId,
+          {
+            category: 'reports',
+            type: `review.${kind}_ready`,
+            titleKey: `review${kind === 'weekly' ? 'Weekly' : 'Monthly'}Ready.title`,
+            bodyKey: `review${kind === 'weekly' ? 'Weekly' : 'Monthly'}Ready.body`,
+            link: '/reviews',
+            dedupeKey: `review:${kind}:${start}`,
+          },
+          { now },
+        );
+      } catch {
+        this.logger.warn({ msg: 'review notification not stored', kind });
+      }
+    }
   }
 
   /** Newest period first, optionally one kind. */

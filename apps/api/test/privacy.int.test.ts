@@ -188,6 +188,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'goals',
         'habits',
         'journal',
+        'notifications',
         'planner',
         'recommendations',
         'reviews',
@@ -195,6 +196,13 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'tasks',
         'wellbeing',
       ]);
+      // P8-04 (ADR-0070): nothing chosen and no notification yet.
+      expect(doc.sections.notifications).toEqual({
+        quietHours: null,
+        preferences: [],
+        notifications: [],
+        deliveries: [],
+      });
       // P8-03 (ADR-0069): idempotency records are a replay cache, left out; the section is empty.
       expect(doc.sections.sync).toEqual({});
       // P5-05 (ADR-0053): never opted in → no settings and no records.

@@ -186,6 +186,14 @@ describe('generated reviews (whole API on PostgreSQL + Redis)', () => {
       rulesVersion: 1,
     });
 
+    // P8-04 (ADR-0070): each run raised one `reports` notification per kind for its newest
+    // generated period (de-duplicated per period), linking to the reviews page.
+    const notes = await db.notification.findMany({ where: { userId: who.id } });
+    expect(notes.map((n) => n.dedupeKey)).toEqual(
+      expect.arrayContaining(['review:weekly:2026-03-07', 'review:monthly:2026-02-20']),
+    );
+    expect(new Set(notes.map((n) => n.dedupeKey)).size).toBe(notes.length);
+    for (const n of notes) expect(n).toMatchObject({ category: 'reports', link: '/reviews' });
     // The read API: newest period first, names resolved at read time.
     const list = (await get(who, '/reviews/generated?kind=weekly').expect(200))
       .body as GeneratedReviewList;

@@ -32,6 +32,12 @@ import { GOAL_SCHEDULES, GoalPurgeHandler, GoalsJobsModule } from '../modules/go
 import { HABIT_SCHEDULES, HabitPurgeHandler, HabitsJobsModule } from '../modules/habits/index.js';
 import { TASK_SCHEDULES, TaskPurgeHandler, TasksJobsModule } from '../modules/tasks/index.js';
 import { IdempotencyPurgeHandler, SYNC_SCHEDULES, SyncJobsModule } from '../modules/sync/index.js';
+import {
+  NOTIFICATION_SCHEDULES,
+  NotificationDeliverHandler,
+  NotificationPurgeHandler,
+  NotificationsJobsModule,
+} from '../modules/notifications/index.js';
 import { QueueModule } from '../queue/queue.module.js';
 import { JOB_HANDLERS, type JobHandler } from './job-handler.js';
 import { JOB_SCHEDULES, JobScheduleRegistrar } from './job-schedules.service.js';
@@ -71,6 +77,8 @@ import { WorkerHost } from './worker-host.service.js';
     ReviewsJobsModule,
     // P8-03: hourly purge of expired idempotency records.
     SyncJobsModule,
+    // P8-04: notification deliveries and the daily notification purge.
+    NotificationsJobsModule,
   ],
   providers: [
     SystemNoopJobHandler,
@@ -92,6 +100,8 @@ import { WorkerHost } from './worker-host.service.js';
         experimentsAdvance: ExperimentsAdvanceHandler,
         reviewsGenerate: ReviewsGenerateHandler,
         idempotencyPurge: IdempotencyPurgeHandler,
+        notificationPurge: NotificationPurgeHandler,
+        notificationDeliver: NotificationDeliverHandler,
       ): JobHandler[] => [
         noop,
         verificationEmail,
@@ -108,6 +118,8 @@ import { WorkerHost } from './worker-host.service.js';
         experimentsAdvance,
         reviewsGenerate,
         idempotencyPurge,
+        notificationPurge,
+        notificationDeliver,
       ],
       inject: [
         SystemNoopJobHandler,
@@ -125,6 +137,8 @@ import { WorkerHost } from './worker-host.service.js';
         ExperimentsAdvanceHandler,
         ReviewsGenerateHandler,
         IdempotencyPurgeHandler,
+        NotificationPurgeHandler,
+        NotificationDeliverHandler,
       ],
     },
     // Recurring jobs (ADR-0026): feature modules declare them next to their jobs.
@@ -139,6 +153,7 @@ import { WorkerHost } from './worker-host.service.js';
         ...EXPERIMENT_SCHEDULES,
         ...REVIEW_SCHEDULES,
         ...SYNC_SCHEDULES,
+        ...NOTIFICATION_SCHEDULES,
       ],
     },
     JobScheduleRegistrar,

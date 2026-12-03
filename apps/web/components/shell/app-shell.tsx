@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { AccountMenu } from '@/components/auth/account-menu';
 import { QuickCapture, QuickCaptureHeader } from '@/components/capture/quick-capture';
+import { NotificationBell } from '@/components/notifications/notification-bell';
 import { SyncStatus } from '@/components/offline/sync-status';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { Brand } from './brand';
@@ -24,6 +25,8 @@ export const MAIN_ID = 'main';
  * above the phone bottom bar (the phone `main` keeps extra bottom padding so it never covers the
  * end of a page) and the global shortcut, all signed-in only.
  *
+ * Notifications (P8-04, ADR-0070): a bell with the unread count links to the notification centre.
+ *
  * The chrome shows navigation only; the account menu (P2-09) appears once the session is known, and
  * the `(app)` layout's `AuthGate` holds page content back until then (ADR-0020). The API is the
  * authority (deny by default since P2-03). Nothing here pretends to authorize.
@@ -42,7 +45,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         <SidebarNav />
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur md:px-8">
-            <Brand className="md:hidden" />
+            <Brand className="md:hidden" compact />
             <div className="ms-auto flex items-center gap-2">
               <SyncStatus />
               <QuickCaptureHeader />
@@ -57,6 +60,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
                   system: tTheme('system'),
                 }}
               />
+              <NotificationBell />
               <AccountMenu />
             </div>
           </header>

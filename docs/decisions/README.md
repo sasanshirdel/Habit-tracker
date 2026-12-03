@@ -74,5 +74,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0067](0067-pwa-manifest-service-worker.md)                   | Installable PWA: per-locale manifest, hand-written service worker (no API caching), update banner, Settings install entry        | Accepted          |
 | [0068](0068-offline-storage-operation-queue.md)               | Offline storage and operation queue: per-user IndexedDB, FIFO replay with backoff, snapshot read model                           | Accepted          |
 | [0069](0069-sync-idempotency-conflicts.md)                    | Sync: server-side idempotency by operation id, task version conflicts, per-entity rules                                          | Accepted          |
+| [0070](0070-notification-infrastructure.md)                   | Notifications: key-based in-app notifications, category × channel preferences, quiet hours, channel adapters, daily purge        | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

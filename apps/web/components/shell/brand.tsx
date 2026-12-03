@@ -11,11 +11,14 @@ export async function Brand({
   className,
   href = appHomeHref,
   rail = true,
+  compact = false,
 }: {
   className?: string;
   href?: string;
   /** Inside the shell's navigation: hide the name on the tablet icon rail. */
   rail?: boolean;
+  /** In the phone banner: show only the mark below 400 px, so the banner's buttons fit (P8-04). */
+  compact?: boolean;
 }) {
   const t = await getTranslations('shell');
   return (
@@ -33,7 +36,9 @@ export async function Brand({
       >
         {t('brand').slice(0, 1)}
       </span>
-      <span className={rail ? 'md:max-lg:sr-only' : undefined}>{t('brand')}</span>
+      <span className={cn(rail && 'md:max-lg:sr-only', compact && 'max-[399px]:sr-only')}>
+        {t('brand')}
+      </span>
     </Link>
   );
 }

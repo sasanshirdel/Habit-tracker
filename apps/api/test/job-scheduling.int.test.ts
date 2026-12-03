@@ -107,6 +107,7 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
       'habits.deleted-purge-daily',
       'identity.account-purge-daily',
       'identity.retention-cleanup-daily',
+      'notifications.purge-daily',
       'reviews.generate-hourly',
       'sync.idempotency-purge-hourly',
       'tasks.deleted-purge-daily',
@@ -134,6 +135,11 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
     expect(await system().getJobScheduler('sync.idempotency-purge-hourly')).toMatchObject({
       name: 'sync.idempotency-purge',
       pattern: '25 * * * *',
+    });
+    // P8-04 (ADR-0070): the daily purge of expired and long-handled notifications.
+    expect(await system().getJobScheduler('notifications.purge-daily')).toMatchObject({
+      name: 'notifications.purge',
+      pattern: '5 1 * * *',
     });
     // P3-06 (ADR-0032): the daily purge of habits deleted more than 30 days ago.
     const habitPurge = await system().getJobScheduler('habits.deleted-purge-daily');

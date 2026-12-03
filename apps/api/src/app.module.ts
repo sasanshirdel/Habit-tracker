@@ -8,6 +8,7 @@ import { AiModule } from './modules/ai/index.js';
 import { AnalyticsModule } from './modules/analytics/index.js';
 import { CapturesModule } from './modules/captures/index.js';
 import { FocusModule } from './modules/focus/index.js';
+import { NotificationsModule } from './modules/notifications/index.js';
 import { JournalModule } from './modules/journal/index.js';
 import { GoalsModule } from './modules/goals/index.js';
 import { HabitsModule } from './modules/habits/index.js';
@@ -54,6 +55,8 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     AiModule,
     // P8-03 (ADR-0069): idempotent replay of offline writes (global interceptor).
     SyncModule,
+    // P8-04 (ADR-0070): in-app notifications and notification preferences.
+    NotificationsModule,
   ],
 })
 export class AppModule {}
