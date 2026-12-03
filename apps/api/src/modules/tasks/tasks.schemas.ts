@@ -276,6 +276,8 @@ export const taskConflictErrorSchema = component(
     z
       .strictObject({
         currentVersion: z.int().min(1).optional(),
+        /** P8-03 (ADR-0069): the task as stored now, on a `VERSION_CONFLICT` of an edit. */
+        current: taskSchema.optional(),
         reason: z
           .enum([
             'subtask_limit',
@@ -283,6 +285,7 @@ export const taskConflictErrorSchema = component(
             'tag_limit',
             'parent_archived',
             'parent_deleted',
+            'operation_in_progress',
           ])
           .optional(),
         limit: z.int().min(1).optional(),
@@ -292,6 +295,6 @@ export const taskConflictErrorSchema = component(
   {
     id: 'TaskConflictError',
     description:
-      '409: `VERSION_CONFLICT` (the task is no longer `expectedVersion`; `details.currentVersion`), `TASK_ARCHIVED` (archived tasks are read-only; restore first), `CONFLICT` with `details.reason` (`subtask_limit`, `checklist_limit`, `tag_limit` with `details.limit`; `parent_archived` / `parent_deleted`: bring the parent back first), `ORDER_MISMATCH` (the order does not list exactly the current checklist items), `TAG_NAME_TAKEN` or `GOAL_ARCHIVED` (the `goalId` given is archived: restore the goal first).',
+      '409: `VERSION_CONFLICT` (the task is no longer `expectedVersion`; `details.currentVersion`, and on an edit `details.current`: the task as stored now), `CONFLICT` with `details.reason` `operation_in_progress` (a retry with the same operation id while the first still runs), `TASK_ARCHIVED` (archived tasks are read-only; restore first), `CONFLICT` with `details.reason` (`subtask_limit`, `checklist_limit`, `tag_limit` with `details.limit`; `parent_archived` / `parent_deleted`: bring the parent back first), `ORDER_MISMATCH` (the order does not list exactly the current checklist items), `TAG_NAME_TAKEN` or `GOAL_ARCHIVED` (the `goalId` given is archived: restore the goal first).',
   },
 );

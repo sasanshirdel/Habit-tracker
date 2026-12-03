@@ -58,6 +58,9 @@ function useOfflineLifecycle() {
       for (const queryKey of SYNCED_KEYS) void queryClient.invalidateQueries({ queryKey });
       if (result.sent > 0)
         toast({ title: t('synced', { count: result.sent }), variant: 'success' });
+      // P8-03 (ADR-0069): a task changed elsewhere — never overwritten silently.
+      if (result.conflicts > 0)
+        toast({ title: t('conflicts', { count: result.conflicts }), variant: 'error' });
     });
     return () => {
       window.removeEventListener('online', onOnline);
@@ -92,7 +95,9 @@ function OpLabel({ op }: { op: OfflineOp }) {
 
 /**
  * The offline queue's indicator in the app's banner (backlog P8-02, ADR-0068): how many writes
- * wait on this device and which ones the server refused, each with Retry and Discard. Also owns
+ * wait on this device and which ones the server refused, each with Retry and Discard; since P8-03
+ * (ADR-0069) also task changes that conflict with an edit made elsewhere, each with "Keep server"
+ * and "Apply mine". Also owns
  * the offline layer's lifecycle — which user's storage is open, and when the queue is replayed.
  * Renders nothing while the queue is empty.
  */
@@ -102,10 +107,13 @@ export function SyncStatus() {
   const errorMessage = useErrorMessage();
   const titleId = useId();
   const userId = useOfflineLifecycle();
-  const { pending, failed, paused } = useOfflineState();
+  const tTasks = useTranslations('tasks');
+  const { pending, failed, conflicts, paused } = useOfflineState();
 
-  if (!userId || (pending === 0 && failed.length === 0)) return null;
-  const Icon = failed.length > 0 ? CloudAlertIcon : CloudUploadIcon;
+  const attention = failed.length + conflicts.length;
+  if (!userId || (pending === 0 && attention === 0)) return null;
+  const Icon = attention > 0 ? CloudAlertIcon : CloudUploadIcon;
+  const statusName = (status: string) => tTasks(`statuses.${status}` as never);
 
   return (
     <Popover>
@@ -114,15 +122,14 @@ export function SyncStatus() {
           type="button"
           variant="outline"
           className="h-11 min-w-11 gap-1.5 px-3"
-          aria-label={t('status', { pending, failed: failed.length })}
+          aria-label={t('status', { pending, failed: attention })}
           data-offline-status=""
           data-offline-pending={pending}
           data-offline-failed={failed.length}
+          data-offline-conflicts={conflicts.length}
         >
-          <Icon aria-hidden="true" className={failed.length > 0 ? 'text-danger' : undefined} />
-          <span className="tabular-nums">
-            {format.number(pending > 0 ? pending : failed.length)}
-          </span>
+          <Icon aria-hidden="true" className={attention > 0 ? 'text-danger' : undefined} />
+          <span className="tabular-nums">{format.number(pending > 0 ? pending : attention)}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -151,6 +158,57 @@ export function SyncStatus() {
           >
             {t('syncNow')}
           </Button>
+        ) : null}
+        {conflicts.length > 0 ? (
+          <section
+            className="flex flex-col gap-2 border-t border-border pt-3"
+            data-offline-conflicts-list=""
+          >
+            <h3 className="text-sm font-medium text-text-primary">{t('conflictTitle')}</h3>
+            <p className="text-sm text-text-secondary">{t('conflictHint')}</p>
+            <ul className="flex flex-col gap-3">
+              {conflicts.map((op) =>
+                op.type === 'task.setStatus' && op.conflict ? (
+                  <li key={op.id} className="flex flex-col gap-2" data-offline-conflict-item="">
+                    <span className="text-sm text-text-primary">
+                      {t('conflictItem', {
+                        title: op.conflict.title,
+                        mine: statusName(op.payload.status),
+                        theirs: statusName(op.conflict.status),
+                      })}
+                    </span>
+                    <span className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="lg"
+                        variant="outline"
+                        onClick={() =>
+                          void offlineSync
+                            .resolve(op.id, 'keep')
+                            .then(() => toast({ title: t('kept'), variant: 'success' }))
+                            .catch(() => undefined)
+                        }
+                        data-offline-keep-server=""
+                      >
+                        {t('keepServer')}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="lg"
+                        variant="secondary"
+                        onClick={() =>
+                          void offlineSync.resolve(op.id, 'apply').catch(() => undefined)
+                        }
+                        data-offline-apply-mine=""
+                      >
+                        {t('applyMine')}
+                      </Button>
+                    </span>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          </section>
         ) : null}
         {failed.length > 0 ? (
           <section className="flex flex-col gap-2 border-t border-border pt-3">

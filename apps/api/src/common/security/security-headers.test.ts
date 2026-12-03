@@ -51,6 +51,7 @@ describe('corsOptions (P1-08)', () => {
         'X-Request-Id',
         'X-CSRF-Token',
         'X-Operation-Id',
+        'Idempotency-Key',
       ],
       exposedHeaders: [
         'x-request-id',
@@ -58,6 +59,7 @@ describe('corsOptions (P1-08)', () => {
         'RateLimit-Limit',
         'RateLimit-Remaining',
         'RateLimit-Reset',
+        'Idempotent-Replayed',
       ],
       maxAge: 600,
       optionsSuccessStatus: 204,

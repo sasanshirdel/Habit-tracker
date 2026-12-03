@@ -1,4 +1,11 @@
-import { enqueue, replayQueue, resetBackoff, retryOp, type ReplayResult } from './queue';
+import {
+  enqueue,
+  replayQueue,
+  resetBackoff,
+  resolveConflict,
+  retryOp,
+  type ReplayResult,
+} from './queue';
 import type {
   OfflineOp,
   OfflineOpType,
@@ -21,6 +28,8 @@ export interface SyncState {
   pending: number;
   /** Writes the server refused, for the user to retry or discard (oldest first). */
   failed: OfflineOp[];
+  /** Changes of records that changed elsewhere (P8-03), for the user to resolve (oldest first). */
+  conflicts: OfflineOp[];
   /** A 401 stopped replay; it resumes when the session is confirmed again. */
   paused: boolean;
 }
@@ -39,7 +48,7 @@ export interface SyncDeps {
   channel?(userId: string): { post(): void; listen(fn: () => void): void; close(): void };
 }
 
-const EMPTY: SyncState = { userId: null, pending: 0, failed: [], paused: false };
+const EMPTY: SyncState = { userId: null, pending: 0, failed: [], conflicts: [], paused: false };
 
 export function createOfflineSync(deps: SyncDeps) {
   let state: SyncState = EMPTY;
@@ -61,6 +70,7 @@ export function createOfflineSync(deps: SyncDeps) {
     set({
       pending: ops.filter((op) => op.status === 'pending').length,
       failed: ops.filter((op) => op.status === 'failed'),
+      conflicts: ops.filter((op) => op.status === 'conflict'),
     });
     return ops;
   }
@@ -204,7 +214,7 @@ export function createOfflineSync(deps: SyncDeps) {
         const outcome = result as ReplayResult | null;
         if (outcome?.paused) set({ paused: true });
         await changed();
-        if (outcome && (outcome.sent > 0 || outcome.failed > 0)) {
+        if (outcome && (outcome.sent > 0 || outcome.failed > 0 || outcome.conflicts > 0)) {
           syncedListeners.forEach((listener) => listener(outcome));
         }
         return outcome;
@@ -221,6 +231,18 @@ export function createOfflineSync(deps: SyncDeps) {
       await retryOp(s, id);
       await changed();
       await sync.replay();
+    },
+
+    /**
+     * Resolves a conflict (P8-03, ADR-0069): `keep` drops the change and keeps the server's
+     * state; `apply` sends it again against the server's current version.
+     */
+    async resolve(id: string, choice: 'keep' | 'apply'): Promise<void> {
+      const s = await current();
+      if (!s) return;
+      await resolveConflict(s, id, choice);
+      await changed();
+      if (choice === 'apply') await sync.replay();
     },
 
     async discard(id: string): Promise<void> {

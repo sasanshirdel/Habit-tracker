@@ -31,6 +31,7 @@ import {
 import { GOAL_SCHEDULES, GoalPurgeHandler, GoalsJobsModule } from '../modules/goals/index.js';
 import { HABIT_SCHEDULES, HabitPurgeHandler, HabitsJobsModule } from '../modules/habits/index.js';
 import { TASK_SCHEDULES, TaskPurgeHandler, TasksJobsModule } from '../modules/tasks/index.js';
+import { IdempotencyPurgeHandler, SYNC_SCHEDULES, SyncJobsModule } from '../modules/sync/index.js';
 import { QueueModule } from '../queue/queue.module.js';
 import { JOB_HANDLERS, type JobHandler } from './job-handler.js';
 import { JOB_SCHEDULES, JobScheduleRegistrar } from './job-schedules.service.js';
@@ -68,6 +69,8 @@ import { WorkerHost } from './worker-host.service.js';
     RecommendationsJobsModule,
     // P6-06: hourly generation of weekly and monthly reviews.
     ReviewsJobsModule,
+    // P8-03: hourly purge of expired idempotency records.
+    SyncJobsModule,
   ],
   providers: [
     SystemNoopJobHandler,
@@ -88,6 +91,7 @@ import { WorkerHost } from './worker-host.service.js';
         analyticsRecompute: AnalyticsRecomputeHandler,
         experimentsAdvance: ExperimentsAdvanceHandler,
         reviewsGenerate: ReviewsGenerateHandler,
+        idempotencyPurge: IdempotencyPurgeHandler,
       ): JobHandler[] => [
         noop,
         verificationEmail,
@@ -103,6 +107,7 @@ import { WorkerHost } from './worker-host.service.js';
         analyticsRecompute,
         experimentsAdvance,
         reviewsGenerate,
+        idempotencyPurge,
       ],
       inject: [
         SystemNoopJobHandler,
@@ -119,6 +124,7 @@ import { WorkerHost } from './worker-host.service.js';
         AnalyticsRecomputeHandler,
         ExperimentsAdvanceHandler,
         ReviewsGenerateHandler,
+        IdempotencyPurgeHandler,
       ],
     },
     // Recurring jobs (ADR-0026): feature modules declare them next to their jobs.
@@ -132,6 +138,7 @@ import { WorkerHost } from './worker-host.service.js';
         ...ANALYTICS_SCHEDULES,
         ...EXPERIMENT_SCHEDULES,
         ...REVIEW_SCHEDULES,
+        ...SYNC_SCHEDULES,
       ],
     },
     JobScheduleRegistrar,

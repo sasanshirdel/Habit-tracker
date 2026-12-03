@@ -15,6 +15,7 @@ import { IdentityModule } from './modules/identity/index.js';
 import { PlannerModule } from './modules/planner/index.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
 import { ReviewsModule } from './modules/reviews/index.js';
+import { SyncModule } from './modules/sync/index.js';
 import { TasksModule } from './modules/tasks/index.js';
 import { WellbeingModule } from './modules/wellbeing/index.js';
 import { QueueModule } from './queue/queue.module.js';
@@ -51,6 +52,8 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     AnalyticsModule,
     RecommendationsModule,
     AiModule,
+    // P8-03 (ADR-0069): idempotent replay of offline writes (global interceptor).
+    SyncModule,
   ],
 })
 export class AppModule {}

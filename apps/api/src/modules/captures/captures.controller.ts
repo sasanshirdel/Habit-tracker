@@ -25,6 +25,7 @@ import type {
   CaptureVersionBody,
 } from '@habit/shared-validation';
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
+import { Idempotent } from '../../common/idempotency/idempotent.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index.js';
 import { CaptureService } from './capture.service.js';
@@ -96,9 +97,10 @@ export class CapturesController {
   @ApiDoc({
     operationId: 'createCapture',
     summary: 'Capture a note',
-    description: `Saves text to the inbox (at most ${CAPTURE_LIMITS.inboxMax} waiting: 409 \`CONFLICT\` \`inbox_limit\`). ${PROTECTED_NOTE}`,
+    description: `Saves text to the inbox (at most ${CAPTURE_LIMITS.inboxMax} waiting: 409 \`CONFLICT\` \`inbox_limit\`). Append-only; send an operation id (\`X-Operation-Id\`) so a retry after a lost response never creates a second capture (P8-03, ADR-0069). ${PROTECTED_NOTE}`,
     responses: { 201: one('The new capture.'), 400: invalid, 409: conflict },
   })
+  @Idempotent()
   @Post()
   create(
     @CurrentUser() user: RequestPrincipal,

@@ -18,6 +18,12 @@ export interface HabitCheckInPayload {
 export interface TaskStatusPayload {
   taskId: string;
   status: string;
+  /**
+   * The task `version` the change was made against (P8-03, ADR-0069): the server refuses it with
+   * 409 `VERSION_CONFLICT` if the task changed elsewhere meanwhile. Absent on writes queued before
+   * P8-03 (last write wins for those).
+   */
+  expectedVersion?: number;
 }
 
 export interface CaptureCreatePayload {
@@ -30,7 +36,18 @@ export interface OfflinePayloads {
   'capture.create': CaptureCreatePayload;
 }
 
-export type OfflineOpStatus = 'pending' | 'failed';
+/**
+ * `pending`: waits to be sent; `failed`: refused by the server (Retry / Discard); `conflict`: the
+ * record changed elsewhere (P8-03, ADR-0069) — the user keeps the server's state or applies theirs.
+ */
+export type OfflineOpStatus = 'pending' | 'failed' | 'conflict';
+
+/** What the server holds now, for a `conflict` (only what the UI shows; never notes). */
+export interface OfflineConflict {
+  version: number;
+  status: string;
+  title: string;
+}
 
 /** One queued write. `id` is the client operation id sent with every attempt. */
 export type OfflineOp = {
@@ -48,6 +65,8 @@ export type OfflineOp = {
     lastError: string | null;
     /** Epoch ms before which a retry waits (backoff); 0 = now. */
     nextAttemptAt: number;
+    /** Set while `status` is `conflict` (P8-03). */
+    conflict?: OfflineConflict | null;
   };
 }[OfflineOpType];
 

@@ -123,3 +123,14 @@ export const csrfFailedErrorSchema = component(
       '`X-CSRF-Token` for the session. Fetch `GET /auth/session` for the current token and retry.',
   },
 );
+
+/** 422 on a route marked `@Idempotent()` when the operation id was used for another request (P8-03, ADR-0069). */
+export const idempotencyKeyReusedErrorSchema = component(
+  errorEnvelopeWith(z.literal('IDEMPOTENCY_KEY_REUSED'), z.unknown().optional()),
+  {
+    id: 'IdempotencyKeyReusedError',
+    description:
+      '422 `IDEMPOTENCY_KEY_REUSED`: this `X-Operation-Id` / `Idempotency-Key` was already used ' +
+      'for a different request (method, path or body). Use a new id for a new change.',
+  },
+);
