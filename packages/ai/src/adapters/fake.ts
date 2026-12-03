@@ -162,7 +162,7 @@ export class FakeAiAdapter implements AiAdapter {
   }
 }
 
-const DATA_BLOCK = /<user-data source="([a-zA-Z]{1,32})">/g;
+const DATA_BLOCK = /<user-data source="([a-zA-Z]{1,32})"[^>\n]*>/g;
 
 /** The data-source ids of a coach request's `<user-data>` blocks, or `null` when it has none. */
 function coachSources(request: AiAdapterRequest): string[] | null {

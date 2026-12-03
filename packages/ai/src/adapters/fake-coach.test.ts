@@ -14,7 +14,7 @@ describe('fake adapter coach replies (P7-03)', () => {
           {
             role: 'system',
             content:
-              '<user-data source="habits">\n- Read SECRET-NAME\n</user-data>\n<user-data source="focus">\n- 3 sessions\n</user-data>',
+              '<user-data source="habits">\n- Read SECRET-NAME\n</user-data>\n<user-data source="focus" from="2026-11-20" to="2026-12-03">\n- 3 sessions\n</user-data>',
           },
           { role: 'user', content: 'help me' },
         ],

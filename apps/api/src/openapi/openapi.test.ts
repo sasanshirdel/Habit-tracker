@@ -93,6 +93,11 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/account/sessions',
       '/account/sessions/{id}',
       '/account/sessions/revoke-others',
+      '/ai/context-preview',
+      '/ai/conversations',
+      '/ai/conversations/{conversationId}',
+      '/ai/conversations/{conversationId}/messages',
+      '/ai/settings',
       '/ai/status',
       '/ai/usage',
       '/analytics/definitions',
@@ -200,9 +205,19 @@ describe('OpenAPI document of the real app (AppModule)', () => {
     expect(op(doc, '/ai/status', 'get').operationId).toBe('getAiStatus');
     // P7-02 (ADR-0062): the signed-in user's AI usage against their limits.
     expect(op(doc, '/ai/usage', 'get').operationId).toBe('getAiUsage');
+    // P7-03 (ADR-0063): the AI coach — opt-in, "what the coach sees", conversations, messages.
+    expect(op(doc, '/ai/settings', 'put').operationId).toBe('saveAiSettings');
+    expect(op(doc, '/ai/context-preview', 'get').operationId).toBe('getAiContextPreview');
+    expect(op(doc, '/ai/conversations', 'delete').operationId).toBe('deleteAllAiConversations');
+    const send = op(doc, '/ai/conversations/{conversationId}/messages', 'post');
+    expect(send.operationId).toBe('sendAiMessage');
+    expect(Object.keys(send.responses)).toEqual(
+      expect.arrayContaining(['201', '400', '401', '403', '404', '409', '422', '429', '503']),
+    );
     expect(doc.tags.map((t) => t.name)).toEqual([
       'Account',
       'AI',
+      'AI coach',
       'Analytics',
       'Auth',
       'Captures',
@@ -400,6 +415,22 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'AccountRestoreResponse',
       'AccountSession',
       'AccountSessionList',
+      'AiCoachConflictError',
+      'AiCoachForbiddenError',
+      'AiCoachTooManyError',
+      'AiCoachUnavailableError',
+      'AiContentBlockedError',
+      'AiContextPreview',
+      'AiContextSection',
+      'AiContextSources',
+      'AiConversationBulkDelete',
+      'AiConversationDetail',
+      'AiConversationList',
+      'AiConversationMessage',
+      'AiConversationNotFoundError',
+      'AiConversationSummary',
+      'AiMessageExchange',
+      'AiSettings',
       'AiStatus',
       'AiUsage',
       'AiUsageAmount',
