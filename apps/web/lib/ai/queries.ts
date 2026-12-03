@@ -38,10 +38,27 @@ export function useAiContextPreview(enabled: boolean) {
   });
 }
 
+/** Saves the opt-in or source toggles; a toggle flips at once and rolls back if the save fails. */
 export function useSaveAiSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: AiSettingsSaveInput) => api.put<AiSettings>('/ai/settings', body),
+    onMutate: async (body) => {
+      if (!body.sources) return { previous: undefined };
+      await queryClient.cancelQueries({ queryKey: settingsKey });
+      const previous = queryClient.getQueryData<AiSettings>(settingsKey);
+      if (previous) {
+        const sources = { ...previous.sources };
+        for (const [key, value] of Object.entries(body.sources)) {
+          if (typeof value === 'boolean') sources[key as keyof typeof sources] = value;
+        }
+        queryClient.setQueryData<AiSettings>(settingsKey, { ...previous, sources });
+      }
+      return { previous };
+    },
+    onError: (_error, _body, context) => {
+      if (context?.previous) queryClient.setQueryData(settingsKey, context.previous);
+    },
     onSuccess: (settings) => {
       queryClient.setQueryData(settingsKey, settings);
       void queryClient.invalidateQueries({ queryKey: aiKey });
