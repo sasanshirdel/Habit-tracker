@@ -153,7 +153,9 @@ for (const locale of locales) {
       await expect(status(page)).toHaveAttribute('data-offline-pending', '0');
       // The toast says so (its text without the count).
       await expect(
-        page.getByText(locale === 'en' ? 'conflicts with an edit made elsewhere' : 'تداخل دارد'),
+        page
+          .getByText(locale === 'en' ? 'conflicts with an edit made elsewhere' : 'تداخل دارد')
+          .first(),
       ).toBeVisible();
       const server = await api<TaskJson>(page, 'GET', `/tasks/${task.id}`);
       expect(server).toMatchObject({ status: 'in_progress', version: 2 });
