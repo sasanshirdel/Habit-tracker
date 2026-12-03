@@ -65,7 +65,7 @@ CREATE TABLE "notification_deliveries" (
     "channel" TEXT NOT NULL,
     "status" TEXT NOT NULL,
     "reason" TEXT,
-    "scheduled_for" TIMESTAMPTZ(3) NOT NULL,
+    "scheduled_at" TIMESTAMPTZ(3) NOT NULL,
     "attempted_at" TIMESTAMPTZ(3),
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

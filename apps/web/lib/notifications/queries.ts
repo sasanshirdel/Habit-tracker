@@ -94,6 +94,25 @@ export function useSaveNotificationPreferences() {
   return useMutation({
     mutationFn: (body: NotificationPreferencesSaveInput) =>
       api.put<NotificationPreferences>('/notification-preferences', body),
+    // Optimistic: a ticked box shows its new state at once and goes back if the save fails.
+    onMutate: async (body) => {
+      await queryClient.cancelQueries({ queryKey: preferencesKey });
+      const previous = queryClient.getQueryData<NotificationPreferences>(preferencesKey);
+      if (previous) {
+        queryClient.setQueryData<NotificationPreferences>(preferencesKey, {
+          ...previous,
+          categories: {
+            ...previous.categories,
+            ...(body.categories as Partial<NotificationPreferences['categories']>),
+          },
+          quietHours: body.quietHours ?? previous.quietHours,
+        });
+      }
+      return { previous };
+    },
+    onError: (_error, _body, context) => {
+      if (context?.previous) queryClient.setQueryData(preferencesKey, context.previous);
+    },
     onSuccess: (prefs) => queryClient.setQueryData(preferencesKey, prefs),
   });
 }

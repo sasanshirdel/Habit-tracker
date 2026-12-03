@@ -166,7 +166,7 @@ export class NotificationService {
               userId,
               channel,
               status: 'delivered',
-              scheduledFor: now,
+              scheduledAt: now,
               attemptedAt: now,
             },
           });
@@ -178,16 +178,16 @@ export class NotificationService {
               channel,
               status: 'skipped',
               reason: 'channel_unavailable',
-              scheduledFor: now,
+              scheduledAt: now,
             },
           });
         } else {
-          const scheduledFor = deferUntil ?? now;
+          const scheduledAt = deferUntil ?? now;
           const d = await tx.notificationDelivery.create({
-            data: { notificationId: row.id, userId, channel, status: 'queued', scheduledFor },
+            data: { notificationId: row.id, userId, channel, status: 'queued', scheduledAt },
             select: { id: true },
           });
-          queued.push({ id: d.id, delayMs: scheduledFor.getTime() - now.getTime() });
+          queued.push({ id: d.id, delayMs: scheduledAt.getTime() - now.getTime() });
         }
       }
       return row.id;
@@ -408,7 +408,7 @@ export class NotificationService {
         channel: d.channel,
         status: d.status,
         reason: d.reason,
-        scheduledFor: d.scheduledFor.toISOString(),
+        scheduledAt: d.scheduledAt.toISOString(),
         attemptedAt: d.attemptedAt?.toISOString() ?? null,
         createdAt: d.createdAt.toISOString(),
       })),

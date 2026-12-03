@@ -421,10 +421,10 @@ describe('NotificationService.notify', () => {
     await s.notify(USER, INPUT, { now });
     const inApp = deliveries.find((d) => d.channel === 'in_app')!;
     const queued = deliveries.find((d) => d.channel === 'push')!;
-    expect(inApp).toMatchObject({ status: 'delivered', scheduledFor: now });
+    expect(inApp).toMatchObject({ status: 'delivered', scheduledAt: now });
     expect(queued).toMatchObject({
       status: 'queued',
-      scheduledFor: new Date('2026-12-05T03:30:00Z'),
+      scheduledAt: new Date('2026-12-05T03:30:00Z'),
     });
     expect(enqueue).toHaveBeenCalledWith(
       NOTIFICATION_DELIVER_JOB,

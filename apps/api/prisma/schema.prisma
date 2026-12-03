@@ -1905,7 +1905,7 @@ model NotificationDelivery {
   /// Why it was skipped or failed (`channel_unavailable`, `adapter_error`), else null.
   reason         String?
   /// When it may be sent: later than `created_at` when quiet hours deferred it.
-  scheduledFor   DateTime  @map("scheduled_for") @db.Timestamptz(3)
+  scheduledAt    DateTime  @map("scheduled_at") @db.Timestamptz(3)
   attemptedAt    DateTime? @map("attempted_at") @db.Timestamptz(3)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 

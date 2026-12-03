@@ -45,7 +45,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         <SidebarNav />
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur md:px-8">
-            <Brand className="md:hidden" />
+            <Brand className="md:hidden" compact />
             <div className="ms-auto flex items-center gap-2">
               <SyncStatus />
               <QuickCaptureHeader />

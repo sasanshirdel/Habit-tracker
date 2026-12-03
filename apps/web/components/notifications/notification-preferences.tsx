@@ -51,12 +51,16 @@ function Matrix({ prefs }: { prefs: NotificationPreferences }) {
   const tCat = useTranslations('notifications.categories');
   const save = useSaveNotificationPreferences();
   const available = new Map(prefs.channels.map((c) => [c.channel, c.available]));
+  // The box shows its new state at once; the saved preferences take over when the save ends.
+  const [pending, setPending] = useState<Record<string, boolean>>({});
 
   async function onToggle(
     category: NotificationCategory,
     channel: NotificationChannel,
     on: boolean,
   ) {
+    const key = `${category}.${channel}`;
+    setPending((p) => ({ ...p, [key]: on }));
     try {
       await save.mutateAsync({
         categories: { [category]: { ...prefs.categories[category], [channel]: on } },
@@ -64,6 +68,12 @@ function Matrix({ prefs }: { prefs: NotificationPreferences }) {
       toast({ title: t('saved'), variant: 'success' });
     } catch {
       toast({ title: t('failed'), variant: 'error' });
+    } finally {
+      setPending((p) => {
+        const next = { ...p };
+        delete next[key];
+        return next;
+      });
     }
   }
 
@@ -108,7 +118,8 @@ function Matrix({ prefs }: { prefs: NotificationPreferences }) {
                   {tCat(category)}
                 </th>
                 {NOTIFICATION_CHANNELS.map((channel) => {
-                  const on = prefs.categories[category][channel];
+                  const on =
+                    pending[`${category}.${channel}`] ?? prefs.categories[category][channel];
                   const disabled = !available.get(channel) || save.isPending;
                   return (
                     <td key={channel} className="p-0 text-center">
