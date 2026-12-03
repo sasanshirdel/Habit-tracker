@@ -85,7 +85,7 @@ test.describe('AI coach screen · en desktop', () => {
 
     // In the app navigation.
     await page
-      .getByRole('link', { name: messages('en').nav.coach })
+      .getByRole('link', { name: (messages('en').nav as Record<string, string>).coach! })
       .first()
       .click();
     await expect(page).toHaveURL('/en/coach');
