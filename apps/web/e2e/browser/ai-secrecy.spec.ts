@@ -7,7 +7,7 @@ import { expect, test } from './fixtures';
  * The AI provider key never reaches a client (backlog P7-01, ADR-0061 §5). The web app is built
  * with a sentinel `AI_API_KEY` in its environment (`build:e2e`) and the API under test runs with
  * the same sentinel. The built output must not contain it anywhere, and neither the AI status
- * route nor a rendered page may carry it. AI itself stays off here (`none` in production).
+ * route nor a rendered page may carry it. The suite's API runs the deterministic, offline `fake` provider (P7-05); never a real one.
  */
 const WEB_ROOT = join(import.meta.dirname, '../..');
 
@@ -53,7 +53,8 @@ test.describe('responses', () => {
       return { status: res.status, text: await res.text() };
     }, E2E_API_BASE_URL);
     expect(status.status).toBe(200);
-    expect(JSON.parse(status.text)).toEqual({ enabled: false, provider: 'none' });
+    // The suite's API runs the offline `fake` provider (P7-05, ADR-0065).
+    expect(JSON.parse(status.text)).toEqual({ enabled: true, provider: 'fake' });
     expect(status.text).not.toContain(E2E_AI_KEY_SENTINEL);
     expect(await page.content()).not.toContain(E2E_AI_KEY_SENTINEL);
   });

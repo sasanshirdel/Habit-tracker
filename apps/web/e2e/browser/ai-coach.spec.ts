@@ -7,7 +7,7 @@ import { apiToday, signUpAndSignIn } from './habits-helpers';
  * Settings → AI coach in a real browser against the real API (backlog P7-03, ADR-0063): off by
  * default, the explicit opt-in through the consent dialog, the per-source toggles and "what the
  * coach sees" following them (journal only once enabled), the usage meter. The suite's API runs
- * with the `none` provider (AI off), so nothing is ever sent to a model; the preview is built by
+ * the offline `fake` provider (P7-05), so nothing is ever sent to a model; the preview is built by
  * the API without one. Persian: RTL, Persian digits, 44 px targets, no sideways scrolling at 360 px.
  */
 test.use({
@@ -111,7 +111,7 @@ test.describe('AI coach settings · en desktop', () => {
     await expect(page.locator('[data-ai-source="journal"]')).not.toBeChecked();
     await expect(page.locator('[data-ai-source="mood"]')).not.toBeChecked();
     await expect(page.locator('[data-ai-source="habits"]')).toBeChecked();
-    await expect(page.locator('[data-ai-unavailable]')).toBeVisible(); // `none` provider in e2e
+    await expect(page.locator('[data-ai-unavailable]')).toHaveCount(0); // `fake` provider in e2e
 
     await optIn(page, 'en');
     await expect(page.locator('[data-ai-usage-period="today"]')).toContainText('Today: 0 of');

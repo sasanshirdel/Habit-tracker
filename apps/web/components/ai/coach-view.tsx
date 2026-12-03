@@ -51,7 +51,7 @@ import { Link, useRouter } from '@/lib/i18n/navigation';
 import { Composer, MessageBubble, ToolActionCard, useNow } from './coach-parts';
 
 const LINK_BUTTON =
-  'inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50';
+  'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-accent/50';
 const SUGGESTIONS = ['focus', 'habits', 'step'] as const;
 
 /**
