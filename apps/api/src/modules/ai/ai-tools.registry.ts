@@ -151,7 +151,6 @@ const logHabitArgs = z.strictObject({
   habitId: z.uuid().meta({ description: 'Id of one of the user’s yes/no habits.' }),
   date: habitDateSchema.optional().meta({ description: 'Local date YYYY-MM-DD; omitted = today.' }),
 });
-type LogHabitInput = z.output<typeof logHabitArgs>;
 
 const scheduleBlockArgs = z.strictObject({
   date: habitDateSchema,
