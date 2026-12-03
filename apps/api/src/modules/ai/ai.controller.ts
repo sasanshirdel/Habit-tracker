@@ -1,9 +1,11 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import type { AiProvider } from '@habit/ai';
-import type { AiStatusResponse } from '@habit/shared-types';
+import type { AiStatusResponse, AiUsageResponse } from '@habit/shared-types';
+import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ApiDoc, ApiTag } from '../../openapi/index.js';
+import { AiGateway } from './ai-gateway.js';
 import { AI_PROVIDER } from './ai.providers.js';
-import { aiStatusSchema } from './ai.schemas.js';
+import { aiStatusSchema, aiUsageSchema } from './ai.schemas.js';
 
 /**
  * AI status (backlog P7-01, ADR-0061) under `/api/v1/ai`. No `@Public`: the global `AuthGuard`
@@ -13,7 +15,10 @@ import { aiStatusSchema } from './ai.schemas.js';
 @ApiTag('AI', 'Whether AI features are available on this deployment.')
 @Controller('ai')
 export class AiController {
-  constructor(@Inject(AI_PROVIDER) private readonly ai: AiProvider) {}
+  constructor(
+    @Inject(AI_PROVIDER) private readonly ai: AiProvider,
+    private readonly gateway: AiGateway,
+  ) {}
 
   @ApiDoc({
     operationId: 'getAiStatus',
@@ -27,5 +32,21 @@ export class AiController {
   @Get('status')
   status(): AiStatusResponse {
     return { enabled: this.ai.enabled, provider: this.ai.name };
+  }
+
+  @ApiDoc({
+    operationId: 'getAiUsage',
+    summary: 'Your AI usage and limits',
+    description:
+      'Requests and tokens you used today and this month against your limits, in your time zone ' +
+      'and calendar (Gregorian or Solar Hijri month), with when each period resets and the ' +
+      'per-minute request rate (ADR-0062). Over a limit, AI calls answer 429 `AI_QUOTA_EXCEEDED` ' +
+      '(or `AI_RATE_LIMITED`) with `Retry-After`. No cost or price is returned. Signed in only; ' +
+      'rate-limit class `default`.',
+    responses: { 200: { description: 'Your AI usage.', schema: aiUsageSchema } },
+  })
+  @Get('usage')
+  usage(@CurrentUser() user: RequestPrincipal): Promise<AiUsageResponse> {
+    return this.gateway.usage(user.userId);
   }
 }

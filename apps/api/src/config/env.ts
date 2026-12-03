@@ -1,4 +1,11 @@
-import { aiEnvShape, AiConfigError, resolveAiConfig } from '@habit/ai';
+import {
+  aiEnvShape,
+  AiConfigError,
+  aiUsageEnvShape,
+  AiUsageConfigError,
+  resolveAiConfig,
+  resolveAiUsagePolicy,
+} from '@habit/ai';
 import { z } from 'zod';
 import { logEnvSchema } from '../common/logging/log-settings.js';
 import { SAFE_MESSAGE } from '../common/logging/redact.js';
@@ -33,6 +40,12 @@ export const baseEnvSchema = logEnvSchema.extend({
   // AI_REPAIR_INVALID_OUTPUT, AI_API_KEY (server-side only, wrapped so it never serialises). No
   // real provider exists until the owner chooses one (ROADMAP #51).
   ...aiEnvShape,
+  // AI usage limits and cost controls (backlog P7-02, ADR-0062): AI_QUOTA_DAILY_REQUESTS,
+  // AI_QUOTA_DAILY_TOKENS, AI_QUOTA_MONTHLY_REQUESTS, AI_QUOTA_MONTHLY_TOKENS (per user, in the
+  // user's local day and calendar month), AI_RATE_LIMIT_PER_MINUTE (per user, Redis),
+  // AI_RESERVE_TOKENS, AI_BUDGET_MONTHLY_MICROS (global cap; 0 = kill switch), AI_COST_CURRENCY,
+  // AI_PRICE_INPUT_MICROS_PER_MTOK + AI_PRICE_OUTPUT_MICROS_PER_MTOK (price override).
+  ...aiUsageEnvShape,
 });
 
 export const envSchema = baseEnvSchema.extend({
@@ -168,10 +181,16 @@ function validateWith<S extends z.ZodType>(schema: S, raw: Record<string, unknow
 function checkAi<T extends BaseEnv>(env: T): T {
   try {
     resolveAiConfig(env);
+    resolveAiUsagePolicy(env);
   } catch (error) {
     if (error instanceof AiConfigError) {
       throw new EnvValidationError(
         `Invalid environment configuration:\n  - AI_PROVIDER: ${error.message}`,
+      );
+    }
+    if (error instanceof AiUsageConfigError) {
+      throw new EnvValidationError(
+        `Invalid environment configuration:\n  - AI_PRICE_*: ${error.message}`,
       );
     }
     throw error;

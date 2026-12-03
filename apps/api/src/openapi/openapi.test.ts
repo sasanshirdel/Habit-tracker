@@ -94,6 +94,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/account/sessions/{id}',
       '/account/sessions/revoke-others',
       '/ai/status',
+      '/ai/usage',
       '/analytics/definitions',
       '/analytics/metrics',
       '/auth/account-restore',
@@ -197,6 +198,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
     expect(op(doc, '/health/ready', 'get').operationId).toBe('getReadiness');
     // P7-01 (ADR-0061): AI availability only — no AI operation is exposed to clients yet.
     expect(op(doc, '/ai/status', 'get').operationId).toBe('getAiStatus');
+    // P7-02 (ADR-0062): the signed-in user's AI usage against their limits.
+    expect(op(doc, '/ai/usage', 'get').operationId).toBe('getAiUsage');
     expect(doc.tags.map((t) => t.name)).toEqual([
       'Account',
       'AI',
@@ -398,6 +401,9 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'AccountSession',
       'AccountSessionList',
       'AiStatus',
+      'AiUsage',
+      'AiUsageAmount',
+      'AiUsagePeriod',
       'AnalyticsDefinitions',
       'AnalyticsMetrics',
       'ApiError',
