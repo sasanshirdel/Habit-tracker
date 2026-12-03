@@ -52,7 +52,7 @@ function load(scriptUrl = `${ORIGIN}/sw.js?v=abc123`) {
   const self = {
     location: new URL(scriptUrl),
     caches: memoryCaches(),
-    fetch: vi.fn(),
+    fetch: vi.fn(async () => new Response('ok')),
     clients: { claim: vi.fn(async () => undefined) },
     skipWaiting: vi.fn(),
     addEventListener: (type: string, handler: Handler) => handlers.set(type, handler),
@@ -119,8 +119,10 @@ describe('sw.js wiring', () => {
 
   it('never skips waiting on install', () => {
     const { self, handlers } = load();
-    handlers.get('install')!({ waitUntil: () => undefined });
+    const pending: Promise<unknown>[] = [];
+    handlers.get('install')!({ waitUntil: (promise: Promise<unknown>) => pending.push(promise) });
     expect(self.skipWaiting).not.toHaveBeenCalled();
+    return Promise.all(pending);
   });
 
   it('leaves bypassed requests to the browser (no respondWith)', () => {
