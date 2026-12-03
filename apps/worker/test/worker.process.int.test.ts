@@ -161,6 +161,7 @@ describe('worker process (real Redis)', () => {
         'identity.account-purge-daily',
         'identity.retention-cleanup-daily',
         'reviews.generate-hourly',
+        'sync.idempotency-purge-hourly',
         'tasks.deleted-purge-daily',
       ]);
       expect(await system.getJobScheduler('identity.account-purge-daily')).toMatchObject({
