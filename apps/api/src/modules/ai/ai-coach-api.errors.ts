@@ -6,6 +6,11 @@ import {
   AiCoachLimitError,
   AiConversationNotFoundError,
 } from './ai-coach.service.js';
+import {
+  AiToolActionNotFoundError,
+  AiToolActionStateError,
+  AiToolsDisabledError,
+} from './ai-tool-actions.service.js';
 
 /**
  * Maps the AI coach's domain errors onto the API error envelope (ADR-0009, ADR-0063). Messages
@@ -15,7 +20,18 @@ export function toAiCoachApiError(error: unknown): unknown {
   if (error instanceof AiConversationNotFoundError) {
     return new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Conversation not found.');
   }
-  if (error instanceof AiCoachDisabledError) {
+  if (error instanceof AiToolActionNotFoundError) {
+    return new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Tool action not found.');
+  }
+  if (error instanceof AiToolActionStateError) {
+    const message = {
+      expired: 'This proposal has expired. Ask the coach again.',
+      rejected: 'This proposal was rejected.',
+      already_decided: 'This proposal was already confirmed.',
+    }[error.reason];
+    return new ApiException(HttpStatus.CONFLICT, 'CONFLICT', message, { reason: error.reason });
+  }
+  if (error instanceof AiCoachDisabledError || error instanceof AiToolsDisabledError) {
     return new ApiException(
       HttpStatus.FORBIDDEN,
       'AI_DISABLED',

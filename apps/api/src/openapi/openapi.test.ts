@@ -99,6 +99,9 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/ai/conversations/{conversationId}/messages',
       '/ai/settings',
       '/ai/status',
+      '/ai/tool-actions',
+      '/ai/tool-actions/{actionId}/confirm',
+      '/ai/tool-actions/{actionId}/reject',
       '/ai/usage',
       '/analytics/definitions',
       '/analytics/metrics',
@@ -213,6 +216,16 @@ describe('OpenAPI document of the real app (AppModule)', () => {
     expect(send.operationId).toBe('sendAiMessage');
     expect(Object.keys(send.responses)).toEqual(
       expect.arrayContaining(['201', '400', '401', '403', '404', '409', '422', '429', '503']),
+    );
+    // P7-04 (ADR-0064): the coach's tool actions — list, confirm (runs once), reject.
+    expect(op(doc, '/ai/tool-actions', 'get').operationId).toBe('listAiToolActions');
+    const confirm = op(doc, '/ai/tool-actions/{actionId}/confirm', 'post');
+    expect(confirm.operationId).toBe('confirmAiToolAction');
+    expect(Object.keys(confirm.responses)).toEqual(
+      expect.arrayContaining(['200', '400', '401', '403', '404', '409']),
+    );
+    expect(op(doc, '/ai/tool-actions/{actionId}/reject', 'post').operationId).toBe(
+      'rejectAiToolAction',
     );
     expect(doc.tags.map((t) => t.name)).toEqual([
       'Account',
@@ -430,8 +443,13 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'AiConversationNotFoundError',
       'AiConversationSummary',
       'AiMessageExchange',
+      'AiRefusedToolCall',
       'AiSettings',
       'AiStatus',
+      'AiToolAction',
+      'AiToolActionConflictError',
+      'AiToolActionList',
+      'AiToolActionNotFoundError',
       'AiUsage',
       'AiUsageAmount',
       'AiUsagePeriod',

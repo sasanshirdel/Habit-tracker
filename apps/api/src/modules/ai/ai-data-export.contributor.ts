@@ -13,6 +13,10 @@ const isoDate = (value: Date | null) => (value ? value.toISOString().slice(0, 10
  *
  * P7-03 (ADR-0063): the AI coach opt-in and source toggles (`settings`, `null` when never chosen)
  * and every conversation with its messages, oldest first. All three tables cascade from `users`.
+ *
+ * P7-04 (ADR-0064): every AI tool action (`toolActions`, oldest first) — tool, risk, status, the
+ * validated input, both previews, the result reference, error code and times. Read-tool results
+ * are never stored, so none are exported. The table cascades from `users`.
  */
 @Injectable()
 export class AiDataExportContributor implements UserDataContributor, OnModuleInit {
@@ -23,6 +27,7 @@ export class AiDataExportContributor implements UserDataContributor, OnModuleIni
     ai_settings: 'included',
     ai_conversations: 'included',
     ai_messages: 'included',
+    ai_tool_actions: 'included',
   } as const;
 
   constructor(private readonly registry: UserDataExportRegistry) {}
@@ -41,6 +46,10 @@ export class AiDataExportContributor implements UserDataContributor, OnModuleIni
       where: { userId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       include: { messages: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } },
+    });
+    const actions = await db.aiToolAction.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return {
       settings: settings
@@ -75,6 +84,23 @@ export class AiDataExportContributor implements UserDataContributor, OnModuleIni
           usageEventId: m.usageEventId,
           createdAt: m.createdAt.toISOString(),
         })),
+      })),
+      toolActions: actions.map((a) => ({
+        id: a.id,
+        conversationId: a.conversationId,
+        messageId: a.messageId,
+        tool: a.toolName,
+        risk: a.risk,
+        status: a.status,
+        input: a.input,
+        preview: { en: a.previewEn, fa: a.previewFa },
+        resultType: a.resultType,
+        resultId: a.resultId,
+        errorCode: a.errorCode,
+        expiresAt: a.expiresAt.toISOString(),
+        decidedAt: a.decidedAt?.toISOString() ?? null,
+        executedAt: a.executedAt?.toISOString() ?? null,
+        createdAt: a.createdAt.toISOString(),
       })),
       usageEvents: rows.map((row) => ({
         id: row.id,

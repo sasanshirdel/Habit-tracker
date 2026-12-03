@@ -427,10 +427,25 @@ export type {
   AiLimitName,
   AiMessageExchange,
   AiMessageRole,
+  AiRefusedToolCall,
   AiSettings,
   AiStatusResponse,
   AiUsageAmount,
   AiUsagePeriod,
+  AiToolAction,
+  AiToolActionList,
+  AiToolActionStatus,
+  AiToolName,
+  AiToolRefusalReason,
+  AiToolResultType,
+  AiToolRisk,
   AiUsageResponse,
 } from './ai.js';
-export { AI_COACH_LIMITS, AI_CONTEXT_SOURCE_DEFAULTS, AI_CONTEXT_SOURCES } from './ai.js';
+export {
+  AI_COACH_LIMITS,
+  AI_CONTEXT_SOURCE_DEFAULTS,
+  AI_CONTEXT_SOURCES,
+  AI_TOOL_ACTION_STATUSES,
+  AI_TOOL_LIMITS,
+  AI_TOOL_NAMES,
+} from './ai.js';

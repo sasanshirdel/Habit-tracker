@@ -21,6 +21,7 @@ export {
   FAKE_MODEL,
   FakeAiAdapter,
   fakeCoachReply,
+  fakeToolCallsFor,
   sampleFromJsonSchema,
 } from './adapters/fake.js';
 export type { FakeAiAdapterOptions, FakeReply } from './adapters/fake.js';

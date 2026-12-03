@@ -206,6 +206,7 @@ model User {
   aiSettings           AiSettings?
   aiConversations      AiConversation[]
   aiMessages           AiMessage[]
+  aiToolActions        AiToolAction[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1682,8 +1683,9 @@ model AiConversation {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages AiMessage[]
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages    AiMessage[]
+  toolActions AiToolAction[]
 
   @@index([userId, updatedAt(sort: Desc), id(sort: Desc)])
   @@map("ai_conversations")
@@ -1709,9 +1711,52 @@ model AiMessage {
   user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   usageEvent   AiUsageEvent?  @relation(fields: [usageEventId], references: [id], onDelete: SetNull)
+  toolActions  AiToolAction[]
 
   @@index([conversationId, createdAt, id])
   @@index([userId])
   @@index([usageEventId])
   @@map("ai_messages")
+}
+
+/// A tool call the AI coach made (P7-04, ADR-0064). Write tools are proposals the user confirms
+/// or rejects (proposed → confirmed → executed | failed; proposed → rejected | expired); read-only
+/// tools run inside the turn and are recorded as executed. Owner-scoped; cascades from users and
+/// from its conversation and assistant message. Stores the validated input, never model prose.
+model AiToolAction {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  messageId      String    @map("message_id") @db.Uuid
+  /// Registry name (CHECK pattern); unknown names are never stored.
+  toolName       String    @map("tool_name")
+  /// read | write
+  risk           String
+  /// The validated tool input (re-validated at confirm time).
+  input          Json
+  previewEn      String    @map("preview_en")
+  previewFa      String    @map("preview_fa")
+  /// proposed | confirmed | executed | failed | rejected | expired
+  status         String
+  /// `<messageId>:<index>` — one row per tool call of a message.
+  idempotencyKey String    @map("idempotency_key")
+  /// Kind and id of what an executed write created (task, habit, check_in, planner_block).
+  resultType     String?   @map("result_type")
+  resultId       String?   @map("result_id") @db.Uuid
+  errorCode      String?   @map("error_code")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  decidedAt      DateTime? @map("decided_at") @db.Timestamptz(3)
+  executedAt     DateTime? @map("executed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message      AiMessage      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, status, createdAt(sort: Desc)])
+  @@index([conversationId])
+  @@index([messageId])
+  @@map("ai_tool_actions")
 }

@@ -7,6 +7,8 @@
  * P7-02 (ADR-0062): `AiGateway` (quotas, rate limit, budget, usage ledger, cost), `GET /ai/usage`.
  * P7-03 (ADR-0063): the AI coach (`AiCoachService`, context builder, `/ai/settings`,
  * `/ai/context-preview`, `/ai/conversations…`).
+ * P7-04 (ADR-0064): controlled AI tools (`AiToolActionsService`, `AI_TOOL_REGISTRY`,
+ * `/ai/tool-actions…`).
  */
 export { AiModule } from './ai.module.js';
 export {
@@ -46,3 +48,11 @@ export {
   type CoachContextData,
   type CoachContextInput,
 } from './ai-coach-context.js';
+export {
+  AiToolActionNotFoundError,
+  AiToolActionsService,
+  AiToolActionStateError,
+  errorCodeOf,
+  toToolAction,
+} from './ai-tool-actions.service.js';
+export { AI_TOOL_REGISTRY, faDigits, isAiToolName, offeredTools } from './ai-tools.registry.js';
