@@ -148,12 +148,12 @@ test.describe('AI goal breakdown · en desktop', () => {
     await expect(milestones).toContainText('Gather brushes and ink');
     await expect(milestones).toContainText('Build momentum');
     await expect(milestones).not.toContainText('Finish strong');
-    const tasks = await apiCall<{ items: { title: string; goalId: string | null }[] }>(
+    const tasks = await apiCall<{ data: { title: string; goalId: string | null }[] }>(
       page,
       'GET',
       '/tasks',
     );
-    expect(tasks.json.items.map((x) => x.goalId)).toEqual([
+    expect(tasks.json.data.map((x) => x.goalId)).toEqual([
       goal.json.id,
       goal.json.id,
       goal.json.id,
@@ -227,11 +227,13 @@ test.describe('AI weekly plan · fa phone RTL', () => {
     await sheet.locator('[data-ai-plan-apply]').click();
     await expect(sheet).toBeHidden();
     await expect(page.locator('[data-slot="toast"]').last()).toContainText('۲');
+    // Any 7-day week holding `date` lies in date−6..date+7: 14 days, the planner's range cap.
     const view = await apiCall<{ blocks: { taskId: string | null; title: string }[] }>(
       page,
       'GET',
-      `/planner?from=${addDays(date, -7)}&to=${addDays(date, 7)}`,
+      `/planner?from=${addDays(date, -6)}&to=${addDays(date, 7)}`,
     );
+    expect(view.status).toBe(200);
     expect(view.json.blocks.filter((b) => b.taskId !== null)).toHaveLength(2);
     await expect(
       page.locator('[data-planner-block]').filter({ hasText: 'نوشتن گزارش' }).first(),
