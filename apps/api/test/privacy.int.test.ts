@@ -198,11 +198,12 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       expect(doc.sections.wellbeing).toEqual({ settings: null, records: [] });
       // P7-02 (ADR-0062): AI usage metadata (no prompts); none yet. P7-03 (ADR-0063): coach
       // settings (never chosen → null) and conversations with their messages; P7-04 (ADR-0064):
-      // tool actions. None yet.
+      // tool actions; P7-06 (ADR-0066): planning drafts. None yet.
       expect(doc.sections.ai).toEqual({
         settings: null,
         conversations: [],
         toolActions: [],
+        planDrafts: [],
         usageEvents: [],
       });
       // P6-01 (ADR-0055): snapshots are derived values and left out; the section stays empty.
