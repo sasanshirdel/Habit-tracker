@@ -93,9 +93,16 @@ const basic = (body: string, status = 200) => {
 };
 
 describe('sw.js wiring', () => {
-  it('registers install, activate, message and fetch handlers and versions its caches', () => {
+  it('registers install, activate, message, fetch, push and notificationclick handlers and versions its caches', () => {
     const { handlers, api } = load();
-    expect([...handlers.keys()].sort()).toEqual(['activate', 'fetch', 'install', 'message']);
+    expect([...handlers.keys()].sort()).toEqual([
+      'activate',
+      'fetch',
+      'install',
+      'message',
+      'notificationclick',
+      'push',
+    ]);
     expect(api.sw.cacheNames).toEqual({
       shell: 'habit-shell-abc123',
       static: 'habit-static-abc123',
@@ -239,5 +246,126 @@ describe('caching', () => {
     }
     await sw.cleanUp();
     expect((await caches.keys()).sort()).toEqual(['habit-static-new', 'other-app']);
+  });
+});
+
+interface PushHandlers {
+  safePath: (url: unknown) => string;
+  notificationFor: (payload: unknown) => [string, Record<string, unknown>];
+  handlePush: (data: unknown) => Promise<void>;
+  handleClick: (notification: { close: () => void; data?: unknown }) => Promise<unknown>;
+}
+
+describe('Web Push handlers (P8-05, ADR-0071)', () => {
+  function pushEnv(windows: { url: string; navigate?: unknown }[] = []) {
+    const shown: [string, Record<string, unknown>][] = [];
+    const clients = windows.map((w) => ({
+      ...w,
+      focus: vi.fn(async () => undefined),
+      ...(w.navigate === undefined ? {} : { navigate: vi.fn(async () => undefined) }),
+    }));
+    const env = {
+      origin: ORIGIN,
+      showNotification: vi.fn(async (title: string, options: Record<string, unknown>) => {
+        shown.push([title, options]);
+      }),
+      clients: {
+        matchAll: vi.fn(async () => clients),
+        openWindow: vi.fn(async () => undefined),
+      },
+    };
+    const api = load().api as unknown as {
+      createPushHandlers: (e: typeof env) => PushHandlers;
+    };
+    return { push: api.createPushHandlers(env), env, shown, clients };
+  }
+  const data = (value: unknown) => ({ json: () => value });
+  const PAYLOAD = {
+    v: 1,
+    id: '0192f3a0-0000-7000-8000-000000000001',
+    title: 'مرور هفتگی شما آماده است',
+    body: 'ببینید هفتهٔ گذشته چطور گذشت',
+    url: '/fa/reviews',
+    lang: 'fa',
+    dir: 'rtl',
+  };
+
+  it('shows the rendered notification with icon, tag (dedupe) and dir/lang', async () => {
+    const { push, shown } = pushEnv();
+    await push.handlePush(data(PAYLOAD));
+    expect(shown).toEqual([
+      [
+        PAYLOAD.title,
+        {
+          body: PAYLOAD.body,
+          icon: '/icons/icon-192.png',
+          badge: '/icons/icon-192.png',
+          tag: PAYLOAD.id,
+          lang: 'fa',
+          dir: 'rtl',
+          data: { url: '/fa/reviews' },
+        },
+      ],
+    ]);
+  });
+
+  it('always shows something for a push it cannot read (userVisibleOnly)', async () => {
+    const { push, shown } = pushEnv();
+    await push.handlePush(null);
+    await push.handlePush({
+      json: () => {
+        throw new SyntaxError('x');
+      },
+    });
+    await push.handlePush(data({ v: 2, title: 'x', id: 'y' }));
+    expect(shown.map(([title, o]) => [title, o.data])).toEqual([
+      ['Habit Tracker', { url: '/' }],
+      ['Habit Tracker', { url: '/' }],
+      ['Habit Tracker', { url: '/' }],
+    ]);
+  });
+
+  it('keeps only same-origin paths', () => {
+    const { push } = pushEnv();
+    expect(push.safePath('/en/reviews?x=1#a')).toBe('/en/reviews?x=1#a');
+    for (const bad of [
+      'https://evil.example/x',
+      '//evil.example/x',
+      'javascript:alert(1)',
+      '/\\evil.example',
+      42,
+      undefined,
+    ]) {
+      expect(push.safePath(bad)).not.toContain('evil');
+      expect(push.safePath(bad).startsWith('/')).toBe(true);
+    }
+    expect(push.safePath('https://evil.example/x')).toBe('/');
+    expect(push.notificationFor({ ...PAYLOAD, url: 'https://evil.example' })[1].data).toEqual({
+      url: '/',
+    });
+  });
+
+  it('click: focuses a window already on the page, else navigates an app window, else opens one', async () => {
+    const close = vi.fn();
+    const target = `${ORIGIN}/fa/reviews`;
+    const exact = pushEnv([{ url: `${ORIGIN}/en/today`, navigate: true }, { url: target }]);
+    await exact.push.handleClick({ close, data: { url: '/fa/reviews' } });
+    expect(close).toHaveBeenCalled();
+    expect(exact.clients[1]!.focus).toHaveBeenCalled();
+    expect(exact.env.clients.openWindow).not.toHaveBeenCalled();
+
+    const other = pushEnv([
+      { url: 'https://other.example/', navigate: true },
+      { url: `${ORIGIN}/en`, navigate: true },
+    ]);
+    await other.push.handleClick({ close, data: { url: '/fa/reviews' } });
+    expect(other.clients[0]!.focus).not.toHaveBeenCalled();
+    expect(
+      (other.clients[1] as unknown as { navigate: ReturnType<typeof vi.fn> }).navigate,
+    ).toHaveBeenCalledWith(target);
+
+    const none = pushEnv([]);
+    await none.push.handleClick({ close, data: { url: 'https://evil.example/' } });
+    expect(none.env.clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/`);
   });
 });
