@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { AccountMenu } from '@/components/auth/account-menu';
 import { QuickCapture, QuickCaptureHeader } from '@/components/capture/quick-capture';
+import { SyncStatus } from '@/components/offline/sync-status';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { Brand } from './brand';
 import { LanguageSwitcher } from './language-switcher';
@@ -43,6 +44,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
           <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur md:px-8">
             <Brand className="md:hidden" />
             <div className="ms-auto flex items-center gap-2">
+              <SyncStatus />
               <QuickCaptureHeader />
               <LanguageSwitcher />
               <ThemeSwitcher

@@ -1,9 +1,15 @@
 'use client';
 
-import type { Capture, CaptureConversion, CaptureList } from '@habit/shared-types';
+import {
+  OPERATION_ID_HEADER,
+  type Capture,
+  type CaptureConversion,
+  type CaptureList,
+} from '@habit/shared-types';
 import type { CaptureConvertInput } from '@habit/shared-validation';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/api';
+import { sendOrQueue } from '@/lib/offline/client';
 
 /**
  * Data layer of quick capture (backlog P5-04, ADR-0052) over `/captures`. UX only: the API scopes
@@ -53,8 +59,25 @@ function useInvalidate() {
 export function useCreateCapture() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (text: string) => api.post<Capture>('/captures', { text }),
-    onSuccess: () => void invalidate(),
+    // Offline (or no response): queued and replayed later (P8-02, ADR-0068); `null` = queued.
+    mutationFn: (text: string) => {
+      const operationId = globalThis.crypto.randomUUID();
+      return sendOrQueue(
+        () =>
+          api.post<Capture>(
+            '/captures',
+            { text },
+            { headers: { [OPERATION_ID_HEADER]: operationId } },
+          ),
+        'capture.create',
+        { text },
+        operationId,
+      );
+    },
+    networkMode: 'always',
+    onSuccess: (result) => {
+      if (result !== null) void invalidate();
+    },
   });
 }
 

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useCallback, useId, useState } from 'react';
+import { OfflineSnapshotNote } from '@/components/offline/snapshot-note';
 import { QueryError } from '@/components/status/query-error';
 import { useErrorMessage } from '@/lib/api/error-messages';
 import { weekRangeLabel } from '@/lib/habits/format';
@@ -38,6 +39,8 @@ import {
 } from '@/lib/habits/queries';
 import { onboardingDismissed } from '@/lib/habits/templates';
 import type { Locale } from '@/lib/i18n/config';
+import { habitWeekSnapshot, withPendingCheckIns } from '@/lib/offline/snapshot';
+import { useOfflineSnapshot } from '@/lib/offline/use-snapshot';
 import { HabitDialog, type HabitDialogState } from './habit-dialog';
 import { HabitMatrix } from './habit-matrix';
 import type { RowAction } from './habit-row';
@@ -78,6 +81,12 @@ export function HabitsView() {
   const { mutateAsync: changeLifecycle } = useHabitLifecycle();
   const { checkIn } = useCheckIn(queryKey);
   const wide = useWideLayout();
+  // P8-02 (ADR-0068): this week's snapshot stands in while the API cannot be reached.
+  const offline = useOfflineSnapshot('habits.week', week, {
+    enabled: start === null && categoryId === null,
+    toSnapshot: habitWeekSnapshot,
+    withPending: withPendingCheckIns,
+  });
 
   const runLifecycle = useCallback(
     async (
@@ -107,7 +116,7 @@ export function HabitsView() {
     [runLifecycle],
   );
 
-  if (week.isPending || wide === null) {
+  if ((week.isPending && !offline) || wide === null) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
         <span className="sr-only">{t('loading')}</span>
@@ -116,11 +125,12 @@ export function HabitsView() {
       </div>
     );
   }
-  if (week.isError) {
+  if (week.isError && !offline) {
     return <QueryError error={week.error} onRetry={() => void week.refetch()} />;
   }
 
-  const data = week.data;
+  const data = offline?.data ?? week.data;
+  if (!data) return null;
   const calendar = data.calendar;
   const isCurrentWeek = data.from <= data.today && data.today <= data.to;
   const rangeLabel = weekRangeLabel(data.from, data.to, locale, calendar);
@@ -196,6 +206,7 @@ export function HabitsView() {
 
   return (
     <div className="flex flex-col gap-5" data-habits-view={wide ? 'matrix' : 'cards'}>
+      {offline ? <OfflineSnapshotNote savedAt={offline.savedAt} /> : null}
       {wide ? null : (
         <HabitsMobile
           week={data}

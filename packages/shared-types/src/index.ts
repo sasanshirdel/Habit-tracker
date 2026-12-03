@@ -15,6 +15,7 @@ export type {
 } from './health.js';
 export type { PageInfo, Paginated } from './pagination.js';
 export { CSRF_HEADER_NAME } from './auth.js';
+export { OPERATION_ID_HEADER } from './offline.js';
 export type {
   AuthenticatedUser,
   ConfirmEmailRequest,

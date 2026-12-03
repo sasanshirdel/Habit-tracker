@@ -177,7 +177,12 @@ describe('QuickCapture', () => {
     expect(window.sessionStorage.getItem(CAPTURE_DRAFT_KEY)).toBe('buy milk\nand bread');
     await user.keyboard('{Enter}');
     await waitFor(() =>
-      expect(http.post).toHaveBeenCalledWith('/captures', { text: 'buy milk\nand bread' }),
+      expect(http.post).toHaveBeenCalledWith(
+        '/captures',
+        { text: 'buy milk\nand bread' },
+        // P8-02: the client operation id (read by the API from P8-03).
+        { headers: { 'X-Operation-Id': expect.any(String) } },
+      ),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect((await screen.findAllByText(en.capture.saved)).length).toBeGreaterThan(0);

@@ -189,6 +189,9 @@ const SAMPLE_VALUES = {
   tokens: '420',
   // AI coach screen (P7-05): a tool action's machine-readable error code.
   code: 'not_found',
+  // Offline queue (P8-02): waiting and refused writes.
+  pending: 2,
+  failed: 1,
 };
 
 /** Rich-text tag names used by a message (`<em>…</em>` → `['em']`). */

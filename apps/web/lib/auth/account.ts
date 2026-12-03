@@ -12,6 +12,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { api, csrfTokens } from '@/lib/api/api';
+import { wipeOfflineData } from '@/lib/offline/client';
 import { dropUserData, sessionQueryKey, type SessionState } from './session';
 
 /**
@@ -76,6 +77,7 @@ export function useRevokeSession() {
       if (current) {
         csrfTokens.remember(null);
         dropUserData(queryClient);
+        await wipeOfflineData();
         queryClient.setQueryData<SessionState>(sessionQueryKey, () => ({
           status: 'signed-out',
           reason: 'signed-out',

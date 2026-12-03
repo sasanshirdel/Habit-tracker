@@ -2529,6 +2529,7 @@
     "saving": "Saving…",
     "retry": "Try again",
     "saved": "Saved to inbox",
+    "savedOffline": "Saved on this device. It will reach your inbox when you’re back online.",
     "failed": "Couldn’t save. Your note is kept on this device — try again when you’re back online.",
     "inboxLink": "{count, plural, =0 {Open inbox} one {Inbox: # note waiting} other {Inbox: # notes waiting}}",
     "close": "Close"
@@ -3238,7 +3239,7 @@
     "updateAvailable": "A new version of the app is ready.",
     "updateReload": "Reload",
     "updateLater": "Later",
-    "offlineBanner": "You’re offline. Pages that aren’t open yet can’t load, and changes can’t be saved until you reconnect.",
+    "offlineBanner": "You’re offline. Check-ins, task completions and quick captures are kept on this device and sync when you reconnect; other changes and pages not opened yet need a connection.",
     "install": {
       "title": "Install the app",
       "summary": "Add Habit Tracker to your home screen or desktop. It opens in its own window and shows a simple page when you’re offline.",
@@ -3254,5 +3255,33 @@
     "heading": "You’re offline",
     "body": "This page needs an internet connection. Check your connection, then try again. Nothing you saved before going offline is lost.",
     "retry": "Try again"
+  },
+  "offlineSync": {
+    "status": "{pending, plural, =0 {} one {# change waiting to sync} other {# changes waiting to sync}}{failed, plural, =0 {} one {, # couldn’t sync} other {, # couldn’t sync}}",
+    "pendingShort": "{count, plural, one {# pending} other {# pending}}",
+    "failedShort": "{count, plural, one {# failed} other {# failed}}",
+    "title": "Changes on this device",
+    "description": "Check-ins, task completions and quick captures made offline are kept on this device and sent in order when you’re back online.",
+    "pending": "{count, plural, =0 {Nothing is waiting to sync.} one {# change is waiting to sync.} other {# changes are waiting to sync.}}",
+    "paused": "Your session ended. Sign in again to send these changes.",
+    "syncNow": "Sync now",
+    "failedTitle": "Couldn’t sync",
+    "failedHint": "The server refused these changes. Try again, or discard them.",
+    "retry": "Retry",
+    "discard": "Discard",
+    "discarded": "Change discarded",
+    "opHabitCheckIn": "Habit check-in for {day}",
+    "opTaskStatus": "Task moved to “{status}”",
+    "opCaptureCreate": "Quick capture",
+    "snapshotNote": "Offline — showing what was saved on this device, last updated {when}.",
+    "queueFull": "Too many changes are waiting to sync. Reconnect to send them first.",
+    "synced": "{count, plural, one {# offline change synced} other {# offline changes synced}}",
+    "clear": {
+      "title": "Offline data",
+      "summary": "This device keeps this week’s habits, your open tasks and changes waiting to sync, so the app keeps working offline. It is deleted when you sign out.",
+      "button": "Clear offline data",
+      "warning": "{count, plural, one {# change that hasn’t synced will be lost.} other {# changes that haven’t synced will be lost.}}",
+      "done": "Offline data cleared"
+    }
   }
 }

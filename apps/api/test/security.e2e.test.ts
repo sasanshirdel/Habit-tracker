@@ -176,7 +176,7 @@ describe('security headers, CORS and rate limiting (P1-08)', () => {
       expect(res.headers['access-control-allow-methods']).toBe('GET,HEAD,POST,PUT,PATCH,DELETE');
       // Not a reflection of what was requested.
       expect(res.headers['access-control-allow-headers']).toBe(
-        'Accept,Accept-Language,Content-Type,X-Request-Id,X-CSRF-Token',
+        'Accept,Accept-Language,Content-Type,X-Request-Id,X-CSRF-Token,X-Operation-Id',
       );
       expect(res.headers['access-control-max-age']).toBe('600');
     });

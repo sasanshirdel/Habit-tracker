@@ -227,11 +227,12 @@ function CaptureForm() {
     busy.current = true;
     writeDraft(text);
     try {
-      await create.mutateAsync(value);
+      const saved = await create.mutateAsync(value);
       writeDraft('');
       setFailed(false);
       closeQuickCapture();
-      toast({ title: t('saved'), variant: 'success' });
+      // `null`: kept on this device and sent once the app is back online (P8-02).
+      toast({ title: saved === null ? t('savedOffline') : t('saved'), variant: 'success' });
     } catch {
       setFailed(true);
     } finally {

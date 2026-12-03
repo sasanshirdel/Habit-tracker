@@ -11,6 +11,7 @@ import type {
 import type { SignInCredentials } from '@habit/shared-validation';
 import type { QueryClient } from '@tanstack/react-query';
 import { api, csrfTokens, publicApi } from '@/lib/api/api';
+import { forgetOtherUsers, wipeOfflineData } from '@/lib/offline/client';
 import { dropUserData, sessionQueryKey, type SessionState } from './session';
 
 /**
@@ -40,6 +41,8 @@ export async function signIn(
   csrfTokens.remember(csrfToken);
   // Anything cached belonged to whoever was signed in before (or to nobody).
   dropUserData(queryClient);
+  // Offline data of any other account leaves this device (P8-02, ADR-0068).
+  void forgetOtherUsers(user.id);
   setSession(queryClient, { status: 'signed-in', user });
   return user;
 }
@@ -53,6 +56,8 @@ export async function signOut(queryClient: QueryClient): Promise<void> {
   await api.post<void>('/auth/logout');
   csrfTokens.remember(null);
   dropUserData(queryClient);
+  // Queued writes and snapshots are deleted from the device (P8-02, ADR-0068).
+  await wipeOfflineData();
   setSession(queryClient, { status: 'signed-out', reason: 'signed-out' });
 }
 
