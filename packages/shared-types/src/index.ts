@@ -305,6 +305,23 @@ export type {
   CaptureList,
   CaptureStatus,
 } from './captures.js';
+export {
+  NOTIFICATION_CATEGORIES,
+  NOTIFICATION_CHANNELS,
+  NOTIFICATION_LIMITS,
+} from './notifications.js';
+export type {
+  AppNotification,
+  NotificationCategory,
+  NotificationChannel,
+  NotificationChannelInfo,
+  NotificationChannelToggles,
+  NotificationList,
+  NotificationParams,
+  NotificationPreferences,
+  NotificationQuietHours,
+  NotificationUnreadCount,
+} from './notifications.js';
 export { WELLBEING_LIMITS, WELLBEING_METRICS } from './wellbeing.js';
 export type {
   MoodRecord,

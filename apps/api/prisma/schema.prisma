@@ -209,6 +209,10 @@ model User {
   aiToolActions        AiToolAction[]
   aiPlanDrafts         AiPlanDraft[]
   idempotencyKeys      IdempotencyKey[]
+  notifications        Notification[]
+  notificationPrefs    NotificationPreference[]
+  notificationSettings NotificationSettings?
+  notificationDelivery NotificationDelivery[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1824,4 +1828,91 @@ model IdempotencyKey {
   @@unique([userId, key])
   @@index([expiresAt])
   @@map("idempotency_keys")
+}
+
+/// One notification of a user (P8-04, ADR-0070). Holds message keys and parameters, never rendered
+/// text, so it is shown in the language the user reads it in. The row is the in-app channel; other
+/// channels are tracked in `notification_deliveries`.
+model Notification {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  /// habits | tasks | goals | focus | milestones | inactivity | reports (CHECK in the migration).
+  category    String
+  /// Producer-defined type, e.g. `review.weekly_ready`.
+  type        String
+  titleKey    String    @map("title_key")
+  bodyKey     String?   @map("body_key")
+  /// Message parameters (strings ≤ 200 characters and numbers only).
+  params      Json      @default("{}")
+  /// In-app path without the locale, e.g. `/reviews`.
+  link        String?
+  /// At most one notification per (user, dedupe key); null = no de-duplication.
+  dedupeKey   String?   @map("dedupe_key")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  readAt      DateTime? @map("read_at") @db.Timestamptz(3)
+  /// Dismissed (hidden from the centre); kept until the purge so its dedupe key still holds.
+  dismissedAt DateTime? @map("dismissed_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([expiresAt])
+  @@map("notifications")
+}
+
+/// One per (user, category, channel) the user has chosen; a missing row means the default (P8-04).
+model NotificationPreference {
+  userId    String   @map("user_id") @db.Uuid
+  category  String
+  /// in_app | push | email
+  channel   String
+  enabled   Boolean
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, category, channel])
+  @@map("notification_preferences")
+}
+
+/// Per-user notification settings (P8-04): quiet hours as minutes after local midnight, read in the
+/// profile time zone (`user_preferences.timezone`, not copied here).
+model NotificationSettings {
+  userId            String   @id @map("user_id") @db.Uuid
+  quietHoursEnabled Boolean  @default(false) @map("quiet_hours_enabled")
+  quietStartMinute  Int      @default(1320) @map("quiet_start_minute")
+  quietEndMinute    Int      @default(420) @map("quiet_end_minute")
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_settings")
+}
+
+/// One delivery attempt record per (notification, channel) (P8-04): in_app is `delivered` when the
+/// row is stored; push and email are `skipped` (`channel_unavailable`) until #73 / #74 enable them.
+model NotificationDelivery {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  notificationId String    @map("notification_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  /// in_app | push | email
+  channel        String
+  /// queued | delivered | skipped | failed
+  status         String
+  /// Why it was skipped or failed (`channel_unavailable`, `adapter_error`), else null.
+  reason         String?
+  /// When it may be sent: later than `created_at` when quiet hours deferred it.
+  scheduledFor   DateTime  @map("scheduled_for") @db.Timestamptz(3)
+  attemptedAt    DateTime? @map("attempted_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, channel])
+  @@index([userId])
+  @@map("notification_deliveries")
 }
