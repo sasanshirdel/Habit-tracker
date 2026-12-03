@@ -3,7 +3,12 @@ import type {
   CorsOptions,
   CorsOptionsDelegate,
 } from '@nestjs/common/interfaces/external/cors-options.interface.js';
-import { CSRF_HEADER_NAME, OPERATION_ID_HEADER } from '@habit/shared-types';
+import {
+  CSRF_HEADER_NAME,
+  IDEMPOTENCY_KEY_HEADER,
+  IDEMPOTENT_REPLAYED_HEADER,
+  OPERATION_ID_HEADER,
+} from '@habit/shared-types';
 import { REQUEST_ID_HEADER } from '../request/request-context.js';
 
 /**
@@ -79,7 +84,8 @@ export function corsOptions(origins: readonly string[]): CorsOptions {
     methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'],
     // `X-CSRF-Token` since P2-03 (ADR-0019): the web app sends it on state-changing requests.
     // `X-Operation-Id` since P8-02 (ADR-0068): replays of the offline queue carry their client
-    // operation id (not read by the API until the sync endpoint, P8-03).
+    // operation id; `Idempotency-Key` (its synonym) and the exposed `Idempotent-Replayed` since
+    // P8-03 (ADR-0069), which stores and replays responses per operation id.
     allowedHeaders: [
       'Accept',
       'Accept-Language',
@@ -87,8 +93,9 @@ export function corsOptions(origins: readonly string[]): CorsOptions {
       'X-Request-Id',
       CSRF_HEADER_NAME,
       OPERATION_ID_HEADER,
+      IDEMPOTENCY_KEY_HEADER,
     ],
-    exposedHeaders: [REQUEST_ID_HEADER, ...RATE_LIMIT_EXPOSED_HEADERS],
+    exposedHeaders: [REQUEST_ID_HEADER, ...RATE_LIMIT_EXPOSED_HEADERS, IDEMPOTENT_REPLAYED_HEADER],
     maxAge: 600,
     optionsSuccessStatus: 204,
   };

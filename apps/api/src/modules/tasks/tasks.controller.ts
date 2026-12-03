@@ -32,9 +32,10 @@ import type {
   TaskUpdateRequest,
 } from '@habit/shared-validation';
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
+import { Idempotent } from '../../common/idempotency/idempotent.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index.js';
-import { TaskService } from './task.service.js';
+import { TaskService, TaskWriteError } from './task.service.js';
 import { toTasksApiError } from './tasks-api.errors.js';
 import {
   checklistItemCreateBodySchema,
@@ -163,16 +164,34 @@ export class TasksController {
   @ApiDoc({
     operationId: 'updateTask',
     summary: 'Edit a task, change its status or tags',
-    description: `Archived tasks are read-only (409 \`TASK_ARCHIVED\`). ${PROTECTED_NOTE}`,
+    description:
+      'Archived tasks are read-only (409 `TASK_ARCHIVED`). With `expectedVersion`, a task that ' +
+      'changed meanwhile answers 409 `VERSION_CONFLICT` with the current task in ' +
+      '`details.current` (P8-03, ADR-0069). Replayable with an operation id (`X-Operation-Id`). ' +
+      PROTECTED_NOTE,
     responses: { 200: one('The task after the edit.'), 400: invalid, 404: notFound, 409: conflict },
   })
+  @Idempotent()
   @Patch(':taskId')
-  update(
+  async update(
     @CurrentUser() user: RequestPrincipal,
     @taskId() id: string,
     @Body(new ZodValidationPipe(taskUpdateBodySchema)) body: TaskUpdateRequest,
   ): Promise<Task> {
-    return mapped(() => this.tasks.update(user.userId, id, body));
+    try {
+      return await this.tasks.update(user.userId, id, body);
+    } catch (error) {
+      // P8-03 (ADR-0069): a stale client gets the server's task to show and resolve against.
+      if (error instanceof TaskWriteError && error.code === 'VERSION_CONFLICT') {
+        const current = await this.tasks.get(user.userId, id).catch(() => undefined);
+        if (current) {
+          throw toTasksApiError(
+            new TaskWriteError(error.code, error.message, { ...error.details, current }),
+          );
+        }
+      }
+      throw toTasksApiError(error);
+    }
   }
 
   @ApiDoc({

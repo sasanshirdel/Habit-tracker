@@ -173,24 +173,29 @@ export const habitNotFoundErrorSchema = component(
 
 export const checkInConflictErrorSchema = component(
   errorEnvelopeWith(
-    z.enum(['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED', 'HABIT_ARCHIVED']),
-    z.strictObject({ currentVersion: z.int().min(1).nullable() }).optional(),
+    z.enum(['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED', 'HABIT_ARCHIVED', 'CONFLICT']),
+    z
+      .strictObject({
+        currentVersion: z.int().min(1).nullable().optional(),
+        reason: z.literal('operation_in_progress').optional(),
+      })
+      .optional(),
   ),
   {
     id: 'CheckInConflictError',
     description:
-      '409: `VERSION_CONFLICT` (the record is not the `expectedVersion`; `details.currentVersion` is the stored one, `null` = no record), `IDEMPOTENCY_KEY_REUSED` (this `operationId` was used for a different request) or `HABIT_ARCHIVED` (restore the habit first).',
+      '409: `VERSION_CONFLICT` (the record is not the `expectedVersion`; `details.currentVersion` is the stored one, `null` = no record), `IDEMPOTENCY_KEY_REUSED` (this `operationId` was used for a different request) `HABIT_ARCHIVED` (restore the habit first), or `CONFLICT` with `details.reason` `operation_in_progress` (a retry with the same `X-Operation-Id` while the first still runs, P8-03).',
   },
 );
 
 export const checkInRefusedErrorSchema = component(
   errorEnvelopeWith(
-    z.enum(['DATE_IN_FUTURE', 'DATE_NOT_TRACKED', 'SKIP_NOT_ALLOWED']),
+    z.enum(['DATE_IN_FUTURE', 'DATE_NOT_TRACKED', 'SKIP_NOT_ALLOWED', 'IDEMPOTENCY_KEY_REUSED']),
     z.unknown().optional(),
   ),
   {
     id: 'CheckInRefusedError',
     description:
-      '422: `DATE_IN_FUTURE` (after your today in your profile time zone), `DATE_NOT_TRACKED` (before the habit’s start, after its end, archived, or no schedule that day) or `SKIP_NOT_ALLOWED` (only scheduled, not paused days can be skipped).',
+      '422: `DATE_IN_FUTURE` (after your today in your profile time zone), `DATE_NOT_TRACKED` (before the habit’s start, after its end, archived, or no schedule that day) `SKIP_NOT_ALLOWED` (only scheduled, not paused days can be skipped), or `IDEMPOTENCY_KEY_REUSED` (the `X-Operation-Id` header was used for a different request, P8-03).',
   },
 );

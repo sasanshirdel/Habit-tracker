@@ -17,8 +17,9 @@ import { createOfflineSync, type SyncState } from './sync';
 /**
  * The browser's offline layer (backlog P8-02, ADR-0068): the page's one sync manager over
  * IndexedDB, Web Locks and BroadcastChannel, and what each queued write sends. Writes carry their
- * client operation id in `X-Operation-Id` (and check-ins in their body, where the API already
- * deduplicates them, ADR-0031).
+ * client operation id in `X-Operation-Id`, which the API deduplicates on these routes (P8-03,
+ * ADR-0069: a retry after a lost response is answered from the stored response); check-ins also
+ * send it in their body (ADR-0031).
  */
 
 export function sendOfflineOp(op: OfflineOp): Promise<unknown> {
@@ -39,12 +40,16 @@ export function sendOfflineOp(op: OfflineOp): Promise<unknown> {
         options,
       );
     }
-    case 'task.setStatus':
+    case 'task.setStatus': {
+      // P8-03 (ADR-0069): sent against the version the change was made on, so a task that
+      // changed elsewhere meanwhile answers 409 `VERSION_CONFLICT` instead of being overwritten.
+      const { taskId, status, expectedVersion } = op.payload;
       return api.patch(
-        `/tasks/${encodeURIComponent(op.payload.taskId)}`,
-        { status: op.payload.status },
+        `/tasks/${encodeURIComponent(taskId)}`,
+        { status, ...(expectedVersion === undefined ? {} : { expectedVersion }) },
         options,
       );
+    }
     case 'capture.create':
       return api.post('/captures', { text: op.payload.text }, options);
   }

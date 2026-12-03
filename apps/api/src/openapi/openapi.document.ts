@@ -3,8 +3,16 @@ import { METHOD_METADATA, PATH_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/com
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { MetadataScanner, Reflector, type ModulesContainer } from '@nestjs/core';
 import { z } from 'zod';
-import { CSRF_HEADER_NAME } from '@habit/shared-types';
+import {
+  CSRF_HEADER_NAME,
+  IDEMPOTENCY_KEY_HEADER,
+  IDEMPOTENCY_TTL_DAYS,
+  IDEMPOTENT_REPLAYED_HEADER,
+  OPERATION_ID_HEADER,
+  OPERATION_ID_PATTERN,
+} from '@habit/shared-types';
 import { isUnsafeMethod, routeAuthPolicy, type RouteAuthPolicy } from '../common/auth/index.js';
+import { isIdempotentRoute } from '../common/idempotency/idempotent.js';
 import { REQUEST_ID_HEADER } from '../common/request/request-context.js';
 import { ZodValidationPipe } from '../common/validation/zod-validation.pipe.js';
 import { routeRateLimitPolicies } from '../rate-limit/rate-limit.guard.js';
@@ -18,6 +26,7 @@ import {
 import {
   apiErrorSchema,
   csrfFailedErrorSchema,
+  idempotencyKeyReusedErrorSchema,
   rateLimitedErrorSchema,
   unauthenticatedErrorSchema,
   validationFailedErrorSchema,
@@ -118,7 +127,36 @@ const HEADERS: Record<string, Json> = {
     description: 'Seconds to wait before retrying.',
     schema: { type: 'integer', minimum: 1 },
   },
+  IdempotentReplayed: {
+    description:
+      '`true` when this is the stored response of an earlier request with the same operation id ' +
+      '(P8-03, ADR-0069); absent on a first answer.',
+    schema: { type: 'string', enum: ['true'] },
+  },
 };
+
+/** Header parameters of a route marked `@Idempotent()` (P8-03, ADR-0069). */
+const IDEMPOTENCY_PARAMETERS: Json[] = [
+  {
+    name: OPERATION_ID_HEADER,
+    in: 'header',
+    required: false,
+    description:
+      `Client operation id (8..128 of \`[A-Za-z0-9_-]\`, e.g. a UUID). The first response is stored ` +
+      `for ${IDEMPOTENCY_TTL_DAYS} days per user and replayed for a retry of the same request ` +
+      '(`Idempotent-Replayed: true`); the same id with a different request is 422 ' +
+      '`IDEMPOTENCY_KEY_REUSED`, and a retry while the first still runs is 409 `CONFLICT` ' +
+      '(`details.reason` `operation_in_progress`). Errors are not stored.',
+    schema: { type: 'string', pattern: OPERATION_ID_PATTERN.source },
+  },
+  {
+    name: IDEMPOTENCY_KEY_HEADER,
+    in: 'header',
+    required: false,
+    description: `Synonym of \`${OPERATION_ID_HEADER}\` (must equal it when both are sent).`,
+    schema: { type: 'string', pattern: OPERATION_ID_PATTERN.source },
+  },
+];
 
 /**
  * Authentication (P2-03, ADR-0019): the session cookie, plus the CSRF header on state-changing
@@ -353,6 +391,7 @@ export function buildOpenApiDocument(
             policies: routeRateLimitPolicies(reflector, handler, controller),
             auth: routeAuthPolicy(reflector, handler, controller),
             method,
+            idempotent: isIdempotentRoute(reflector, handler),
           });
           operations.push({ path: converted.path, method, object });
         } catch (error) {
@@ -394,6 +433,8 @@ interface OperationInput {
   auth: RouteAuthPolicy;
   /** Lower-case HTTP method. */
   method: string;
+  /** Marked `@Idempotent()`: honours an operation id (P8-03, ADR-0069). */
+  idempotent: boolean;
 }
 
 function zodPipeOf(arg: RouteArg): ZodValidationPipe<z.ZodType> | undefined {
@@ -480,6 +521,23 @@ function buildOperation(input: OperationInput): Json {
     responses[String(status)] = response(doc.responses[status]!, {
       rateLimitHeaders: rateLimited && status < 400,
     });
+    if (input.idempotent && status < 300) {
+      (responses[String(status)]!.headers as Json)[IDEMPOTENT_REPLAYED_HEADER] =
+        headerRef('IdempotentReplayed');
+    }
+  }
+  if (input.idempotent) {
+    parameters.push(...IDEMPOTENCY_PARAMETERS);
+    if (!responses['422']) {
+      responses['422'] = response(
+        {
+          description:
+            'The operation id was already used for a different request (`IDEMPOTENCY_KEY_REUSED`).',
+          schema: idempotencyKeyReusedErrorSchema,
+        },
+        { rateLimitHeaders: false },
+      );
+    }
   }
   if (validated && !responses['400']) {
     responses['400'] = response(

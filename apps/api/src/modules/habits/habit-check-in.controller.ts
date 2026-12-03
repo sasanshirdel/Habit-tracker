@@ -3,6 +3,7 @@ import type { HabitCheckInResult, HabitStatusRange } from '@habit/shared-types';
 import type { HabitCheckInRequest, HabitStatusRangeQuery } from '@habit/shared-validation';
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ApiException } from '../../common/errors/api-exception.js';
+import { Idempotent } from '../../common/idempotency/idempotent.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index.js';
 import {
@@ -84,6 +85,7 @@ export class HabitCheckInController {
       422: { description: 'The day cannot take this check-in.', schema: checkInRefusedErrorSchema },
     },
   })
+  @Idempotent()
   @HttpCode(HttpStatus.OK)
   @Post('check-ins')
   async checkIn(

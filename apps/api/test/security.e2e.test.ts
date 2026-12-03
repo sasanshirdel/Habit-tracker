@@ -151,7 +151,7 @@ describe('security headers, CORS and rate limiting (P1-08)', () => {
       expect(res.headers['access-control-allow-origin']).toBe(ALLOWED_ORIGIN);
       expect(res.headers['access-control-allow-credentials']).toBe('true');
       expect(res.headers['access-control-expose-headers']).toBe(
-        'x-request-id,Retry-After,RateLimit-Limit,RateLimit-Remaining,RateLimit-Reset',
+        'x-request-id,Retry-After,RateLimit-Limit,RateLimit-Remaining,RateLimit-Reset,Idempotent-Replayed',
       );
       expect(res.headers.vary).toMatch(/Origin/);
     });
@@ -176,7 +176,7 @@ describe('security headers, CORS and rate limiting (P1-08)', () => {
       expect(res.headers['access-control-allow-methods']).toBe('GET,HEAD,POST,PUT,PATCH,DELETE');
       // Not a reflection of what was requested.
       expect(res.headers['access-control-allow-headers']).toBe(
-        'Accept,Accept-Language,Content-Type,X-Request-Id,X-CSRF-Token,X-Operation-Id',
+        'Accept,Accept-Language,Content-Type,X-Request-Id,X-CSRF-Token,X-Operation-Id,Idempotency-Key',
       );
       expect(res.headers['access-control-max-age']).toBe('600');
     });

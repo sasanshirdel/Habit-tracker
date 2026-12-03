@@ -191,9 +191,12 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'planner',
         'recommendations',
         'reviews',
+        'sync',
         'tasks',
         'wellbeing',
       ]);
+      // P8-03 (ADR-0069): idempotency records are a replay cache, left out; the section is empty.
+      expect(doc.sections.sync).toEqual({});
       // P5-05 (ADR-0053): never opted in → no settings and no records.
       expect(doc.sections.wellbeing).toEqual({ settings: null, records: [] });
       // P7-02 (ADR-0062): AI usage metadata (no prompts); none yet. P7-03 (ADR-0063): coach

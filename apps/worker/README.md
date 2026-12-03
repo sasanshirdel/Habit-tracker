@@ -37,7 +37,8 @@ deleted habits, goals and tasks, and (P6-01, ADR-0055) `analytics.materialise-da
 (metric snapshots of the last 8 closed local days of every user) and
 `analytics.recompute-stale-15m` every 15 minutes (snapshots marked stale by corrections), and (P6-05, ADR-0059)
 `experiments.advance-hourly` at minute 20 of every hour (starts and evaluates experiments on each user's local date), and (P6-06, ADR-0060)
-`reviews.generate-hourly` at minute 40 of every hour (stores the generated weekly and monthly reviews of periods that closed in each user's time zone). A run missed while no
+`reviews.generate-hourly` at minute 40 of every hour (stores the generated weekly and monthly reviews of periods that closed in each user's time zone), and (P8-03, ADR-0069)
+`sync.idempotency-purge-hourly` at minute 25 of every hour (deletes expired idempotency records). A run missed while no
 worker was up executes once when one is back. `JOB_SCHEDULES_ENABLED=false` skips registration
 (integration tests; a deployment that triggers the jobs itself). To run one now, enqueue the job
 (empty payload) — all are idempotent.

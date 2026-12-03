@@ -29,3 +29,4 @@ export {
   toValidationIssues,
   validationFailed,
 } from './validation/zod-validation.pipe.js';
+export { IDEMPOTENT_METADATA, Idempotent, isIdempotentRoute } from './idempotency/idempotent.js';

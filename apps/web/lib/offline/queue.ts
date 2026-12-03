@@ -1,4 +1,11 @@
-import type { OfflineOp, OfflineOpType, OfflinePayloads, OfflineStore } from './store';
+import { OPERATION_IN_PROGRESS_REASON } from '@habit/shared-types';
+import type {
+  OfflineConflict,
+  OfflineOp,
+  OfflineOpType,
+  OfflinePayloads,
+  OfflineStore,
+} from './store';
 
 /**
  * The operation queue's rules (backlog P8-02, ADR-0068 §2), pure over an {@link OfflineStore}:
@@ -34,12 +41,47 @@ export type FailureClass = 'pause' | 'retry' | 'fail';
 interface ErrorLike {
   code?: unknown;
   status?: unknown;
+  details?: unknown;
+}
+
+function detailsOf(e: ErrorLike): Record<string, unknown> {
+  return typeof e.details === 'object' && e.details !== null
+    ? (e.details as Record<string, unknown>)
+    : {};
+}
+
+/**
+ * The server's record from a 409 `VERSION_CONFLICT` of a task status change (`details.current`,
+ * P8-03), reduced to what the conflict UI shows; `null` for anything else.
+ */
+export function conflictOf(op: OfflineOp, error: unknown): OfflineConflict | null {
+  if (op.type !== 'task.setStatus') return null;
+  const e = (typeof error === 'object' && error !== null ? error : {}) as ErrorLike;
+  if (e.status !== 409 || e.code !== 'VERSION_CONFLICT') return null;
+  const current = detailsOf(e).current as Record<string, unknown> | undefined;
+  if (
+    !current ||
+    typeof current.version !== 'number' ||
+    typeof current.status !== 'string' ||
+    typeof current.title !== 'string'
+  ) {
+    return null;
+  }
+  return { version: current.version, status: current.status, title: current.title };
 }
 
 export function classifyFailure(error: unknown): FailureClass {
   const e = (typeof error === 'object' && error !== null ? error : {}) as ErrorLike;
   const status = typeof e.status === 'number' ? e.status : undefined;
   if (status === 401 || e.code === 'UNAUTHENTICATED') return 'pause';
+  // P8-03 (ADR-0069): the first attempt with this operation id is still running on the server.
+  if (
+    status === 409 &&
+    e.code === 'CONFLICT' &&
+    detailsOf(e).reason === OPERATION_IN_PROGRESS_REASON
+  ) {
+    return 'retry';
+  }
   if (status === undefined) return 'retry'; // NETWORK_ERROR, TIMEOUT, or not an API error at all
   if (status >= 500 || status === 408 || status === 429) return 'retry';
   if (status >= 400) return 'fail';
@@ -95,6 +137,8 @@ export async function enqueue<K extends OfflineOpType>(
 export interface ReplayResult {
   sent: number;
   failed: number;
+  /** Task changes the server refused because the task changed elsewhere (P8-03). */
+  conflicts: number;
   /** A 401 stopped the replay. */
   paused: boolean;
   /** Pending operations left (waiting for backoff or after a retryable failure). */
@@ -118,7 +162,7 @@ export async function replayQueue(
   send: (op: OfflineOp) => Promise<unknown>,
   options: ReplayOptions,
 ): Promise<ReplayResult> {
-  const result: ReplayResult = { sent: 0, failed: 0, paused: false, waiting: 0 };
+  const result: ReplayResult = { sent: 0, failed: 0, conflicts: 0, paused: false, waiting: 0 };
   const ops = (await store.listOps()).filter(
     (op) => op.userId === options.userId && op.status === 'pending',
   );
@@ -128,14 +172,22 @@ export async function replayQueue(
       result.waiting = ops.length - i;
       return result;
     }
+    const sendable = op;
     try {
-      await send(op);
+      const response = await send(sendable);
       await store.deleteOp(op.id);
       result.sent += 1;
+      await chainVersion(store, ops, i, response);
     } catch (error) {
       const kind = classifyFailure(error);
       const attempts = op.attempts + 1;
       const lastError = errorCode(error);
+      const conflict = conflictOf(sendable, error);
+      if (conflict) {
+        await store.putOp({ ...sendable, attempts, lastError, status: 'conflict', conflict });
+        result.conflicts += 1;
+        continue;
+      }
       if (kind === 'pause') {
         await store.putOp({ ...op, lastError });
         result.paused = true;
@@ -153,6 +205,63 @@ export async function replayQueue(
     }
   }
   return result;
+}
+
+/**
+ * Several status changes of one task queued offline were all made against the version seen then.
+ * Once one is accepted, the task's new version is this device's own doing, so the later changes
+ * of that task still waiting (made against the same version) are moved onto it — stored, so it
+ * holds across replays — instead of reporting a conflict with themselves.
+ */
+async function chainVersion(
+  store: OfflineStore,
+  ops: OfflineOp[],
+  index: number,
+  response: unknown,
+): Promise<void> {
+  const done = ops[index]!;
+  if (done.type !== 'task.setStatus' || done.payload.expectedVersion === undefined) return;
+  const version = (response as { version?: unknown } | null)?.version;
+  if (typeof version !== 'number') return;
+  for (let j = index + 1; j < ops.length; j += 1) {
+    const later = ops[j]!;
+    if (
+      later.type === 'task.setStatus' &&
+      later.payload.taskId === done.payload.taskId &&
+      later.payload.expectedVersion === done.payload.expectedVersion
+    ) {
+      const moved: OfflineOp = {
+        ...later,
+        payload: { ...later.payload, expectedVersion: version },
+      };
+      ops[j] = moved;
+      await store.putOp(moved);
+    }
+  }
+}
+
+/**
+ * Resolves a `conflict` (P8-03): `keep` drops the queued change (the server's state stays);
+ * `apply` sends it again against the server's current version (it keeps its place in line).
+ */
+export async function resolveConflict(
+  store: OfflineStore,
+  id: string,
+  choice: 'keep' | 'apply',
+): Promise<void> {
+  const op = (await store.listOps()).find((o) => o.id === id);
+  if (!op || op.status !== 'conflict') return;
+  if (choice === 'keep' || op.type !== 'task.setStatus' || !op.conflict) {
+    await store.deleteOp(id);
+    return;
+  }
+  await store.putOp({
+    ...op,
+    payload: { ...op.payload, expectedVersion: op.conflict.version },
+    status: 'pending',
+    conflict: null,
+    nextAttemptAt: 0,
+  });
 }
 
 /** Puts a failed operation back in line (it keeps its place: FIFO by creation). */

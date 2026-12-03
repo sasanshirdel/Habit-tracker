@@ -15,7 +15,15 @@ export type {
 } from './health.js';
 export type { PageInfo, Paginated } from './pagination.js';
 export { CSRF_HEADER_NAME } from './auth.js';
-export { OPERATION_ID_HEADER } from './offline.js';
+export {
+  IDEMPOTENCY_KEY_HEADER,
+  IDEMPOTENCY_TTL_DAYS,
+  IDEMPOTENT_REPLAYED_HEADER,
+  OPERATION_ID_HEADER,
+  OPERATION_ID_PATTERN,
+  OPERATION_IN_PROGRESS_REASON,
+  OPERATION_NOT_SYNCABLE_REASON,
+} from './offline.js';
 export type {
   AuthenticatedUser,
   ConfirmEmailRequest,

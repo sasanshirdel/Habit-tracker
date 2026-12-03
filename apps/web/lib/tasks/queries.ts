@@ -182,13 +182,13 @@ function patchCachedStatus(queryClient: QueryClient, taskId: string, status: Tas
 export function useMoveTask() {
   const queryClient = useQueryClient();
   return useMutation({
-    // Offline (or no response): queued and replayed later without `expectedVersion` (P8-02,
-    // ADR-0068); `null` = queued, the optimistic status stays.
+    // Offline (or no response): queued and replayed later against the version seen now (P8-03,
+    // ADR-0069: a conflict is shown, never overwritten); `null` = queued, the status stays.
     mutationFn: ({ task, status }: { task: Pick<Task, 'id' | 'version'>; status: TaskStatus }) =>
       sendOrQueue(
         () => api.patch<Task>(`/tasks/${task.id}`, { status, expectedVersion: task.version }),
         'task.setStatus',
-        { taskId: task.id, status },
+        { taskId: task.id, status, expectedVersion: task.version },
         globalThis.crypto.randomUUID(),
       ),
     networkMode: 'always',

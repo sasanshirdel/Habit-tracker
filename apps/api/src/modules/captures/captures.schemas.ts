@@ -97,7 +97,9 @@ export const captureConflictErrorSchema = component(
     z
       .strictObject({
         currentVersion: z.int().min(1).optional(),
-        reason: z.enum(['not_in_inbox', 'not_discarded', 'inbox_limit']).optional(),
+        reason: z
+          .enum(['not_in_inbox', 'not_discarded', 'inbox_limit', 'operation_in_progress'])
+          .optional(),
         status: z.enum(['inbox', 'converted', 'discarded']).optional(),
         limit: z.int().min(1).optional(),
       })
@@ -106,6 +108,6 @@ export const captureConflictErrorSchema = component(
   {
     id: 'CaptureConflictError',
     description:
-      '409: `VERSION_CONFLICT` (`details.currentVersion`), or `CONFLICT` with `details.reason` `not_in_inbox` / `not_discarded` (`details.status`) or `inbox_limit` (`details.limit`).',
+      '409: `VERSION_CONFLICT` (`details.currentVersion`), or `CONFLICT` with `details.reason` `not_in_inbox` / `not_discarded` (`details.status`) `inbox_limit` (`details.limit`) or `operation_in_progress` (a retry with the same operation id while the first still runs, P8-03).',
   },
 );

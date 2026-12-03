@@ -208,6 +208,7 @@ model User {
   aiMessages           AiMessage[]
   aiToolActions        AiToolAction[]
   aiPlanDrafts         AiPlanDraft[]
+  idempotencyKeys      IdempotencyKey[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1794,4 +1795,33 @@ model AiPlanDraft {
   @@index([userId, createdAt(sort: Desc)])
   @@index([goalId])
   @@map("ai_plan_drafts")
+}
+
+/// Server-side idempotency of replayed offline writes (P8-03, ADR-0069): one row per operation id
+/// (`X-Operation-Id` / `Idempotency-Key`) a user sent on an allow-listed route. Holds the request's
+/// fingerprint and, once finished, the response to replay. Expires after 7 days (hourly purge).
+/// Not exported (a technical replay cache); cascades from users.
+model IdempotencyKey {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  /// The client's operation id (8..128 of [A-Za-z0-9_-]; the queue sends UUIDs).
+  key            String
+  method         String
+  /// The route template, e.g. `PATCH /api/v1/tasks/:taskId`.
+  route          String
+  /// SHA-256 (hex) of method, path and canonical JSON body.
+  requestHash    String    @map("request_hash")
+  /// in_progress | completed
+  status         String
+  responseStatus Int?      @map("response_status")
+  responseBody   Json?     @map("response_body")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
 }
