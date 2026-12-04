@@ -214,6 +214,7 @@ model User {
   notificationSettings NotificationSettings?
   notificationDelivery NotificationDelivery[]
   pushSubscriptions    PushSubscription[]
+  planAssignments      UserPlanAssignment[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -1967,4 +1968,109 @@ model PushSubscription {
   @@index([userId])
   @@index([sessionId])
   @@map("push_subscriptions")
+}
+
+/// Plan catalog (backlog P9-01, ADR-0074): a commercial plan by stable key (`free`, `pro`). System
+/// data, not per user and not exported. Names are stored per language (`{"en": …, "fa": …}`,
+/// CHECK). What a plan grants and costs lives on its versions.
+model Plan {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  /// Stable key, e.g. `free`, `pro` (CHECK: lowercase, digits, `_`, 2..32).
+  key       String        @unique
+  /// `{"en": string, "fa": string}`, each 1..60 characters (CHECK).
+  names     Json
+  sortOrder Int           @default(0) @map("sort_order")
+  /// Inactive plans are hidden from the catalog; assigned users keep their version.
+  active    Boolean       @default(true)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  versions  PlanVersion[]
+
+  @@map("plans")
+}
+
+/// One version of a plan (P9-01, ADR-0074): `draft` → `published` → `retired`. A published or
+/// retired version is immutable (trigger), as are its entitlements and price amounts, so a change
+/// to a plan is a new version and users assigned to an older one keep it. At most one published
+/// version per plan (partial unique index `plan_versions_one_published_per_plan`).
+model PlanVersion {
+  id           String               @id @default(uuid(7)) @db.Uuid
+  planId       String               @map("plan_id") @db.Uuid
+  plan         Plan                 @relation(fields: [planId], references: [id], onDelete: Restrict)
+  /// 1, 2, 3 … per plan (CHECK ≥ 1).
+  version      Int
+  /// `draft` | `published` | `retired` (CHECK, with the timestamps below).
+  status       String               @default("draft")
+  /// Why this version exists (≤ 500); never shown to users.
+  notes        String?
+  publishedAt  DateTime?            @map("published_at") @db.Timestamptz(3)
+  retiredAt    DateTime?            @map("retired_at") @db.Timestamptz(3)
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  entitlements PlanEntitlement[]
+  prices       PlanPrice[]
+  assignments  UserPlanAssignment[]
+
+  @@unique([planId, version])
+  @@map("plan_versions")
+}
+
+/// One entitlement of a plan version (P9-01, ADR-0074): `boolean` (a feature flag, `boolValue`)
+/// or `limit` (a count, `limitValue`; null = unlimited). Keys come from `ENTITLEMENT_DEFINITIONS`
+/// in `@habit/shared-types`.
+model PlanEntitlement {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  planVersionId String      @map("plan_version_id") @db.Uuid
+  planVersion   PlanVersion @relation(fields: [planVersionId], references: [id], onDelete: Cascade)
+  key           String
+  /// `boolean` | `limit` (CHECK, with the value columns).
+  kind          String
+  boolValue     Boolean?    @map("bool_value")
+  limitValue    BigInt?     @map("limit_value")
+
+  @@unique([planVersionId, key])
+  @@map("plan_entitlements")
+}
+
+/// A price of a plan version (P9-01, ADR-0074): integer minor units of one currency (`IRR` in
+/// rials, `USD` in cents), never converted. Only `active` prices are shown; `placeholder` ones
+/// never are (CHECK). `externalRef` is reserved for a future payment provider (decision #64).
+model PlanPrice {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  planVersionId String      @map("plan_version_id") @db.Uuid
+  planVersion   PlanVersion @relation(fields: [planVersionId], references: [id], onDelete: Cascade)
+  /// `IRR` | `USD` (CHECK).
+  currency      String
+  amountMinor   BigInt      @map("amount_minor")
+  /// `month` | `year` | `lifetime` (CHECK).
+  interval      String
+  active        Boolean     @default(false)
+  placeholder   Boolean     @default(true)
+  externalRef   String?     @map("external_ref")
+
+  @@unique([planVersionId, currency, interval])
+  @@map("plan_prices")
+}
+
+/// The plan version a user is on (P9-01, ADR-0074). No row (or none current) = the published
+/// version of `free`. At most one `active` / `trial` row per user (partial unique index). Never a
+/// draft version (trigger). Per user: cascades with the account and is exported (`billing`).
+model UserPlanAssignment {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  userId        String      @map("user_id") @db.Uuid
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planVersionId String      @map("plan_version_id") @db.Uuid
+  planVersion   PlanVersion @relation(fields: [planVersionId], references: [id], onDelete: Restrict)
+  /// `active` | `trial` | `canceled` | `expired` (CHECK).
+  status        String
+  /// `default` | `admin` | `future_provider` (CHECK).
+  source        String
+  startsAt      DateTime    @map("starts_at") @db.Timestamptz(3)
+  /// Null = open-ended; required for a trial (CHECK).
+  endsAt        DateTime?   @map("ends_at") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, startsAt])
+  @@index([planVersionId])
+  @@map("user_plan_assignments")
 }
