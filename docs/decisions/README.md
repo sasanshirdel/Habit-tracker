@@ -80,5 +80,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0073](0073-reminders.md)                                     | Reminders: a five-minute scan in the profile time zone (DST-safe), 30-minute grace, deterministic dedupe keys, opt-in inactivity nudge      | Accepted          |
 | [0074](0074-plans-entitlements.md)                            | Plans with immutable versions, per-currency prices in minor units and typed entitlements; free fallback, no payment provider                | Accepted          |
 | [0075](0075-entitlement-enforcement.md)                       | Server-side entitlements: feature guard, count limits locked in the write transaction, AI monthly quotas from the plan                      | Accepted          |
+| [0076](0076-subscription-lifecycle.md)                        | Subscription lifecycle: a pure state machine, append-only audited history, idempotent events, an hourly UTC lifecycle scan; no provider     | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

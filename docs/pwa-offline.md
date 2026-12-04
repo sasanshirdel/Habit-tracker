@@ -174,16 +174,16 @@ All variables are also in the env table of [DEVELOPMENT_WORKFLOW](DEVELOPMENT_WO
 `.env.example`. Secrets go in the deployment's secret store, never in the repository and never in a
 `NEXT_PUBLIC_*` variable.
 
-| Variable                                                   | Read by                  | Purpose                                                                                                                                     |
-| ---------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_PWA_DISABLED`                                 | web, **build time**      | `1` = kill switch: clients unregister the service worker and delete the `habit-…` caches on their next page load. Unset = enabled           |
-| `HABIT_SW_VERSION`                                         | web, build time          | Service worker cache version; defaults to the commit (`GITHUB_SHA`, else `git rev-parse`, else `dev`). Each deploy installs a fresh worker  |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | api, worker              | Web Push. **All three or none**; none = push "Not available". The pair is checked at start-up; a mismatch stops the process                 |
-| `EMAIL_NOTIFICATIONS_SECRET`                               | api, worker (same value) | Signs one-click unsubscribe links (≥ 32 characters, no whitespace). Unset = the email channel is "Not available"                            |
-| `API_PUBLIC_URL`                                           | worker                   | The API's public origin, for the `List-Unsubscribe` header (https; http only on loopback; default `http://localhost:4000`)                  |
-| `MAIL_TRANSPORT`                                           | worker                   | `log` (default) or `outbox`. Email notifications are delivered only by a transport that hands mail on — **not `log`**; no real provider yet |
-| `JOB_SCHEDULES_ENABLED`                                    | worker                   | Registers recurring jobs, among them `reminders.scan-5m`, `notifications.purge-daily` and `sync.idempotency-purge`                          |
-| `PUSH_TEST_ENDPOINT_ORIGIN`                                | api, worker              | **Tests only**: one extra push-service origin (http allowed) for a local fake. Refused unless `NODE_ENV=test`                               |
+| Variable                                                   | Read by                  | Purpose                                                                                                                                             |
+| ---------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_PWA_DISABLED`                                 | web, **build time**      | `1` = kill switch: clients unregister the service worker and delete the `habit-…` caches on their next page load. Unset = enabled                   |
+| `HABIT_SW_VERSION`                                         | web, build time          | Service worker cache version; defaults to the commit (`GITHUB_SHA`, else `git rev-parse`, else `dev`). Each deploy installs a fresh worker          |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | api, worker              | Web Push. **All three or none**; none = push "Not available". The pair is checked at start-up; a mismatch stops the process                         |
+| `EMAIL_NOTIFICATIONS_SECRET`                               | api, worker (same value) | Signs one-click unsubscribe links (≥ 32 characters, no whitespace). Unset = the email channel is "Not available"                                    |
+| `API_PUBLIC_URL`                                           | worker                   | The API's public origin, for the `List-Unsubscribe` header (https; http only on loopback; default `http://localhost:4000`)                          |
+| `MAIL_TRANSPORT`                                           | worker                   | `log` (default) or `outbox`. Email notifications are delivered only by a transport that hands mail on — **not `log`**; no real provider yet         |
+| `JOB_SCHEDULES_ENABLED`                                    | worker                   | Registers recurring jobs, among them `reminders.scan-5m`, `billing.lifecycle-scan-hourly`, `notifications.purge-daily` and `sync.idempotency-purge` |
+| `PUSH_TEST_ENDPOINT_ORIGIN`                                | api, worker              | **Tests only**: one extra push-service origin (http allowed) for a local fake. Refused unless `NODE_ENV=test`                                       |
 
 **Generating keys.**
 
