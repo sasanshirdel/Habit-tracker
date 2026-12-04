@@ -192,6 +192,55 @@ describe('payments settings (P9-04, ADR-0077)', () => {
     expect(message).toMatch(/PAYMENTS_PROVIDER/);
     expect(message).not.toContain('vendor-pay-x');
   });
+
+  it('zarinpal (P9-05, ADR-0079): sandbox by default, production only with the owner flag', () => {
+    const merchant = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+    const zarinpal = { PAYMENTS_PROVIDER_IRR: 'zarinpal', PAYMENTS_ZARINPAL_MERCHANT_ID: merchant };
+    for (const validate of [validateEnv, validateWorkerEnv]) {
+      const env = validate({ ...required, NODE_ENV: 'test', ...zarinpal });
+      expect(env.PAYMENTS_PROVIDER_IRR).toBe('zarinpal');
+      expect(env.PAYMENTS_ZARINPAL_MODE).toBeUndefined();
+      let message = '';
+      try {
+        validate({
+          ...required,
+          NODE_ENV: 'production',
+          ...zarinpal,
+          PAYMENTS_ZARINPAL_MODE: 'production',
+        });
+      } catch (e) {
+        expect(e).toBeInstanceOf(EnvValidationError);
+        message = (e as Error).message;
+      }
+      expect(message).toMatch(/PAYMENTS_ZARINPAL_PRODUCTION_APPROVED=true/);
+      expect(message).not.toContain(merchant);
+      expect(() => validate({ ...required, NODE_ENV: 'production', ...zarinpal })).toThrow(
+        /sandbox is not allowed with NODE_ENV=production/,
+      );
+      expect(
+        validate({
+          ...required,
+          NODE_ENV: 'production',
+          ...zarinpal,
+          PAYMENTS_ZARINPAL_MODE: 'production',
+          PAYMENTS_ZARINPAL_PRODUCTION_APPROVED: 'true',
+        }).PAYMENTS_ZARINPAL_MODE,
+      ).toBe('production');
+      expect(() =>
+        validate({ ...required, NODE_ENV: 'test', PAYMENTS_PROVIDER_IRR: 'zarinpal' }),
+      ).toThrow(/PAYMENTS_ZARINPAL_MERCHANT_ID must be set/);
+    }
+  });
+
+  it('the API has the web app origin for payment return redirects (P9-05)', () => {
+    expect(validateEnv(required).WEB_APP_URL).toBe('http://localhost:3000');
+    expect(validateEnv({ ...required, WEB_APP_URL: 'https://app.example/' }).WEB_APP_URL).toBe(
+      'https://app.example',
+    );
+    expect(() => validateEnv({ ...required, WEB_APP_URL: 'http://app.example' })).toThrow(
+      /WEB_APP_URL/,
+    );
+  });
 });
 
 describe('AI settings (P7-01, ADR-0061)', () => {

@@ -84,3 +84,8 @@ export {
   PlanCatalogService,
   type DraftVersionInput,
 } from './plan-catalog.service.js';
+export {
+  PaymentCallbackService,
+  outcomeOf,
+  type PaymentReturnOutcome,
+} from './payment-callback.service.js';

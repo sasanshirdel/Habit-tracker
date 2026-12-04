@@ -83,6 +83,14 @@ export interface PaymentResult extends PaymentReference {
 
 export interface GetPaymentStatusInput {
   readonly providerRef: string;
+  /**
+   * The amount we recorded for this payment (P9-05, ADR-0077 amendment). Optional in the
+   * contract; an adapter whose provider confirms a payment only by re-sending the amount
+   * (Zarinpal's PaymentVerification) **requires** it and refuses the call without it
+   * (`PAYMENT_INVALID_REQUEST`). Callers that hold a `payments` row (the reconciliation, the
+   * return callback) always pass it. A mismatch is never treated as success.
+   */
+  readonly expectedAmount?: Money;
 }
 
 export interface RefundInput {

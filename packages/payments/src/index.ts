@@ -1,8 +1,9 @@
 /**
  * `@habit/payments` (backlog P9-04, ADR-0077): the server-only, provider-agnostic payment layer —
  * adapter interface, explicit capability model, registry, money type and conformance kit. No
- * vendor SDK and no network code: the only adapters are the disabled `none` (default) and the
- * in-memory `fake` (test/development only). Business code depends on `PaymentGateway` and these
+ * vendor SDK: the adapters are the disabled `none` (default), the in-memory `fake`
+ * (test/development only) and, since P9-05 (ADR-0079), `zarinpal` (REST v4 over the built-in
+ * `fetch`; sandbox by default, production only with the owner's approval flag). Business code depends on `PaymentGateway` and these
  * types; never on an adapter class (architecture rule, ADR-0077 §7).
  */
 export { PAYMENT_ERROR_CODES, PaymentError, isPaymentError } from './errors.js';
@@ -52,7 +53,28 @@ export type {
   PaymentRegistry,
   PaymentsConfig,
   PaymentsEnv,
+  ZarinpalSettings,
 } from './config.js';
+// Zarinpal (P9-05, ADR-0079): constants and the error-code reader; the adapter class stays
+// internal like every adapter. The sandbox mock is a `fetch` stand-in for tests only.
+export {
+  replyCode as zarinpalReplyCode,
+  ZARINPAL_AUTHORITY_PATTERN,
+  ZARINPAL_CAPABILITIES,
+  ZARINPAL_HOSTS,
+  ZARINPAL_MAX_AMOUNT_RIALS,
+  ZARINPAL_PATHS,
+} from './adapters/zarinpal.js';
+export type { ZarinpalMode, ZarinpalWireCurrency } from './adapters/zarinpal.js';
+export { createZarinpalSandboxMock } from './adapters/zarinpal-sandbox-mock.js';
+export type {
+  ZarinpalMockCall,
+  ZarinpalMockFault,
+  ZarinpalMockOutcome,
+  ZarinpalMockPayment,
+  ZarinpalMockStatus,
+  ZarinpalSandboxMock,
+} from './adapters/zarinpal-sandbox-mock.js';
 export { paymentAdapterConformance } from './conformance.js';
 export {
   computeWebhookSignature,

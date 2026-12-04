@@ -83,5 +83,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0076](0076-subscription-lifecycle.md)                        | Subscription lifecycle: a pure state machine, append-only audited history, idempotent events, an hourly UTC lifecycle scan; no provider                                     | Accepted          |
 | [0077](0077-payment-adapter-interface.md)                     | Payment adapter interface: explicit capability model, guarded gateway, registry (`none` default, `fake` test/dev only), conformance kit; no provider                        | Accepted          |
 | [0078](0078-payment-webhooks-reconciliation.md)               | Payment webhooks: Stripe-Signature-compatible HMAC (300 s window), dedupe table, `payments` table, hourly reconciliation (retry, dead letter, pending re-verify); fake only | Accepted          |
+| [0079](0079-zarinpal-adapter.md)                              | Zarinpal adapter: REST v4 over `fetch`, sandbox default, production only with the owner's approval flag; explicit IRR/IRT; server-side return callback                      | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

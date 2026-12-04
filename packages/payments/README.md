@@ -1,10 +1,13 @@
 # @habit/payments
 
-Server-only, provider-agnostic payment layer (backlog P9-04, ADR-0077). **No vendor SDK, no
-network code, no real money:** the only providers are `none` (payments off — the default in every
-environment) and `fake` (in-memory, deterministic — accepted only with `NODE_ENV=development` or
-`test`). Real adapters (#81 Iranian gateway, #82 international provider) wait for the owner's
-choice (ROADMAP #67).
+Server-only, provider-agnostic payment layer (backlog P9-04, ADR-0077). **No vendor SDK.**
+Providers: `none` (payments off — the default in every environment), `fake` (in-memory,
+deterministic — accepted only with `NODE_ENV=development` or `test`) and, since P9-05 (ADR-0079),
+`zarinpal` (Zarinpal REST v4 over the built-in `fetch`; IRR only; sandbox by default, production
+only with `PAYMENTS_ZARINPAL_PRODUCTION_APPROVED=true` set by the owner). Stripe (#82) is next.
+
+Tests never touch the network: `createZarinpalSandboxMock()` is a `fetch` stand-in that answers
+the adapter's real requests like Zarinpal's sandbox (tests only).
 
 Only `@habit/api` and `@habit/worker` may depend on this package (architecture rule `serverOnly`).
 Adapter classes are not exported: business code uses a `PaymentGateway` from the registry.
