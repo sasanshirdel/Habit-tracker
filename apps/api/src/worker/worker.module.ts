@@ -47,6 +47,7 @@ import {
   BILLING_SCHEDULES,
   BillingJobsModule,
   LifecycleScanHandler,
+  PaymentsReconcileHandler,
 } from '../modules/billing/index.js';
 import { QueueModule } from '../queue/queue.module.js';
 import { JOB_HANDLERS, type JobHandler } from './job-handler.js';
@@ -118,6 +119,7 @@ import { WorkerHost } from './worker-host.service.js';
         notificationDeliver: NotificationDeliverHandler,
         remindersScan: RemindersScanHandler,
         lifecycleScan: LifecycleScanHandler,
+        paymentsReconcile: PaymentsReconcileHandler,
       ): JobHandler[] => [
         noop,
         verificationEmail,
@@ -138,6 +140,7 @@ import { WorkerHost } from './worker-host.service.js';
         notificationDeliver,
         remindersScan,
         lifecycleScan,
+        paymentsReconcile,
       ],
       inject: [
         SystemNoopJobHandler,
@@ -159,6 +162,7 @@ import { WorkerHost } from './worker-host.service.js';
         NotificationDeliverHandler,
         RemindersScanHandler,
         LifecycleScanHandler,
+        PaymentsReconcileHandler,
       ],
     },
     // Recurring jobs (ADR-0026): feature modules declare them next to their jobs.

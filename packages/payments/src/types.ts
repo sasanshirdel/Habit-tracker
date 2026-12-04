@@ -148,12 +148,30 @@ export interface PaymentWebhookEvent extends PaymentReference {
 }
 
 /**
- * Signature hook point (P9-07). An adapter with `webhooks` gets a verifier; until P9-07 lands the
- * only implementation is the fake's deterministic digest check. `parseWebhook` must call it
- * **before** reading the body.
+ * The outcome of a webhook signature check (P9-07, ADR-0078 §2). Reason codes only: never the
+ * header, the secret or the body. `unsupported`: the adapter has no signed webhooks (`none`, a
+ * redirect-only gateway such as Zarinpal).
+ */
+export type WebhookVerification =
+  | { readonly ok: true; readonly timestamp: number }
+  | {
+      readonly ok: false;
+      readonly reason:
+        | 'unsupported'
+        | 'missing_header'
+        | 'malformed_header'
+        | 'no_signature'
+        | 'timestamp_out_of_tolerance'
+        | 'signature_mismatch';
+    };
+
+/**
+ * Signature verifier contract (P9-07). An adapter with `webhooks` verifies with the generic
+ * HMAC helper (`verifyWebhookSignature`, Stripe-Signature format) or its provider's own scheme.
+ * `parseWebhook` must call it **before** reading the body.
  */
 export interface WebhookSignatureVerifier {
-  verify(request: WebhookRequest): boolean;
+  verify(request: WebhookRequest): WebhookVerification;
 }
 
 /** The interface a provider adapter implements. Callers use {@link PaymentGateway} instead. */
@@ -172,7 +190,16 @@ export interface PaymentAdapter {
   createSubscription(input: CreateSubscriptionInput): Promise<ProviderSubscription>;
   /** Only called when the profile has `recurring`. */
   cancelSubscription(input: CancelSubscriptionInput): Promise<ProviderSubscription>;
-  /** Only called when the profile has `webhooks`. Verifies the signature first. */
+  /**
+   * Checks a webhook's signature (and its timestamp window) over the **raw** body and headers,
+   * without reading the body. Adapters without `webhooks` answer `{ ok: false, reason:
+   * 'unsupported' }`. Synchronous, no I/O.
+   */
+  verifyWebhook(request: WebhookRequest): WebhookVerification;
+  /**
+   * Only called when the profile has `webhooks`. Calls {@link verifyWebhook} first and fails with
+   * `WEBHOOK_SIGNATURE_INVALID` (no detail) unless it passes; then parses the body.
+   */
   parseWebhook(request: WebhookRequest): Promise<PaymentWebhookEvent>;
 }
 

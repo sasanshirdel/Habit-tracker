@@ -54,4 +54,28 @@ export type {
   PaymentsEnv,
 } from './config.js';
 export { paymentAdapterConformance } from './conformance.js';
+export {
+  computeWebhookSignature,
+  DEFAULT_WEBHOOK_TOLERANCE_SECONDS,
+  MIN_WEBHOOK_SECRET_LENGTH,
+  parseSignatureHeader,
+  signWebhookPayload,
+  verifyWebhookSignature,
+  WEBHOOK_SIGNATURE_SCHEME,
+} from './webhook-signature.js';
+export type {
+  ParsedSignatureHeader,
+  SignWebhookInput,
+  VerifyWebhookSignatureInput,
+  WebhookSignatureFailure,
+  WebhookSignatureResult,
+} from './webhook-signature.js';
+// The in-memory fake (test/development only; refused in production by `resolvePaymentsConfig`).
+export {
+  FAKE_PAYMENT_CAPABILITIES,
+  FAKE_SIGNATURE_HEADER,
+  FAKE_TEST_WEBHOOK_SECRET,
+  FakePaymentAdapter,
+} from './adapters/fake.js';
+export type { FakeOutcome, FakePaymentAdapterOptions } from './adapters/fake.js';
 export type { ConformanceCase, ConformanceHarness } from './conformance.js';

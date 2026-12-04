@@ -151,9 +151,27 @@ describe('payments settings (P9-04, ADR-0077)', () => {
   it('default to none and accept fake only in development and test, by name only', () => {
     for (const validate of [validateEnv, validateWorkerEnv]) {
       expect(validate(required).PAYMENTS_PROVIDER).toBeUndefined();
+      const secret = 'fake-webhook-secret-for-env-tests-0123456789';
       expect(
-        validate({ ...required, NODE_ENV: 'test', PAYMENTS_PROVIDER: 'fake' }).PAYMENTS_PROVIDER,
+        validate({
+          ...required,
+          NODE_ENV: 'test',
+          PAYMENTS_PROVIDER: 'fake',
+          PAYMENTS_FAKE_WEBHOOK_SECRET: secret,
+        }).PAYMENTS_PROVIDER,
       ).toBe('fake');
+      // P9-07 (ADR-0078): fake needs a ≥ 32-char webhook secret; the message never echoes it.
+      expect(() => validate({ ...required, NODE_ENV: 'test', PAYMENTS_PROVIDER: 'fake' })).toThrow(
+        /PAYMENTS_FAKE_WEBHOOK_SECRET must be set/,
+      );
+      expect(() =>
+        validate({
+          ...required,
+          NODE_ENV: 'test',
+          PAYMENTS_PROVIDER: 'fake',
+          PAYMENTS_FAKE_WEBHOOK_SECRET: 'too-short-secret-xyz',
+        }),
+      ).toThrow(/^(?![\s\S]*too-short-secret-xyz)[\s\S]*at least 32/);
       expect(() =>
         validate({ ...required, NODE_ENV: 'production', PAYMENTS_PROVIDER_IRR: 'fake' }),
       ).toThrow(/PAYMENTS_PROVIDER: PAYMENTS_PROVIDER=fake is only allowed/);

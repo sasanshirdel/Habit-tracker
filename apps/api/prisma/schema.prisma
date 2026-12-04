@@ -216,6 +216,8 @@ model User {
   pushSubscriptions    PushSubscription[]
   planAssignments      UserPlanAssignment[]
   subscriptionEvents   SubscriptionEvent[]
+  payments             Payment[]
+  paymentWebhookEvents PaymentWebhookEvent[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -2110,4 +2112,79 @@ model SubscriptionEvent {
   @@index([userId, occurredAt])
   @@index([assignmentId])
   @@map("subscription_events")
+}
+
+/// A payment we started at a provider (P9-07, ADR-0078): the minimal record webhooks and the
+/// reconciliation job resolve a provider reference against. No card data, no raw payload.
+/// User FK cascade; exported in the `billing` section.
+model Payment {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  userId         String                @map("user_id") @db.Uuid
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Adapter id (`fake`; later `zarinpal`, `stripe`). CHECK `^[a-z][a-z0-9_-]{0,31}$`.
+  provider       String
+  /// The provider's opaque reference (authority, intent id…), unique per provider.
+  providerRef    String                @map("provider_ref")
+  /// `initial` | `renewal` | `recovery` (CHECK).
+  purpose        String
+  /// The plan an `initial` payment activates (default `pro` when null).
+  planKey        String?               @map("plan_key")
+  /// Integer minor units (whole rials for IRR, cents for USD).
+  amountMinor    BigInt                @map("amount_minor")
+  /// `IRR` | `USD` (CHECK).
+  currency       String
+  /// One of `PAYMENT_STATUSES` (CHECK). Moves forward only.
+  status         String                @default("pending")
+  refundedMinor  BigInt                @default(0) @map("refunded_minor")
+  /// The idempotency key sent to the provider when the checkout was created (unique, not exported).
+  idempotencyKey String                @unique @map("idempotency_key")
+  /// The paid-through date the lifecycle gets on success (null = open-ended).
+  periodEndsAt   DateTime?             @map("period_ends_at") @db.Timestamptz(3)
+  failureCode    String?               @map("failure_code")
+  /// Reconciliation of a pending payment: checks so far and when the next is due (null = stop).
+  checkAttempts  Int                   @default(0) @map("check_attempts")
+  nextCheckAt    DateTime?             @map("next_check_at") @db.Timestamptz(3)
+  settledAt      DateTime?             @map("settled_at") @db.Timestamptz(3)
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  webhookEvents  PaymentWebhookEvent[]
+
+  @@unique([provider, providerRef])
+  @@index([userId, createdAt])
+  @@map("payments")
+}
+
+/// The dedupe / processing ledger of signature-verified payment webhooks (P9-07, ADR-0078):
+/// unique per (provider, provider event id). Minimal normalised fields and a SHA-256 of the raw
+/// body — never the body. `userId` is null until (unless) the event maps to a payment. Not
+/// exported; purged 90 days after reaching a terminal state.
+model PaymentWebhookEvent {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  provider        String
+  providerEventId String    @map("provider_event_id")
+  userId          String?   @map("user_id") @db.Uuid
+  user            User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentId       String?   @map("payment_id") @db.Uuid
+  payment         Payment?  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  providerRef     String    @map("provider_ref")
+  /// One of `PAYMENT_WEBHOOK_KINDS` (CHECK).
+  kind            String
+  purpose         String
+  amountMinor     BigInt?   @map("amount_minor")
+  currency        String?
+  payloadSha256   String    @map("payload_sha256") @db.Char(64)
+  /// `received` | `processed` | `ignored` | `failed` | `dead` (CHECK).
+  status          String    @default("received")
+  errorCode       String?   @map("error_code")
+  attempts        Int       @default(0)
+  nextAttemptAt   DateTime? @map("next_attempt_at") @db.Timestamptz(3)
+  occurredAt      DateTime  @map("occurred_at") @db.Timestamptz(3)
+  receivedAt      DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt     DateTime? @map("processed_at") @db.Timestamptz(3)
+
+  @@unique([provider, providerEventId])
+  @@index([userId])
+  @@index([paymentId])
+  @@index([receivedAt])
+  @@map("payment_webhook_events")
 }

@@ -1,6 +1,6 @@
 import { NO_CAPABILITIES } from '../capabilities.js';
 import { PaymentError } from '../errors.js';
-import type { PaymentAdapter } from '../types.js';
+import type { PaymentAdapter, WebhookVerification } from '../types.js';
 
 /**
  * `PAYMENTS_PROVIDER=none` — the default everywhere, and the only value production accepts until
@@ -29,4 +29,5 @@ export class NonePaymentAdapter implements PaymentAdapter {
   createSubscription = () => this.unavailable<never>();
   cancelSubscription = () => this.unavailable<never>();
   parseWebhook = () => this.unavailable<never>();
+  verifyWebhook = (): WebhookVerification => ({ ok: false, reason: 'unsupported' });
 }

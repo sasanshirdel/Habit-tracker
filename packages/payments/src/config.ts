@@ -3,6 +3,7 @@ import { FakePaymentAdapter } from './adapters/fake.js';
 import { NonePaymentAdapter } from './adapters/none.js';
 import { createPaymentGateway, type PaymentGatewayDeps } from './gateway.js';
 import { PAYMENT_CURRENCIES, type PaymentCurrency } from './money.js';
+import { MIN_WEBHOOK_SECRET_LENGTH } from './webhook-signature.js';
 import type { PaymentAdapter, PaymentGateway } from './types.js';
 
 /**
@@ -16,6 +17,9 @@ import type { PaymentAdapter, PaymentGateway } from './types.js';
  *   the shape the Iranian gateway (P9-05, #81) and the international provider (P9-06, #82) will
  *   use side by side.
  * - `fake` is accepted only with `NODE_ENV=development` or `test`; anything else refuses to boot.
+ * - `PAYMENTS_FAKE_WEBHOOK_SECRET` (P9-07, ADR-0078): the fake's webhook signing secret, ≥ 32
+ *   chars, **required whenever `fake` is configured** and ignored otherwise. Kept off the
+ *   enumerable config (never serialised or logged).
  *
  * Adding a real provider = one adapter + one id in {@link PAYMENT_PROVIDER_IDS} + its factory in
  * {@link PAYMENT_ADAPTERS}, behind the owner decision and a security review.
@@ -32,6 +36,7 @@ export const paymentsEnvShape = {
   PAYMENTS_PROVIDER: providerId,
   PAYMENTS_PROVIDER_IRR: providerId,
   PAYMENTS_PROVIDER_USD: providerId,
+  PAYMENTS_FAKE_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
 };
 
 export const paymentsEnvSchema = z.object(paymentsEnvShape);
@@ -42,6 +47,10 @@ export interface PaymentsConfig {
   readonly provider: PaymentProviderId;
   /** Effective provider per currency. */
   readonly routes: Readonly<Record<PaymentCurrency, PaymentProviderId>>;
+  /** Whether any route uses a real or fake provider (false = everything `none`). */
+  readonly anyEnabled: boolean;
+  /** The fake's webhook secret (non-enumerable; set only when `fake` is configured). */
+  readonly fakeWebhookSecret?: string;
 }
 
 /** Startup configuration error; names settings only, never values. */
@@ -65,16 +74,29 @@ export function resolvePaymentsConfig(
       'PAYMENTS_PROVIDER=fake is only allowed with NODE_ENV=development or test (use none until a provider is chosen).',
     );
   }
-  return Object.freeze({ provider, routes: Object.freeze(routes) });
+  const config = { provider, routes: Object.freeze(routes), anyEnabled: [...used].some((id) => id !== 'none') };
+  if (used.has('fake')) {
+    const secret = env.PAYMENTS_FAKE_WEBHOOK_SECRET;
+    if (typeof secret !== 'string' || secret.length < MIN_WEBHOOK_SECRET_LENGTH) {
+      throw new PaymentsConfigError(
+        `PAYMENTS_FAKE_WEBHOOK_SECRET must be set (at least ${MIN_WEBHOOK_SECRET_LENGTH} characters) when PAYMENTS_PROVIDER=fake.`,
+      );
+    }
+    Object.defineProperty(config, 'fakeWebhookSecret', { value: secret, enumerable: false });
+  }
+  return Object.freeze(config);
 }
 
-export type PaymentAdapterFactory = () => PaymentAdapter;
+export type PaymentAdapterFactory = (config: PaymentsConfig) => PaymentAdapter;
 
 /** The provider registry: config id → adapter factory. */
 export const PAYMENT_ADAPTERS: Readonly<Record<PaymentProviderId, PaymentAdapterFactory>> =
   Object.freeze({
     none: () => new NonePaymentAdapter(),
-    fake: () => new FakePaymentAdapter(),
+    fake: (config) =>
+      new FakePaymentAdapter(
+        config.fakeWebhookSecret ? { webhookSecrets: [config.fakeWebhookSecret] } : {},
+      ),
   });
 
 /** Resolved providers: one guarded gateway per provider id, routed by currency. */
@@ -100,7 +122,7 @@ export function createPaymentRegistry(
     const factory = adapters[id];
     if (!factory)
       throw new PaymentsConfigError('No payment adapter is registered for PAYMENTS_PROVIDER.');
-    const gateway = createPaymentGateway(factory(), deps);
+    const gateway = createPaymentGateway(factory(config), deps);
     gateways.set(id, gateway);
     return gateway;
   };
