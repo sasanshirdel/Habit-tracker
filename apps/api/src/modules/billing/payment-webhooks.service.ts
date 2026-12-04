@@ -44,10 +44,7 @@ export const WEBHOOK_RETRY_POLICY = {
 
 export function webhookRetryDelayMs(attempts: number): number {
   const n = Math.max(1, attempts);
-  return Math.min(
-    WEBHOOK_RETRY_POLICY.baseDelayMs * 4 ** (n - 1),
-    WEBHOOK_RETRY_POLICY.maxDelayMs,
-  );
+  return Math.min(WEBHOOK_RETRY_POLICY.baseDelayMs * 4 ** (n - 1), WEBHOOK_RETRY_POLICY.maxDelayMs);
 }
 
 export type WebhookRejectReason = 'not_found' | 'unauthorized' | 'invalid_payload';
@@ -288,7 +285,8 @@ export class PaymentWebhookService {
           status: target,
           ...(target === 'refunded' ? { refundedMinor: payment.amount_minor } : {}),
           ...(target === 'pending' ? {} : { settledAt: now, nextCheckAt: null }),
-          failureCode: target === 'declined' ? 'declined' : target === 'canceled' ? 'canceled' : null,
+          failureCode:
+            target === 'declined' ? 'declined' : target === 'canceled' ? 'canceled' : null,
         },
       });
       changed = true;

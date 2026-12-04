@@ -284,7 +284,13 @@ export class PaymentsReconcileService {
       });
       const purpose = row.purpose as PaymentPurpose;
       const input = lifecycleInputForPayment(
-        { source: 'payment', status: status as PaymentStatus, purpose, provider: row.provider, ref: row.provider_ref },
+        {
+          source: 'payment',
+          status: status as PaymentStatus,
+          purpose,
+          provider: row.provider,
+          ref: row.provider_ref,
+        },
         status === 'succeeded'
           ? purpose === 'initial'
             ? row.period_ends_at

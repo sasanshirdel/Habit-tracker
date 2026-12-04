@@ -74,7 +74,11 @@ export function resolvePaymentsConfig(
       'PAYMENTS_PROVIDER=fake is only allowed with NODE_ENV=development or test (use none until a provider is chosen).',
     );
   }
-  const config = { provider, routes: Object.freeze(routes), anyEnabled: [...used].some((id) => id !== 'none') };
+  const config = {
+    provider,
+    routes: Object.freeze(routes),
+    anyEnabled: [...used].some((id) => id !== 'none'),
+  };
   if (used.has('fake')) {
     const secret = env.PAYMENTS_FAKE_WEBHOOK_SECRET;
     if (typeof secret !== 'string' || secret.length < MIN_WEBHOOK_SECRET_LENGTH) {

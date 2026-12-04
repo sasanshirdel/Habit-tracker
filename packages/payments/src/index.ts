@@ -70,12 +70,6 @@ export type {
   WebhookSignatureFailure,
   WebhookSignatureResult,
 } from './webhook-signature.js';
-// The in-memory fake (test/development only; refused in production by `resolvePaymentsConfig`).
-export {
-  FAKE_PAYMENT_CAPABILITIES,
-  FAKE_SIGNATURE_HEADER,
-  FAKE_TEST_WEBHOOK_SECRET,
-  FakePaymentAdapter,
-} from './adapters/fake.js';
-export type { FakeOutcome, FakePaymentAdapterOptions } from './adapters/fake.js';
-export type { ConformanceCase, ConformanceHarness } from './conformance.js';
+// The fake's signature header name (so tests can sign like it); the adapter class stays internal
+// (ADR-0077 §7: business code depends on `PaymentGateway` only).
+export { FAKE_SIGNATURE_HEADER } from './adapters/fake.js';

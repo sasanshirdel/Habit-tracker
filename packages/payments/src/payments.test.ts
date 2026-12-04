@@ -144,7 +144,10 @@ describe('config and registry', () => {
 
   it('accepts fake only in development and test', () => {
     expect(
-      resolvePaymentsConfig({ ...parse({ PAYMENTS_PROVIDER: 'fake', ...SECRET }), NODE_ENV: 'test' }),
+      resolvePaymentsConfig({
+        ...parse({ PAYMENTS_PROVIDER: 'fake', ...SECRET }),
+        NODE_ENV: 'test',
+      }),
     ).toMatchObject({ provider: 'fake' });
     expect(() =>
       resolvePaymentsConfig({ ...parse({ PAYMENTS_PROVIDER: 'fake' }), NODE_ENV: 'production' }),

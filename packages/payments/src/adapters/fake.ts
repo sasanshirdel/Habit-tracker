@@ -91,7 +91,6 @@ interface FakePayment {
   verified: boolean;
 }
 
-
 export class FakePaymentAdapter implements PaymentAdapter {
   readonly id = 'fake';
   readonly enabled = true;

@@ -120,7 +120,13 @@ describe('fake adapter webhooks use the same scheme', () => {
     expect((await gateway.parseWebhook(req)).kind).toBe('payment.succeeded');
 
     const reasonOf = (r: ReturnType<typeof gateway.verifyWebhook>) => (r.ok ? 'ok' : r.reason);
-    expect(reasonOf(gateway.verifyWebhook(fake.webhook(session.providerRef, 'payment.succeeded', { secret: OTHER })))).toBe('signature_mismatch');
+    expect(
+      reasonOf(
+        gateway.verifyWebhook(
+          fake.webhook(session.providerRef, 'payment.succeeded', { secret: OTHER }),
+        ),
+      ),
+    ).toBe('signature_mismatch');
     expect(
       reasonOf(
         gateway.verifyWebhook(
@@ -164,7 +170,10 @@ describe('fake adapter webhooks use the same scheme', () => {
     expect(config.anyEnabled).toBe(true);
     expect(JSON.stringify(config)).not.toContain(SECRET);
     // none: the secret is neither needed nor kept.
-    const off = resolvePaymentsConfig({ NODE_ENV: 'production', PAYMENTS_FAKE_WEBHOOK_SECRET: SECRET });
+    const off = resolvePaymentsConfig({
+      NODE_ENV: 'production',
+      PAYMENTS_FAKE_WEBHOOK_SECRET: SECRET,
+    });
     expect(off.anyEnabled).toBe(false);
     expect(off.fakeWebhookSecret).toBeUndefined();
   });
