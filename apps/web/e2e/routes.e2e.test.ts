@@ -299,6 +299,18 @@ describe('application shell (P1-11)', () => {
       }
     });
 
+    it(`/${locale}/settings/offline (P8-08) renders behind the auth gate`, async () => {
+      const res = await get(`/${locale}/settings/offline`);
+      expect(res.status).toBe(200);
+      const html = await res.text();
+      expect(htmlTag(html)).toContain(`dir="${dir}"`);
+      expect(html).toContain('data-auth-gate="checking"');
+      // The help content and the clear button render only after the session check.
+      expect(html).not.toContain('data-offline-help');
+      expect(html).not.toContain('data-offline-data');
+      expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
+    });
+
     it.each(['profile', 'preferences'])(
       `/${locale}/settings/%s (P2-07) renders inside the shell behind the auth gate`,
       async (page) => {

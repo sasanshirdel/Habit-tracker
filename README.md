@@ -18,6 +18,7 @@ and an isolated super-admin.
 | [`docs/SECURITY.md`](docs/SECURITY.md)                         | Security model, admin identity, secrets, owner bootstrap       |
 | [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) | Setup, env vars, branches, commits, PRs, coding standards      |
 | [`docs/DEFINITION_OF_DONE.md`](docs/DEFINITION_OF_DONE.md)     | Quality gates for features and phases                          |
+| [`docs/pwa-offline.md`](docs/pwa-offline.md) | Offline use, sync, notifications per platform, limitations; PWA / push / email operations |
 | [`docs/decisions/`](docs/decisions/)                           | Architecture Decision Records                                  |
 | [`docs/backlog/`](docs/backlog/)                               | Full implementation backlog (`issues.json` + index)            |
 | [`AGENTS.md`](AGENTS.md)                                       | Instructions for AI coding agents                              |
