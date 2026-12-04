@@ -67,6 +67,7 @@ const detail: HabitDetail = {
     startsOn: '2026-09-01',
     endsOn: null,
     preferredTime: null,
+    reminderTimes: [],
     position: 0,
     version: 1,
     archivedAt: null,

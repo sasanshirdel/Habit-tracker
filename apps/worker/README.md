@@ -39,7 +39,8 @@ deleted habits, goals and tasks, and (P6-01, ADR-0055) `analytics.materialise-da
 `experiments.advance-hourly` at minute 20 of every hour (starts and evaluates experiments on each user's local date), and (P6-06, ADR-0060)
 `reviews.generate-hourly` at minute 40 of every hour (stores the generated weekly and monthly reviews of periods that closed in each user's time zone), and (P8-03, ADR-0069)
 `sync.idempotency-purge-hourly` at minute 25 of every hour (deletes expired idempotency records), and (P8-04, ADR-0070)
-`notifications.purge-daily` at 01:05 UTC (deletes expired notifications and those read or dismissed 30+ days ago); the worker also consumes `notifications.deliver` (one queued channel delivery; nothing is queued until push or email is available). A run missed while no
+`notifications.purge-daily` at 01:05 UTC (deletes expired notifications and those read or dismissed 30+ days ago), and (P8-07, ADR-0073)
+`reminders.scan-5m` every five minutes at minutes 2, 7, … 57 (sends habit, task, goal, focus and inactivity reminders due in the last 30 minutes, in each user's time zone); the worker also consumes `notifications.deliver` (one queued channel delivery; nothing is queued until push or email is available). A run missed while no
 worker was up executes once when one is back. `JOB_SCHEDULES_ENABLED=false` skips registration
 (integration tests; a deployment that triggers the jobs itself). To run one now, enqueue the job
 (empty payload) — all are idempotent.

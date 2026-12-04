@@ -31,6 +31,7 @@ import {
   resolvePreferences,
   toMinute,
   toQuietHours,
+  toReminderSettings,
 } from './notification-policy.js';
 import { NotificationService, toNotification } from './notification.service.js';
 import { notificationPreferencesSchema, notificationSchema } from './notifications.schemas.js';
@@ -566,9 +567,23 @@ describe('response schemas mirror shared-types', () => {
       })),
       categories: resolvePreferences([]),
       quietHours: toQuietHours(null),
+      reminders: toReminderSettings(null),
       timeZone: 'Asia/Tehran',
       emailVerified: true,
     };
     expect(notificationPreferencesSchema.parse(prefs)).toEqual(prefs);
+  });
+});
+
+describe('reminder settings (P8-07, ADR-0073)', () => {
+  it('defaults to 09:00 with the inactivity nudge off after 3 days, and reads stored rows', () => {
+    expect(toReminderSettings(null)).toEqual({
+      time: '09:00',
+      inactivity: false,
+      inactivityDays: 3,
+    });
+    expect(
+      toReminderSettings({ reminderMinute: 465, inactivityEnabled: true, inactivityDays: 7 }),
+    ).toEqual({ time: '07:45', inactivity: true, inactivityDays: 7 });
   });
 });

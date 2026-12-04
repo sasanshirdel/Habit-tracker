@@ -95,3 +95,119 @@ export function reminderInstant(
   if (dueDate === null) return null;
   return zonedInstant(addDays(dueDate, -reminder.daysBefore), reminder.time, timeZone);
 }
+
+// ── Reminder scan (P8-07, ADR-0073) ─────────────────────────────────────────────────────────────
+
+/**
+ * How the reminder scan decides what is due. A reminder fires when its instant lies in the window
+ * `(now − graceMinutes, now]`: the scan runs every five minutes, so each instant is seen by several
+ * runs (the dedupe key makes the first one win) and, after downtime, an instant older than the
+ * grace window is skipped rather than sent late.
+ */
+export const REMINDER_SCAN_POLICY = {
+  /** How late a reminder may still be sent (after downtime or a slow run). */
+  graceMinutes: 30,
+  /** Goal deadline reminders: this many days before the target date. */
+  goalDaysBefore: [7, 1] as const,
+  /** The inactivity nudge: at most one per this many days. */
+  inactivityEveryDays: 7,
+} as const;
+
+/** Whether `instant` (ISO or epoch ms) lies in `(now − graceMinutes, now]`. */
+export function inReminderWindow(
+  instant: string | number,
+  now: number,
+  graceMinutes: number = REMINDER_SCAN_POLICY.graceMinutes,
+): boolean {
+  const ms = typeof instant === 'number' ? instant : Date.parse(instant);
+  return Number.isFinite(ms) && ms <= now && ms > now - graceMinutes * 60_000;
+}
+
+/** A local slot (date + time) that fires now, with its instant. */
+export interface ReminderSlot {
+  /** The local date the reminder belongs to (`YYYY-MM-DD`). */
+  date: string;
+  /** Local `HH:MM`. */
+  time: string;
+  /** UTC ISO instant. */
+  at: string;
+}
+
+/**
+ * The daily local `times` (in `timeZone`) whose instant lies in the scan window, each with the
+ * local date it belongs to. Only today's and yesterday's local dates can qualify (the window is
+ * shorter than a day). DST-safe through {@link zonedInstant}: a skipped wall time fires after the
+ * gap, a repeated one at its first occurrence, and the date + time key keeps it to one send.
+ */
+export function dailyReminderSlots(
+  times: readonly string[],
+  timeZone: string,
+  now: number,
+  graceMinutes: number = REMINDER_SCAN_POLICY.graceMinutes,
+): ReminderSlot[] {
+  const today = localDateOf(now, timeZone);
+  const slots: ReminderSlot[] = [];
+  for (const date of [addDays(today, -1), today]) {
+    for (const time of times) {
+      const at = zonedInstant(date, time, timeZone);
+      if (inReminderWindow(at, now, graceMinutes)) slots.push({ date, time, at });
+    }
+  }
+  return slots;
+}
+
+/** The local date at `ms` in `timeZone` (via the wall clock). */
+function localDateOf(ms: number, timeZone: string): string {
+  return new Date(wallClockMs(ms, timeZone)).toISOString().slice(0, 10);
+}
+
+/** `"07:30"` → 450 (no validation beyond the `HH:MM` shape). */
+export function localTimeToMinutes(time: string): number {
+  const match = TIME.exec(time);
+  if (!match) throw new ScheduleInputError('INVALID_INSTANT', 'time must be HH:MM');
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+/** 450 → `"07:30"`. */
+export function minutesToLocalTime(minutes: number): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+}
+
+/** Deterministic dedupe keys of reminder notifications (one notification per key and user). */
+export const reminderDedupeKey = {
+  habit: (habitId: string, date: string, time: string) => `habit:${habitId}:${date}:${time}`,
+  /** Per firing local date and time, so a moved due date reminds again. */
+  task: (taskId: string, date: string, time: string) => `task:${taskId}:${date}:${time}`,
+  /** Per target date, so a moved deadline reminds again. */
+  goal: (goalId: string, targetDate: string, daysBefore: number) =>
+    `goal:${goalId}:${targetDate}:${daysBefore}d`,
+  focus: (sessionId: string) => `focus:${sessionId}:end`,
+  inactivity: (date: string) => `inactivity:${date}`,
+} as const;
+
+/**
+ * The goal deadline reminders that fire now: for each of
+ * {@link REMINDER_SCAN_POLICY.goalDaysBefore}, the target date minus that many days at the user's
+ * reminder `time`.
+ */
+export function goalReminderSlots(
+  targetDate: string,
+  time: string,
+  timeZone: string,
+  now: number,
+  graceMinutes: number = REMINDER_SCAN_POLICY.graceMinutes,
+): { daysBefore: number; slot: ReminderSlot }[] {
+  const out: { daysBefore: number; slot: ReminderSlot }[] = [];
+  for (const daysBefore of REMINDER_SCAN_POLICY.goalDaysBefore) {
+    const date = addDays(targetDate, -daysBefore);
+    const at = zonedInstant(date, time, timeZone);
+    if (inReminderWindow(at, now, graceMinutes)) out.push({ daysBefore, slot: { date, time, at } });
+  }
+  return out;
+}
+
+/** When a running focus session's planned time is up (epoch ms), counting paused time. */
+export function focusPlannedEnd(startedAt: number, pausedMs: number, plannedMinutes: number) {
+  return startedAt + pausedMs + plannedMinutes * 60_000;
+}

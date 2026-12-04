@@ -45,7 +45,20 @@ export {
   toRRule,
   type RecurrenceOccurrence,
 } from './recurrence.js';
-export { isLocalTime, reminderInstant, zonedInstant } from './reminders.js';
+export {
+  REMINDER_SCAN_POLICY,
+  dailyReminderSlots,
+  focusPlannedEnd,
+  goalReminderSlots,
+  inReminderWindow,
+  isLocalTime,
+  localTimeToMinutes,
+  minutesToLocalTime,
+  reminderDedupeKey,
+  reminderInstant,
+  zonedInstant,
+  type ReminderSlot,
+} from './reminders.js';
 export {
   computeSchedule,
   ENGINE_LIMITS,

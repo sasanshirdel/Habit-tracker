@@ -108,6 +108,7 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
       'identity.account-purge-daily',
       'identity.retention-cleanup-daily',
       'notifications.purge-daily',
+      'reminders.scan-5m',
       'reviews.generate-hourly',
       'sync.idempotency-purge-hourly',
       'tasks.deleted-purge-daily',
@@ -140,6 +141,11 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
     expect(await system().getJobScheduler('notifications.purge-daily')).toMatchObject({
       name: 'notifications.purge',
       pattern: '5 1 * * *',
+    });
+    // P8-07 (ADR-0073): the reminder scan every five minutes, on minutes no other job uses.
+    expect(await system().getJobScheduler('reminders.scan-5m')).toMatchObject({
+      name: 'reminders.scan',
+      pattern: '2-57/5 * * * *',
     });
     // P3-06 (ADR-0032): the daily purge of habits deleted more than 30 days ago.
     const habitPurge = await system().getJobScheduler('habits.deleted-purge-daily');

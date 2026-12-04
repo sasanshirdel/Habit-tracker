@@ -78,6 +78,7 @@ export function habitRow(
       startsOn: '2026-11-01',
       endsOn: null,
       preferredTime: null,
+      reminderTimes: [],
       position: seq,
       version: 1,
       archivedAt: null,

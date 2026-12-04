@@ -247,6 +247,7 @@ export class HabitService {
         ...(request.startsOn === undefined ? {} : { startsOn: request.startsOn }),
         endsOn: request.endsOn,
         preferredTime: request.preferredTime,
+        reminderTimes: request.reminderTimes,
       },
       { now },
     );
@@ -306,6 +307,9 @@ export class HabitService {
             ...(data.preferredTimeMinutes !== undefined
               ? { preferredTimeMinutes: data.preferredTimeMinutes }
               : {}),
+            ...(data.reminderMinutes !== undefined
+              ? { reminderMinutes: data.reminderMinutes }
+              : {}),
             ...(data.startsOn !== undefined ? { startsOn: toDbDate(data.startsOn) } : {}),
             ...(data.endsOn !== undefined
               ? { endsOn: data.endsOn === null ? null : toDbDate(data.endsOn) }
@@ -344,6 +348,7 @@ export class HabitService {
       categoryId?: string | null;
       goalId?: string | null;
       preferredTimeMinutes?: number | null;
+      reminderMinutes?: number[];
       startsOn?: string;
       endsOn?: string | null;
     } = {};
@@ -366,6 +371,11 @@ export class HabitService {
       const minutes =
         request.preferredTime === null ? null : preferredTimeToMinutes(request.preferredTime);
       if (minutes !== row.preferredTimeMinutes) changed.preferredTimeMinutes = minutes;
+    }
+    if (request.reminderTimes !== undefined) {
+      const minutes = request.reminderTimes.map(preferredTimeToMinutes).sort((a, b) => a - b);
+      const stored = [...row.reminderMinutes].sort((a, b) => a - b);
+      if (minutes.join(',') !== stored.join(',')) changed.reminderMinutes = minutes;
     }
     if (request.startsOn !== undefined && request.startsOn !== fromDbDate(row.startsOn)) {
       changed.startsOn = request.startsOn;

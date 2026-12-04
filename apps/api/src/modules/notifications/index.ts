@@ -53,6 +53,7 @@ export {
 export {
   DEFAULT_CHANNELS,
   DEFAULT_QUIET_HOURS,
+  DEFAULT_REMINDER_SETTINGS,
   quietHoursEnd,
   resolvePreferences,
 } from './notification-policy.js';

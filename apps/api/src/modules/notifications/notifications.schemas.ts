@@ -9,6 +9,7 @@ import {
   notificationListQuerySchema,
   notificationPreferencesSaveSchema,
   notificationQuietHoursSchema,
+  notificationReminderSettingsSchema,
 } from '@habit/shared-validation';
 import { component, errorEnvelopeWith, pageInfoSchema } from '../../openapi/index.js';
 
@@ -27,7 +28,7 @@ export const notificationListParamsSchema = notificationListQuerySchema;
 
 export const notificationPreferencesBodySchema = notificationPreferencesSaveSchema.meta({
   description:
-    'Any subset of categories (each with `in_app`, `push` and `email`) and/or `quietHours`; what is left out keeps its value. Push and email can be stored before they are available.',
+    'Any subset of categories (each with `in_app`, `push` and `email`) and/or `quietHours` and/or `reminders` (P8-07); what is left out keeps its value. Push and email can be stored before they are available.',
 });
 
 export const notificationSchema = component(
@@ -94,6 +95,10 @@ export const notificationPreferencesSchema = component(
       >,
     ),
     quietHours: notificationQuietHoursSchema,
+    reminders: notificationReminderSettingsSchema.meta({
+      description:
+        'Reminder defaults (P8-07): `time` (local `HH:MM`) of goal-deadline reminders and the inactivity nudge; the nudge is opt-in (`inactivity`) after `inactivityDays` days without a check-in, at most one a week.',
+    }),
     timeZone: z
       .string()
       .meta({ description: 'Your profile time zone; quiet hours are read in it.' }),

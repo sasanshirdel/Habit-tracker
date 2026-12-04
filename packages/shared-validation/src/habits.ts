@@ -57,6 +57,8 @@ export const HABIT_LIMITS = {
   timesPerMonthMax: 31,
   /** Minutes after local midnight (23:59). */
   preferredTimeMaxMinutes: 1439,
+  /** Reminder times per habit (P8-07, ADR-0073). */
+  reminderTimesMax: 3,
   /** Reason recorded with a schedule change (required for historical corrections, ADR-0030). */
   scheduleChangeReasonMaxLength: 500,
   /** Longest date range of one status read (P3-04, ADR-0031): a year, leap day included. */
@@ -209,6 +211,18 @@ const PREFERRED_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 export const habitPreferredTimeSchema = z
   .string()
   .regex(PREFERRED_TIME, { message: 'Must be a time of day as HH:MM' });
+
+/**
+ * Reminder times of a habit (P8-07, ADR-0073): up to {@link HABIT_LIMITS.reminderTimesMax} local
+ * `HH:MM` times, each once; stored ascending.
+ */
+export const habitReminderTimesSchema = z
+  .array(habitPreferredTimeSchema)
+  .max(HABIT_LIMITS.reminderTimesMax, {
+    message: `At most ${HABIT_LIMITS.reminderTimesMax} reminder times`,
+  })
+  .refine((times) => new Set(times).size === times.length, { message: 'Each time once' })
+  .transform((times) => [...times].sort());
 
 /** `"07:30"` → 450. Throws for anything {@link habitPreferredTimeSchema} rejects. */
 export function preferredTimeToMinutes(value: string): number {
@@ -692,6 +706,7 @@ export const habitCreateSchema = z
     icon: habitIconTokenSchema.nullable().default(null),
     color: habitPaletteColorSchema.nullable().default(null),
     preferredTime: habitPreferredTimeSchema.nullable().default(null),
+    reminderTimes: habitReminderTimesSchema.optional(),
     startsOn: habitDateSchema.optional(),
     endsOn: habitDateSchema.nullable().default(null),
     goalId: habitGoalIdSchema.default(null),
@@ -735,6 +750,7 @@ export const habitUpdateSchema = z
     icon: habitIconTokenSchema.nullable().optional(),
     color: habitPaletteColorSchema.nullable().optional(),
     preferredTime: habitPreferredTimeSchema.nullable().optional(),
+    reminderTimes: habitReminderTimesSchema.optional(),
     startsOn: habitDateSchema.optional(),
     endsOn: habitDateSchema.nullable().optional(),
     goalId: habitGoalIdSchema.optional(),

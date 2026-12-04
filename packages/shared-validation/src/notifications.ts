@@ -55,6 +55,25 @@ export const notificationChannelTogglesSchema = z.strictObject({
   email: z.boolean(),
 });
 
+/** Bounds of the reminder defaults (P8-07, ADR-0073). */
+export const NOTIFICATION_REMINDER_LIMITS = {
+  inactivityDaysMin: 2,
+  inactivityDaysMax: 14,
+  inactivityDaysDefault: 3,
+  defaultTime: '09:00',
+} as const;
+
+/** Reminder defaults: the time of date-only reminders and the opt-in inactivity nudge. */
+export const notificationReminderSettingsSchema = z.strictObject({
+  time: quietHoursTimeSchema,
+  inactivity: z.boolean(),
+  inactivityDays: z
+    .number()
+    .int()
+    .min(NOTIFICATION_REMINDER_LIMITS.inactivityDaysMin)
+    .max(NOTIFICATION_REMINDER_LIMITS.inactivityDaysMax),
+});
+
 /**
  * `PUT /notification-preferences`: any subset of categories (each with all three channels) and/or
  * the quiet hours; what is left out keeps its value.
@@ -65,10 +84,12 @@ export const notificationPreferencesSaveSchema = z
       .partialRecord(notificationCategorySchema, notificationChannelTogglesSchema)
       .optional(),
     quietHours: notificationQuietHoursSchema.optional(),
+    reminders: notificationReminderSettingsSchema.optional(),
   })
-  .refine((b) => b.categories !== undefined || b.quietHours !== undefined, {
-    message: 'Send categories, quietHours or both',
-  });
+  .refine(
+    (b) => b.categories !== undefined || b.quietHours !== undefined || b.reminders !== undefined,
+    { message: 'Send categories, quietHours, reminders or any of them' },
+  );
 export type NotificationPreferencesSaveInput = z.input<typeof notificationPreferencesSaveSchema>;
 export type NotificationPreferencesSaveRequest = z.output<typeof notificationPreferencesSaveSchema>;
 
