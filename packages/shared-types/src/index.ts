@@ -497,3 +497,32 @@ export {
   AI_PLAN_FALLBACK_REASONS,
   AI_PLANNING_LIMITS,
 } from './ai-planning.js';
+export {
+  DEFAULT_PLAN_KEY,
+  ENTITLEMENT_DEFINITIONS,
+  ENTITLEMENT_KEYS,
+  PLAN_ASSIGNMENT_SOURCES,
+  PLAN_ASSIGNMENT_STATUSES,
+  PLAN_CURRENCIES,
+  PLAN_CURRENCY_MINOR_DIGITS,
+  PLAN_PRICE_INTERVALS,
+  PLAN_VERSION_STATUSES,
+} from './billing.js';
+export type {
+  AccountPlan,
+  BooleanEntitlementKey,
+  CatalogPlan,
+  EntitlementKey,
+  EntitlementKind,
+  LimitEntitlementKey,
+  PlanAssignmentSource,
+  PlanAssignmentStatus,
+  PlanAssignmentView,
+  PlanCatalog,
+  PlanCurrency,
+  PlanEntitlementView,
+  PlanNames,
+  PlanPriceInterval,
+  PlanPriceView,
+  PlanVersionStatus,
+} from './billing.js';

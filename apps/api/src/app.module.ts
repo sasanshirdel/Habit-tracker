@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/index.js';
 import { HealthModule } from './health/health.module.js';
 import { AiModule } from './modules/ai/index.js';
 import { AnalyticsModule } from './modules/analytics/index.js';
+import { BillingModule } from './modules/billing/index.js';
 import { CapturesModule } from './modules/captures/index.js';
 import { FocusModule } from './modules/focus/index.js';
 import { NotificationsModule } from './modules/notifications/index.js';
@@ -57,6 +58,8 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     SyncModule,
     // P8-04 (ADR-0070): in-app notifications and notification preferences.
     NotificationsModule,
+    // P9-01 (ADR-0074): plans, plan versions, prices and entitlements (no payment provider).
+    BillingModule,
   ],
 })
 export class AppModule {}

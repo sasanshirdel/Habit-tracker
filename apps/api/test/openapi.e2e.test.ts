@@ -63,6 +63,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
     expect(Object.keys(doc.paths)).toEqual([
       '/account/deletion',
       '/account/export',
+      '/account/plan',
       '/account/preferences',
       '/account/profile',
       '/account/security-events',
@@ -165,6 +166,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/planner/blocks/{blockId}',
       '/planner/suggestions',
       '/planner/suggestions/apply',
+      '/plans',
       '/push/public-key',
       '/push/subscriptions',
       '/push/subscriptions/{subscriptionId}',
