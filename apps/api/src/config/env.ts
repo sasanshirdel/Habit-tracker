@@ -6,6 +6,7 @@ import {
   resolveAiConfig,
   resolveAiUsagePolicy,
 } from '@habit/ai';
+import { paymentsEnvShape, PaymentsConfigError, resolvePaymentsConfig } from '@habit/payments';
 import { z } from 'zod';
 import { logEnvSchema } from '../common/logging/log-settings.js';
 import { SAFE_MESSAGE } from '../common/logging/redact.js';
@@ -55,6 +56,11 @@ export const baseEnvSchema = logEnvSchema.extend({
   // Email notifications (backlog P8-06, ADR-0072): EMAIL_NOTIFICATIONS_SECRET signs unsubscribe
   // links (server-side only, wrapped so it never serialises). Unset = email channel unavailable.
   ...emailNotificationsEnvShape,
+  // Payments (backlog P9-04, ADR-0077): PAYMENTS_PROVIDER (none|fake; default none everywhere),
+  // PAYMENTS_PROVIDER_IRR / PAYMENTS_PROVIDER_USD (per-currency routing override). `fake` is
+  // refused unless NODE_ENV is development or test. No real provider exists until the owner
+  // chooses one (ROADMAP #67).
+  ...paymentsEnvShape,
 });
 
 export const envSchema = baseEnvSchema.extend({
@@ -212,7 +218,13 @@ function checkAi<T extends BaseEnv>(env: T): T {
   try {
     resolveAiConfig(env);
     resolveAiUsagePolicy(env);
+    resolvePaymentsConfig(env);
   } catch (error) {
+    if (error instanceof PaymentsConfigError) {
+      throw new EnvValidationError(
+        `Invalid environment configuration:\n  - PAYMENTS_PROVIDER: ${error.message}`,
+      );
+    }
     if (error instanceof AiConfigError) {
       throw new EnvValidationError(
         `Invalid environment configuration:\n  - AI_PROVIDER: ${error.message}`,

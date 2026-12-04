@@ -34,6 +34,7 @@
   "dependencies": {
     "@habit/ai": "workspace:*",
     "@habit/habit-engine": "workspace:*",
+    "@habit/payments": "workspace:*",
     "@habit/shared-types": "workspace:*",
     "@habit/shared-validation": "workspace:*",
     "@nestjs/common": "12.6.0",

@@ -240,6 +240,7 @@ describe('architecture rules — fixtures', () => {
     it('the real rules keep @habit/ai out of the web app and every package it may use', () => {
       const serverOnly = rules.serverOnly?.packages ?? [];
       expect(serverOnly).toContain('@habit/ai');
+      expect(serverOnly).toContain('@habit/payments');
       for (const [name, deps] of Object.entries(rules.allowedDependencies)) {
         if (rules.serverOnly?.importers.includes(name)) continue;
         for (const dep of deps) expect(serverOnly, `${name} → ${dep}`).not.toContain(dep);

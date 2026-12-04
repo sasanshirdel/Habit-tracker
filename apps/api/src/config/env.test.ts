@@ -147,6 +147,35 @@ describe('validateEnv', () => {
   });
 });
 
+describe('payments settings (P9-04, ADR-0077)', () => {
+  it('default to none and accept fake only in development and test, by name only', () => {
+    for (const validate of [validateEnv, validateWorkerEnv]) {
+      expect(validate(required).PAYMENTS_PROVIDER).toBeUndefined();
+      expect(
+        validate({ ...required, NODE_ENV: 'test', PAYMENTS_PROVIDER: 'fake' }).PAYMENTS_PROVIDER,
+      ).toBe('fake');
+      expect(() =>
+        validate({ ...required, NODE_ENV: 'production', PAYMENTS_PROVIDER_IRR: 'fake' }),
+      ).toThrow(/PAYMENTS_PROVIDER: PAYMENTS_PROVIDER=fake is only allowed/);
+      expect(
+        validate({ ...required, NODE_ENV: 'production', PAYMENTS_PROVIDER: 'none' })
+          .PAYMENTS_PROVIDER,
+      ).toBe('none');
+    }
+  });
+
+  it('reject unknown providers without echoing them', () => {
+    let message = '';
+    try {
+      validateEnv({ ...required, PAYMENTS_PROVIDER: 'vendor-pay-x' });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/PAYMENTS_PROVIDER/);
+    expect(message).not.toContain('vendor-pay-x');
+  });
+});
+
 describe('AI settings (P7-01, ADR-0061)', () => {
   const KEY = 'sk-test-SENTINEL-env-0123456789';
 
