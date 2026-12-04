@@ -39,7 +39,7 @@ export class BillingController {
   @ApiDoc({
     operationId: 'getAccountPlan',
     summary: 'Your plan',
-    description: `Your plan version (the default \`free\` plan when nothing is assigned), every entitlement it grants, and your active habit and goal counts. ${NOTE}`,
+    description: `Your plan version (the default \`free\` plan when nothing is assigned), your subscription's lifecycle status, period end, renewal mode and grace cutoff, every entitlement it grants, and your active habit and goal counts. ${NOTE}`,
     responses: { 200: { description: 'Your plan.', schema: accountPlanSchema } },
   })
   @Get('account/plan')
@@ -58,6 +58,8 @@ export class BillingController {
             source: a.source,
             startsAt: a.startsAt.toISOString(),
             endsAt: a.endsAt?.toISOString() ?? null,
+            renewal: a.renewal === 'auto' ? 'auto' : 'manual',
+            graceEndsAt: a.graceEndsAt?.toISOString() ?? null,
           }
         : null,
       entitlements: [...resolved.entitlements],

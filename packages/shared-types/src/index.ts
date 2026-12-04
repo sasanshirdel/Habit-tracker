@@ -503,10 +503,16 @@ export {
   ENTITLEMENT_KEYS,
   PLAN_ASSIGNMENT_SOURCES,
   PLAN_ASSIGNMENT_STATUSES,
+  LIVE_PLAN_ASSIGNMENT_STATUSES,
   PLAN_CURRENCIES,
   PLAN_CURRENCY_MINOR_DIGITS,
   PLAN_PRICE_INTERVALS,
+  PLAN_RENEWAL_MODES,
   PLAN_VERSION_STATUSES,
+  SUBSCRIPTION_EVENTS,
+  SUBSCRIPTION_EVENT_SOURCES,
+  SUBSCRIPTION_GRACE_DAYS,
+  SUBSCRIPTION_TRIAL_DAYS,
 } from './billing.js';
 export type {
   AccountPlan,
@@ -525,5 +531,8 @@ export type {
   PlanNames,
   PlanPriceInterval,
   PlanPriceView,
+  PlanRenewalMode,
   PlanVersionStatus,
+  SubscriptionEvent,
+  SubscriptionEventSource,
 } from './billing.js';

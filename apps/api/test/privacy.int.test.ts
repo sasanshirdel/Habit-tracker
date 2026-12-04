@@ -227,7 +227,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       expect(doc.sections.journal).toEqual({ entries: [], tags: [] });
       expect(doc.sections.captures).toEqual({ captures: [] });
       // P9-01 (ADR-0074): plan assignments only (the catalog is system data); none = free plan.
-      expect(doc.sections.billing).toEqual({ planAssignments: [] });
+      expect(doc.sections.billing).toEqual({ planAssignments: [], subscriptionEvents: [] });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
       // P6-06 (ADR-0060): generated weekly and monthly reviews are part of the reviews section.
       expect(doc.sections.reviews).toEqual({ reviews: [], generatedReviews: [] });

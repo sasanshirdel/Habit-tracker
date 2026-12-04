@@ -9,6 +9,7 @@ import {
   type PlanAssignmentStatus,
   type PlanEntitlementView,
   type PlanNames,
+  type PlanRenewalMode,
 } from '@habit/shared-types';
 
 /**
@@ -25,7 +26,18 @@ export interface AssignmentLike {
   startsAt: Date;
   endsAt: Date | null;
   createdAt: Date;
+  /** P9-03: the grace cutoff of a `past_due` / `grace` subscription. */
+  graceEndsAt?: Date | null;
+  /** P9-03: `manual` when absent. */
+  renewal?: PlanRenewalMode | string;
 }
+
+/** States that never grant a plan (P9-03, ADR-0076): over, withdrawn or on hold. */
+export const NON_GRANTING_STATUSES: readonly PlanAssignmentStatus[] = [
+  'expired',
+  'refunded',
+  'suspended',
+];
 
 /** An entitlement row as stored (`limitValue` may be a bigint from the database). */
 export interface EntitlementRowLike {
@@ -39,7 +51,9 @@ export interface EntitlementRowLike {
  * The assignment in force at `now`, or null (→ the default plan):
  * - `active` / `trial`: from `startsAt` until `endsAt` (open-ended when null);
  * - `canceled`: keeps its plan until `endsAt` (cancel at period end); one with no end is over;
- * - `expired`: never.
+ * - `past_due` / `grace` (P9-03): keep the plan until `graceEndsAt` (the cutoff), although the
+ *   period has ended; without a cutoff they are over;
+ * - `expired`, `refunded`, `suspended`: never.
  * Several in force (an admin grant over a trial, say): the latest `startsAt`, then `createdAt`.
  */
 export function pickCurrentAssignment<A extends AssignmentLike>(
@@ -48,9 +62,12 @@ export function pickCurrentAssignment<A extends AssignmentLike>(
 ): A | null {
   const t = now.getTime();
   const inForce = rows.filter((row) => {
-    if (row.status === 'expired') return false;
-    if (row.status === 'canceled' && row.endsAt === null) return false;
+    if (NON_GRANTING_STATUSES.includes(row.status)) return false;
     if (row.startsAt.getTime() > t) return false;
+    if (row.status === 'past_due' || row.status === 'grace') {
+      return row.graceEndsAt != null && row.graceEndsAt.getTime() > t;
+    }
+    if (row.status === 'canceled' && row.endsAt === null) return false;
     return row.endsAt === null || row.endsAt.getTime() > t;
   });
   inForce.sort(

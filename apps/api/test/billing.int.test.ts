@@ -443,12 +443,15 @@ describe('plans and entitlements (whole API on PostgreSQL + Redis)', () => {
           planVersion: 1,
           status: 'active',
           source: 'admin',
+          renewal: 'manual',
           startsAt: row.startsAt.toISOString(),
           endsAt: null,
+          graceEndsAt: null,
           createdAt: row.createdAt.toISOString(),
           updatedAt: row.updatedAt.toISOString(),
         },
       ],
+      subscriptionEvents: [],
     });
     // The catalog is not user data and never in the export.
     expect(JSON.stringify(exported)).not.toContain('habits.active.max');

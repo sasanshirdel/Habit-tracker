@@ -9,6 +9,7 @@ import {
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import {
   CLOSED_ENTITLEMENTS,
+  NON_GRANTING_STATUSES,
   UserEntitlements,
   pickCurrentAssignment,
   resolveEntitlements,
@@ -35,7 +36,7 @@ export async function resolveUserEntitlements(
   now: Date = new Date(),
 ): Promise<UserEntitlements> {
   const rows = await db.userPlanAssignment.findMany({
-    where: { userId, status: { not: 'expired' }, startsAt: { lte: now } },
+    where: { userId, status: { notIn: [...NON_GRANTING_STATUSES] }, startsAt: { lte: now } },
     include: {
       planVersion: { include: { plan: true, entitlements: true } },
     },

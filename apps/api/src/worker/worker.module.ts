@@ -43,6 +43,11 @@ import {
   RemindersJobsModule,
   RemindersScanHandler,
 } from '../modules/reminders/index.js';
+import {
+  BILLING_SCHEDULES,
+  BillingJobsModule,
+  LifecycleScanHandler,
+} from '../modules/billing/index.js';
 import { QueueModule } from '../queue/queue.module.js';
 import { JOB_HANDLERS, type JobHandler } from './job-handler.js';
 import { JOB_SCHEDULES, JobScheduleRegistrar } from './job-schedules.service.js';
@@ -86,6 +91,8 @@ import { WorkerHost } from './worker-host.service.js';
     NotificationsJobsModule,
     // P8-07: the five-minute reminder scan.
     RemindersJobsModule,
+    // P9-03: the hourly subscription lifecycle scan.
+    BillingJobsModule,
   ],
   providers: [
     SystemNoopJobHandler,
@@ -110,6 +117,7 @@ import { WorkerHost } from './worker-host.service.js';
         notificationPurge: NotificationPurgeHandler,
         notificationDeliver: NotificationDeliverHandler,
         remindersScan: RemindersScanHandler,
+        lifecycleScan: LifecycleScanHandler,
       ): JobHandler[] => [
         noop,
         verificationEmail,
@@ -129,6 +137,7 @@ import { WorkerHost } from './worker-host.service.js';
         notificationPurge,
         notificationDeliver,
         remindersScan,
+        lifecycleScan,
       ],
       inject: [
         SystemNoopJobHandler,
@@ -149,6 +158,7 @@ import { WorkerHost } from './worker-host.service.js';
         NotificationPurgeHandler,
         NotificationDeliverHandler,
         RemindersScanHandler,
+        LifecycleScanHandler,
       ],
     },
     // Recurring jobs (ADR-0026): feature modules declare them next to their jobs.
@@ -165,6 +175,7 @@ import { WorkerHost } from './worker-host.service.js';
         ...SYNC_SCHEDULES,
         ...NOTIFICATION_SCHEDULES,
         ...REMINDER_SCHEDULES,
+        ...BILLING_SCHEDULES,
       ],
     },
     JobScheduleRegistrar,

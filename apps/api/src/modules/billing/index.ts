@@ -3,10 +3,37 @@
  *
  * P9-01 (ADR-0074): versioned plans, entitlements and prices; the user's plan assignment;
  * `EntitlementService`. P9-02 (ADR-0075): enforcement — `@RequiresEntitlement(key)` for feature
- * flags, `enforceActiveLimitIn` for count limits on create paths. No payment provider.
+ * flags, `enforceActiveLimitIn` for count limits on create paths. P9-03 (ADR-0076): the subscription
+ * lifecycle state machine, `SubscriptionLifecycleService` and the hourly lifecycle scan. No payment
+ * provider.
  */
 export { BillingDataExportContributor } from './billing-data-export.contributor.js';
-export { BillingModule } from './billing.module.js';
+export { BillingJobsModule, BillingModule } from './billing.module.js';
+export {
+  BILLING_SCHEDULES,
+  LIFECYCLE_SCAN_JOB,
+  LIFECYCLE_SCAN_POLICY,
+  LIFECYCLE_SCAN_SCHEDULE,
+  LifecycleScanHandler,
+  LifecycleScanService,
+  type LifecycleScanCounts,
+} from './lifecycle-scan.js';
+export {
+  CREATING_EVENTS,
+  SUBSCRIPTION_TRANSITIONS,
+  SubscriptionTransitionError,
+  TERMINAL_STATES,
+  canTransition,
+  graceCutoff,
+  nextStatus,
+  type LifecycleState,
+  type TransitionContext,
+} from './subscription-lifecycle.js';
+export {
+  SubscriptionLifecycleService,
+  type LifecycleEventInput,
+  type LifecycleEventResult,
+} from './subscription-lifecycle.service.js';
 export {
   EntitlementService,
   enforceActiveLimitIn,
