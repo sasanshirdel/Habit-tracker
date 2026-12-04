@@ -77,5 +77,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0070](0070-notification-infrastructure.md)                   | Notifications: key-based in-app notifications, category × channel preferences, quiet hours, channel adapters, daily purge                   | Accepted          |
 | [0071](0071-web-push.md)                                      | Web Push on `node:crypto` (RFC 8291/8292, no dependency): VAPID config, endpoint allow-list, session-bound subscriptions, delivery outcomes | Accepted          |
 | [0072](0072-email-notifications.md)                           | Email notifications: localized fa/en templates, verified-only delivery, per-user hourly limit, signed RFC 8058 one-click unsubscribe        | Accepted          |
+| [0073](0073-reminders.md)                                     | Reminders: a five-minute scan in the profile time zone (DST-safe), 30-minute grace, deterministic dedupe keys, opt-in inactivity nudge      | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

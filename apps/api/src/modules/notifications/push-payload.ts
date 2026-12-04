@@ -34,7 +34,8 @@ export const PUSH_TEMPLATES: Record<PushLocale, Record<string, string>> = {
     'focusEnded.title': 'Your focus session time is up',
     'focusEnded.body': 'Take a break, or finish the session to save it.',
     'inactivityNudge.title': 'Ready to pick things back up?',
-    'inactivityNudge.body': 'No check-ins for {days} days. One small step is enough today.',
+    'inactivityNudge.body':
+      'It’s been a few days since your last check-in. One small step is enough today.',
   },
   fa: {
     fallbackTitle: 'اعلان',
@@ -53,7 +54,7 @@ export const PUSH_TEMPLATES: Record<PushLocale, Record<string, string>> = {
     'focusEnded.title': 'زمان جلسهٔ تمرکزتان تمام شد',
     'focusEnded.body': 'استراحت کنید، یا جلسه را تمام کنید تا ذخیره شود.',
     'inactivityNudge.title': 'آماده‌اید دوباره شروع کنید؟',
-    'inactivityNudge.body': '{days} روز است ثبتی نداشته‌اید. امروز یک قدم کوچک کافی است.',
+    'inactivityNudge.body': 'چند روزی است ثبتی نداشته‌اید. امروز یک قدم کوچک کافی است.',
   },
 };
 

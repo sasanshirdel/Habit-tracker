@@ -318,7 +318,7 @@ function ReminderSettings({ prefs }: { prefs: NotificationPreferences }) {
           aria-invalid={invalid || undefined}
           onChange={(e) => setTime(e.target.value.slice(0, 5))}
           className="min-h-11 self-start rounded-md border border-border bg-background px-3 text-text-primary"
-          data-reminder-time=""
+          data-reminder-default-time=""
         />
       </label>
       <label
@@ -341,20 +341,22 @@ function ReminderSettings({ prefs }: { prefs: NotificationPreferences }) {
       </p>
       <label className="flex flex-col gap-1 text-sm text-text-primary" htmlFor={`${id}-days`}>
         {t('inactivityDays')}
-        <NativeSelect
-          id={`${id}-days`}
-          value={String(days)}
-          disabled={!inactivity}
-          onChange={(e) => setDays(Number(e.target.value))}
-          className="min-h-11 self-start"
-          data-inactivity-days=""
-        >
-          {INACTIVITY_DAY_OPTIONS.map((n) => (
-            <option key={n} value={String(n)}>
-              {format.number(n)}
-            </option>
-          ))}
-        </NativeSelect>
+        <div className="w-32">
+          <NativeSelect
+            id={`${id}-days`}
+            value={String(days)}
+            disabled={!inactivity}
+            onChange={(e) => setDays(Number(e.target.value))}
+            className="min-h-11"
+            data-inactivity-days=""
+          >
+            {INACTIVITY_DAY_OPTIONS.map((n) => (
+              <option key={n} value={String(n)}>
+                {format.number(n)}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
       </label>
       <Button
         type="button"

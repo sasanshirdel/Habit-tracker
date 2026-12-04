@@ -1094,12 +1094,12 @@
       "templateTitle": "Customise template",
       "templateDescription": "Everything is editable: change the name, target or schedule before adding it.",
       "reminders": "Reminders",
-      "remindersHint": "Up to {count} times a day, in your profile time zone. Sent only on days the habit is due and not yet checked in.",
+      "remindersHint": "Up to {count, number} times a day, in your profile time zone. Sent only on days the habit is due and not yet checked in.",
       "remindersEmpty": "No reminders.",
       "reminderAdd": "Add reminder time",
-      "reminderTime": "Reminder {step}",
-      "reminderRemove": "Remove reminder {step}",
-      "remindersMax": "Up to {count} reminder times."
+      "reminderTime": "Reminder {step, number}",
+      "reminderRemove": "Remove reminder {step, number}",
+      "remindersMax": "Up to {count, number} reminder times."
     },
     "detail": {
       "loading": "Loading the habit…",
@@ -3433,7 +3433,7 @@
       },
       "inactivityNudge": {
         "title": "Ready to pick things back up?",
-        "body": "No check-ins for {days} days. One small step is enough today."
+        "body": "It’s been a few days since your last check-in. One small step is enough today."
       }
     },
     "email": {
