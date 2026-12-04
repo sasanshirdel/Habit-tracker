@@ -12,6 +12,7 @@ import {
 } from '@habit/ai';
 import type { BaseEnv } from '../../config/env.js';
 import { RedisRateLimitStore, type RateLimitStore } from '../../rate-limit/index.js';
+import { EntitlementService } from '../billing/index.js';
 import { AiGateway } from './ai-gateway.js';
 import { AiUsageStore } from './ai-usage.store.js';
 
@@ -89,12 +90,27 @@ export const aiProviders: Provider[] = [
   AiUsageStore,
   {
     provide: AiGateway,
-    inject: [AI_PROVIDER, AiUsageStore, AI_RATE_LIMIT_STORE, AI_USAGE_POLICY],
+    inject: [AI_PROVIDER, AiUsageStore, AI_RATE_LIMIT_STORE, AI_USAGE_POLICY, EntitlementService],
     useFactory: (
       provider: AiProvider,
       store: AiUsageStore,
       rateLimit: RateLimitStore,
       policy: AiUsagePolicy,
-    ): AiGateway => new AiGateway({ provider, store, rateLimit, policy }),
+      entitlements: EntitlementService,
+    ): AiGateway =>
+      new AiGateway({
+        provider,
+        store,
+        rateLimit,
+        policy,
+        // P9-02 (ADR-0075): monthly limits come from the user's plan.
+        planLimits: async (userId) => {
+          const plan = await entitlements.resolve(userId);
+          return {
+            monthlyRequests: plan.limit('ai.monthly_requests'),
+            monthlyTokens: plan.limit('ai.monthly_tokens'),
+          };
+        },
+      }),
   },
 ];

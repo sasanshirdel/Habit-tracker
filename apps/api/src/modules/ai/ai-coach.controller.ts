@@ -27,6 +27,7 @@ import type {
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index.js';
+import { RequiresEntitlement } from '../billing/index.js';
 import { toAiCoachApiError } from './ai-coach-api.errors.js';
 import {
   aiCoachConflictErrorSchema,
@@ -224,6 +225,7 @@ export class AiCoachController {
       503: { description: 'AI unavailable or paused.', schema: aiCoachUnavailableErrorSchema },
     },
   })
+  @RequiresEntitlement('ai.coach')
   @Post('conversations/:conversationId/messages')
   send(
     @CurrentUser() user: RequestPrincipal,

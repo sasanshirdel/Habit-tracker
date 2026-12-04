@@ -60,6 +60,8 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   AI_CONTENT_BLOCKED: 'The AI request was refused by the content policy.',
   AI_DISABLED: 'The AI coach is off. Turn it on in settings first.',
   AI_INVALID_OUTPUT: 'The AI answer could not be used. Try again.',
+  ENTITLEMENT_REQUIRED: 'Your plan does not include this feature.',
+  ENTITLEMENT_LIMIT: 'Your plan limit for this is reached.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

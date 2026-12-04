@@ -10,6 +10,7 @@ import {
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index.js';
+import { entitlementForbiddenErrorSchema } from '../billing/index.js';
 import { HabitBatchService, type HabitBatchOutcome } from './habit-batch.service.js';
 import {
   habitBatchConflictErrorSchema,
@@ -76,6 +77,10 @@ export class HabitTemplatesController {
       400: {
         description: 'Malformed body, or rules that do not fit a type.',
         schema: validationFailedErrorSchema,
+      },
+      403: {
+        description: 'The habits would pass your plan limit (`ENTITLEMENT_LIMIT`), or CSRF.',
+        schema: entitlementForbiddenErrorSchema,
       },
       404: {
         description: 'A `habit.categoryId` is not one of your categories.',

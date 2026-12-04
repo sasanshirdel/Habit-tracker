@@ -23,6 +23,7 @@ import {
   type Habit as HabitRow,
   type HabitScheduleVersion as HabitScheduleVersionRow,
 } from '../../generated/prisma/client.js';
+import { enforceActiveLimitIn } from '../billing/index.js';
 import { fromDbDate, toDbDate, toHabit, toScheduleVersion } from './habit-mappers.js';
 import { lockHabitList, lockHabitRow, nextHabitPosition } from './habit-locks.js';
 import { HabitCategoryNotFoundError, HabitRepository } from './habit.repository.js';
@@ -494,6 +495,8 @@ export class HabitService {
       if (expectedVersion !== undefined && expectedVersion !== row.version) {
         throw versionConflict(row.version);
       }
+      // P9-02 (ADR-0075): restoring adds an active habit, so it counts against the plan limit.
+      await enforceActiveLimitIn(tx, userId, 'habits.active.max', now);
       const position = await nextHabitPosition(tx, userId);
       await tx.habit.update({
         where: { id: habitId },

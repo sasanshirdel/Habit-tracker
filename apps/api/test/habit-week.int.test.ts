@@ -15,6 +15,7 @@ import {
   HabitWeekService,
   toDbDate,
 } from '../src/modules/habits/index.js';
+import { assignPlan } from './integration/plans.js';
 
 // Integration (backlog P3-07, ADR-0035): the weekly matrix read on real PostgreSQL — the same
 // statuses and streaks as the per-habit routes, the user's week start and calendar, filters,
@@ -232,6 +233,8 @@ describe('weekly matrix read (real PostgreSQL)', () => {
 
   it('answers 40 habits with a bounded number of queries', async () => {
     const user = await newUser();
+    // 40 active habits is above the free limit (ADR-0075): the user is on pro.
+    await assignPlan(db, user.id);
     for (let i = 0; i < 40; i++) {
       const habit = await newHabit(user.id, `Habit ${i + 1}`, '2026-10-01', {}, { position: i });
       await record(user.id, habit, [addDays(TODAY, -1), addDays(TODAY, -2)]);

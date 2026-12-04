@@ -33,6 +33,7 @@ import type {
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index.js';
+import { entitlementForbiddenErrorSchema } from '../billing/index.js';
 import { habitIdParamSchema, habitNotFoundErrorSchema } from './habit-check-in.schemas.js';
 import { habitWeekQueryParamsSchema, habitWeekSchema } from './habit-week.schemas.js';
 import { HabitWeekService } from './habit-week.service.js';
@@ -117,6 +118,10 @@ export class HabitsController {
       400: {
         description: 'Malformed body, or rules that do not fit the type.',
         schema: validationFailedErrorSchema,
+      },
+      403: {
+        description: 'Your plan allows no more active habits (`ENTITLEMENT_LIMIT`), or CSRF.',
+        schema: entitlementForbiddenErrorSchema,
       },
       404: {
         description: '`categoryId` is not one of your categories.',
@@ -271,7 +276,15 @@ export class HabitsController {
     description:
       'Brings an archived habit back to the end of your active list (the archived days stay ' +
       `untracked). Restoring an active habit changes nothing. ${EXPECTED_VERSION_NOTE} ${PROTECTED_NOTE}`,
-    responses: { 200: detail('The restored habit.'), 404: notFound, 409: conflict },
+    responses: {
+      200: detail('The restored habit.'),
+      403: {
+        description: 'Your plan allows no more active habits (`ENTITLEMENT_LIMIT`), or CSRF.',
+        schema: entitlementForbiddenErrorSchema,
+      },
+      404: notFound,
+      409: conflict,
+    },
   })
   @HttpCode(HttpStatus.OK)
   @Post(':habitId/restore')

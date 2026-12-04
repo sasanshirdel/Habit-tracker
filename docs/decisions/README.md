@@ -79,5 +79,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0072](0072-email-notifications.md)                           | Email notifications: localized fa/en templates, verified-only delivery, per-user hourly limit, signed RFC 8058 one-click unsubscribe        | Accepted          |
 | [0073](0073-reminders.md)                                     | Reminders: a five-minute scan in the profile time zone (DST-safe), 30-minute grace, deterministic dedupe keys, opt-in inactivity nudge      | Accepted          |
 | [0074](0074-plans-entitlements.md)                            | Plans with immutable versions, per-currency prices in minor units and typed entitlements; free fallback, no payment provider                | Accepted          |
+| [0075](0075-entitlement-enforcement.md)                       | Server-side entitlements: feature guard, count limits locked in the write transaction, AI monthly quotas from the plan                      | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

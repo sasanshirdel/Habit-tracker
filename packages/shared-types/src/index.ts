@@ -512,6 +512,7 @@ export type {
   AccountPlan,
   BooleanEntitlementKey,
   CatalogPlan,
+  EntitlementErrorDetails,
   EntitlementKey,
   EntitlementKind,
   LimitEntitlementKey,

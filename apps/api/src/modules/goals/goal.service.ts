@@ -14,6 +14,7 @@ import {
 } from '@habit/shared-validation';
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { Prisma, type Goal as GoalRow } from '../../generated/prisma/client.js';
+import { enforceActiveLimitIn } from '../billing/index.js';
 import { toDbDate } from '../habits/index.js';
 import { toGoal } from './goal-mappers.js';
 import { applyStatus } from './goal-rules.js';
@@ -204,6 +205,10 @@ export class GoalService {
           throw invalidInput('targetDate', 'Must not be before the start date');
         }
         await assertCategory(tx, userId, request.categoryId);
+        // P9-02 (ADR-0075): a new active goal counts against the plan limit.
+        if (countsAsActive(request.status)) {
+          await enforceActiveLimitIn(tx, userId, 'goals.active.max', now);
+        }
         const row = await tx.goal.create({
           data: {
             userId,
@@ -299,6 +304,10 @@ export class GoalService {
         }
         if (changed.includes('categoryId')) await assertCategory(tx, userId, merged.categoryId);
         const status = applyStatus(row, merged.status, now);
+        // P9-02 (ADR-0075): reopening a completed or abandoned goal makes it active again.
+        if (!countsAsActive(row.status) && countsAsActive(status.status)) {
+          await enforceActiveLimitIn(tx, userId, 'goals.active.max', now);
+        }
         const updated = await tx.goal.update({
           where: { id: row.id },
           data: {
@@ -336,8 +345,13 @@ export class GoalService {
 
   /** Restores an archived goal; restoring an active one is a no-op. */
   restore(userId: string, goalId: string, expectedVersion?: number) {
-    return this.changeState(userId, goalId, expectedVersion, (row) =>
-      row.archivedAt === null ? null : { archivedAt: null },
+    return this.changeState(
+      userId,
+      goalId,
+      expectedVersion,
+      (row) => (row.archivedAt === null ? null : { archivedAt: null }),
+      // P9-02 (ADR-0075): restoring an open goal adds an active goal.
+      { limit: (row) => countsAsActive(row.status) },
     );
   }
 
@@ -383,7 +397,7 @@ export class GoalService {
     goalId: string,
     expectedVersion: number | undefined,
     change: (row: GoalRow) => Prisma.GoalUpdateInput | null,
-    options: { deleted?: 'include'; now?: Date } = {},
+    options: { deleted?: 'include'; now?: Date; limit?: (row: GoalRow) => boolean } = {},
   ): Promise<Goal> {
     if (!UUID.test(goalId)) throw new GoalNotFoundError();
     const now = options.now ?? new Date();
@@ -401,6 +415,9 @@ export class GoalService {
       if (expectedVersion !== undefined && expectedVersion !== row.version) {
         throw versionConflict(row.version);
       }
+      if (options.limit?.(row) === true) {
+        await enforceActiveLimitIn(tx, userId, 'goals.active.max', now);
+      }
       const updated = await tx.goal.update({
         where: { id: row.id },
         data: { ...data, version: { increment: 1 } },
@@ -408,6 +425,11 @@ export class GoalService {
       return toGoal(updated);
     });
   }
+}
+
+/** Whether a goal with this status counts as active for `goals.active.max` (same as `GET /account/plan`). */
+function countsAsActive(status: string): boolean {
+  return status !== 'completed' && status !== 'abandoned';
 }
 
 function invalidInput(field: string, message: string): GoalWriteError {

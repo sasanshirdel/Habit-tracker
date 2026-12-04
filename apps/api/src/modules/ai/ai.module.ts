@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { BillingModule } from '../billing/index.js';
 import { GoalsModule } from '../goals/index.js';
 import { HabitsModule } from '../habits/index.js';
 import { PlannerModule } from '../planner/index.js';
@@ -34,9 +35,11 @@ import {
  * planner and goals services), `ai_tool_actions` proposals and `/ai/tool-actions…` confirm/reject.
  * P7-06 (ADR-0066): AI goal breakdown and weekly planning — `ai_plan_drafts` the user reviews and
  * applies once (`/ai/goals/{goalId}/breakdown`, `/ai/planning/week`, `/ai/plan-drafts/…`).
+ * P9-02 (ADR-0075): the routes that call the AI require the `ai.coach` entitlement, and the
+ * monthly quota limits come from the user's plan (`BillingModule`).
  */
 @Module({
-  imports: [TasksModule, HabitsModule, PlannerModule, GoalsModule],
+  imports: [TasksModule, HabitsModule, PlannerModule, GoalsModule, BillingModule],
   controllers: [AiController, AiCoachController, AiToolActionsController, AiPlanningController],
   providers: [
     ...aiProviders,

@@ -521,6 +521,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'EmailUnsubscribeInvalidError',
       'EmailUnsubscribeResult',
       'EmailVerifiedResponse',
+      'EntitlementErrorDetails',
+      'EntitlementForbiddenError',
       'Experiment',
       'ExperimentConflictError',
       'ExperimentList',

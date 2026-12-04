@@ -8,6 +8,7 @@ import type {
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index.js';
+import { RequiresEntitlement } from '../billing/index.js';
 import { toAiCoachApiError } from './ai-coach-api.errors.js';
 import {
   aiCoachForbiddenErrorSchema,
@@ -82,6 +83,7 @@ export class AiPlanningController {
       503: unavailable,
     },
   })
+  @RequiresEntitlement('ai.coach')
   @Post('goals/:goalId/breakdown')
   breakdown(
     @CurrentUser() user: RequestPrincipal,
@@ -102,6 +104,7 @@ export class AiPlanningController {
       409: conflict,
     },
   })
+  @RequiresEntitlement('ai.coach')
   @Post('planning/week')
   week(
     @CurrentUser() user: RequestPrincipal,

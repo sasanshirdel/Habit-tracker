@@ -32,6 +32,18 @@ export type LimitEntitlementKey = {
 }[EntitlementKey];
 export const ENTITLEMENT_KEYS = Object.keys(ENTITLEMENT_DEFINITIONS) as EntitlementKey[];
 
+/**
+ * `details` of a 403 `ENTITLEMENT_REQUIRED` (a boolean entitlement is off: `limit` and `current`
+ * are null) or `ENTITLEMENT_LIMIT` (a count limit is reached: `limit` is the plan's maximum and
+ * `current` the count that would be exceeded) — backlog P9-02, ADR-0075. Never retried as is: the
+ * same request fails the same way until the plan or the count changes.
+ */
+export interface EntitlementErrorDetails {
+  key: EntitlementKey;
+  limit: number | null;
+  current: number | null;
+}
+
 /** Prices are integer minor units of one currency, never converted or mixed. */
 export const PLAN_CURRENCIES = ['IRR', 'USD'] as const;
 export type PlanCurrency = (typeof PLAN_CURRENCIES)[number];

@@ -20,6 +20,7 @@ import type {
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { ApiDoc, ApiTag, validationFailedErrorSchema } from '../../openapi/index.js';
+import { entitlementForbiddenErrorSchema } from '../billing/index.js';
 import { GoalService } from './goal.service.js';
 import { toGoalsApiError } from './goals-api.errors.js';
 import {
@@ -91,6 +92,10 @@ export class GoalsController {
     responses: {
       201: one('The new goal.'),
       400: { description: 'Malformed body or broken rules.', schema: validationFailedErrorSchema },
+      403: {
+        description: 'Your plan allows no more active goals (`ENTITLEMENT_LIMIT`), or CSRF.',
+        schema: entitlementForbiddenErrorSchema,
+      },
       404: { description: '`categoryId` is not one of yours.', schema: goalNotFoundErrorSchema },
     },
   })
@@ -124,6 +129,10 @@ export class GoalsController {
     responses: {
       200: one('The goal after the edit.'),
       400: { description: 'Malformed body or broken rules.', schema: validationFailedErrorSchema },
+      403: {
+        description: 'Reopening would pass your plan limit (`ENTITLEMENT_LIMIT`), or CSRF.',
+        schema: entitlementForbiddenErrorSchema,
+      },
       404: notFound,
       409: conflict,
     },
@@ -179,7 +188,15 @@ export class GoalsController {
     operationId: 'restoreGoal',
     summary: 'Restore an archived goal',
     description: `Brings an archived goal back to the active list; a no-op for an active one. ${EXPECTED_VERSION_NOTE} ${PROTECTED_NOTE}`,
-    responses: { 200: one('The restored goal.'), 404: notFound, 409: conflict },
+    responses: {
+      200: one('The restored goal.'),
+      403: {
+        description: 'Your plan allows no more active goals (`ENTITLEMENT_LIMIT`), or CSRF.',
+        schema: entitlementForbiddenErrorSchema,
+      },
+      404: notFound,
+      409: conflict,
+    },
   })
   @HttpCode(HttpStatus.OK)
   @Post(':goalId/restore')

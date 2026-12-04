@@ -16,6 +16,7 @@ import {
   GoalsDataExportContributor,
 } from '../src/modules/goals/index.js';
 import { AccountPurgeService } from '../src/modules/identity/index.js';
+import { assignPlan } from './integration/plans.js';
 
 // Integration (backlog P4-01, ADR-0039): the goals API through the whole app on a real PostgreSQL
 // + Redis — session, CSRF, validation, error envelope, owner scoping (a cross-user 404 for every
@@ -226,6 +227,8 @@ describe('goals API (whole API on PostgreSQL + Redis)', () => {
 
   it('lists with filters and sorts; archived and deleted goals only in their own lists', async () => {
     const who = await signedUp('list');
+    // More open goals than the free limit of 3 (ADR-0075): the user is on pro.
+    await assignPlan(db, who.id);
     const t = today();
     const category = (
       await as(who, 'post', '/habit-categories').send({ name: 'Health' }).expect(201)
