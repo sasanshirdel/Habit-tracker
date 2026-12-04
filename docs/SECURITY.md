@@ -180,7 +180,16 @@ no admin UI can edit or delete entries. Retention defined before launch.
 - AI tools enforce the same authz as the API; any data-changing action requires user confirmation (or an explicit, limited automation permission).
 - Data minimisation, export and account deletion are product requirements. Export, deletion with a 30-day restore window and the purge exist since P2-10 (ADR-0025, see §5); every new module with user rows must register its export section and cascade from `users`. A jurisdictional privacy/tax/payment review is required before commercial launch.
 
-## 10. Pre-production gates
+## 10. Payments
+
+- **No payment provider is integrated (P9-04, ADR-0077).** The server-only package `@habit/payments` defines the adapter interface, capability model and registry; the only adapters are `none` (default in every environment — every call fails `PAYMENT_PROVIDER_UNAVAILABLE`) and an in-memory `fake` that is refused unless `NODE_ENV` is `development` or `test` (API and worker refuse to boot). No vendor SDK, no outbound HTTP, no checkout route, no charge, no card data. The web app cannot import the package (architecture rule `serverOnly`).
+- **Never trust the client:** a payment is confirmed only by a server-side verify or status lookup against the provider, with the expected amount checked (`verifyReturn`); query parameters a browser brings back from a redirect are never used for the outcome (conformance case: a forged "paid" return stays declined). Webhooks: signature verified **before** the body is read (hook point now; real HMAC, replay window and dedupe are P9-07).
+- **Idempotency:** every mutating payment call requires an idempotency key (`[A-Za-z0-9._:-]{8,128}`); a reused key with a different request is `IDEMPOTENCY_KEY_REUSED`. Provider outcomes map to P9-03 lifecycle events with a deterministic `event_key` (`pay:<provider>:<ref>:<kind>`), so a replayed webhook or double verify cannot apply a transition twice.
+- **Card data and logs:** we never receive, store or log a PAN, CVV, expiry or cardholder data — checkout is always the provider's hosted page (keeps us out of PCI DSS scope beyond SAQ A). Payment results and errors carry no payload; `PaymentError` messages are fixed per code; call logs are metadata only (provider, operation, outcome, status, error code, currency, duration). Any future debug view of a provider payload must go through `redactPaymentPayload` (sensitive keys redacted, PAN-like digit runs masked).
+- **Secrets handling plan (before the first real adapter, #81 / #82):** merchant ids, API keys and webhook secrets live in the secret manager and reach only the API/worker environment (never `NEXT_PUBLIC_*`, never committed, never in logs or config dumps — wrapped like `AiSecret` so they never serialise); separate sandbox and live credentials, live keys only in production; rotation procedure and on-leak revocation documented per provider; webhook secrets rotated with a dual-secret window; activation of a live provider requires the owner's explicit approval and the PRD eligibility checklist (business country, merchant requirements, tax, currency, settlement, recurring, refunds, webhooks — ROADMAP #67).
+- **Money:** integer minor units only (IRR rials, USD cents), never floats, never mixed or silently converted.
+
+## 11. Pre-production gates
 
 Before production (Phase 10/12): explicit authorization review of every endpoint, penetration-style
 test of auth/admin/payment flows, dependency audit clean or risk-accepted, backup-restore rehearsal,
