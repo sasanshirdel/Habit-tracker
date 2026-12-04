@@ -16,8 +16,8 @@ import type { LifecycleEventInput } from './subscription-lifecycle.service.js';
 /**
  * Payment layer wiring (backlog P9-04, ADR-0077). Inject `PAYMENT_REGISTRY` and ask it for a
  * `PaymentGateway` (`forCurrency`, `byProvider`); never construct an adapter. With the default
- * `PAYMENTS_PROVIDER=none` every gateway answers `PAYMENT_PROVIDER_UNAVAILABLE`. No route uses it
- * yet — checkout endpoints are P9-08.
+ * `PAYMENTS_PROVIDER=none` every gateway answers `PAYMENT_PROVIDER_UNAVAILABLE`. Used by the
+ * webhook route and the reconciliation (P9-07, ADR-0078); checkout endpoints are P9-08.
  */
 export const PAYMENT_REGISTRY = Symbol('PAYMENT_REGISTRY');
 
@@ -27,6 +27,7 @@ export function paymentsConfigFromEnv(config: ConfigService<BaseEnv, true>): Pay
     PAYMENTS_PROVIDER: config.get('PAYMENTS_PROVIDER', { infer: true }),
     PAYMENTS_PROVIDER_IRR: config.get('PAYMENTS_PROVIDER_IRR', { infer: true }),
     PAYMENTS_PROVIDER_USD: config.get('PAYMENTS_PROVIDER_USD', { infer: true }),
+    PAYMENTS_FAKE_WEBHOOK_SECRET: config.get('PAYMENTS_FAKE_WEBHOOK_SECRET', { infer: true }),
   });
 }
 

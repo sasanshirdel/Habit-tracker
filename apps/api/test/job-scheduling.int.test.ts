@@ -103,6 +103,7 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
       'analytics.materialise-daily',
       'analytics.recompute-stale-15m',
       'billing.lifecycle-scan-hourly',
+      'billing.payments-reconcile-hourly',
       'experiments.advance-hourly',
       'goals.deleted-purge-daily',
       'habits.deleted-purge-daily',
@@ -152,6 +153,11 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
     expect(await system().getJobScheduler('billing.lifecycle-scan-hourly')).toMatchObject({
       name: 'billing.lifecycle-scan',
       pattern: '13 * * * *',
+    });
+    // P9-07 (ADR-0078): the hourly payments reconciliation at minute 33.
+    expect(await system().getJobScheduler('billing.payments-reconcile-hourly')).toMatchObject({
+      name: 'billing.payments-reconcile',
+      pattern: '33 * * * *',
     });
     // P3-06 (ADR-0032): the daily purge of habits deleted more than 30 days ago.
     const habitPurge = await system().getJobScheduler('habits.deleted-purge-daily');

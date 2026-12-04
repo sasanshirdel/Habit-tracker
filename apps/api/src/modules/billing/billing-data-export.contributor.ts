@@ -5,7 +5,8 @@ import type { DatabaseTransaction } from '../../database/index.js';
 /**
  * The billing section (`billing`) of the user's data export (P9-01, ADR-0074, ADR-0025): every
  * plan assignment of the user with the plan key and version it pointed at, and (P9-03, ADR-0076)
- * the subscription lifecycle history (the internal idempotency key is not exported). The plan catalog is
+ * the subscription lifecycle history (the internal idempotency key is not exported), and (P9-07,
+ * ADR-0078) the user's payments. The plan catalog is
  * system data and not exported. Account deletion needs nothing here: the table cascades from
  * `users`.
  */
@@ -15,6 +16,12 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
   readonly tables = {
     user_plan_assignments: 'included',
     subscription_events: 'included',
+    // P9-07 (ADR-0078): the user's payments (no idempotency key, no card data — there is none).
+    payments: 'included',
+    payment_webhook_events: {
+      excluded:
+        'Processing ledger of provider webhooks (ids, kinds, statuses, a body hash): the outcome is exported in payments and subscriptionEvents; purged after 90 days',
+    },
   } as const;
 
   constructor(private readonly registry: UserDataExportRegistry) {}
@@ -32,6 +39,10 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
     const events = await db.subscriptionEvent.findMany({
       where: { userId },
       orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
+    });
+    const payments = await db.payment.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return {
       planAssignments: rows.map((r) => ({
@@ -57,6 +68,22 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
         periodEndsAt: e.periodEndsAt?.toISOString() ?? null,
         graceEndsAt: e.graceEndsAt?.toISOString() ?? null,
         occurredAt: e.occurredAt.toISOString(),
+      })),
+      payments: payments.map((p) => ({
+        id: p.id,
+        provider: p.provider,
+        providerRef: p.providerRef,
+        purpose: p.purpose,
+        plan: p.planKey,
+        amountMinor: Number(p.amountMinor),
+        refundedMinor: Number(p.refundedMinor),
+        currency: p.currency,
+        status: p.status,
+        failureCode: p.failureCode,
+        periodEndsAt: p.periodEndsAt?.toISOString() ?? null,
+        settledAt: p.settledAt?.toISOString() ?? null,
+        createdAt: p.createdAt.toISOString(),
+        updatedAt: p.updatedAt.toISOString(),
       })),
     };
   }

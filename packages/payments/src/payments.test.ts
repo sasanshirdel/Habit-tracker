@@ -131,6 +131,8 @@ describe('capability model', () => {
 
 describe('config and registry', () => {
   const parse = (raw: Record<string, string>) => paymentsEnvSchema.parse(raw);
+  // P9-07: `fake` needs its webhook secret (≥ 32 chars).
+  const SECRET = { PAYMENTS_FAKE_WEBHOOK_SECRET: 'fake-webhook-secret-for-unit-tests-0123456789' };
 
   it('defaults to none everywhere, including development', () => {
     for (const NODE_ENV of ['development', 'test', 'production']) {
@@ -142,7 +144,10 @@ describe('config and registry', () => {
 
   it('accepts fake only in development and test', () => {
     expect(
-      resolvePaymentsConfig({ ...parse({ PAYMENTS_PROVIDER: 'fake' }), NODE_ENV: 'test' }),
+      resolvePaymentsConfig({
+        ...parse({ PAYMENTS_PROVIDER: 'fake', ...SECRET }),
+        NODE_ENV: 'test',
+      }),
     ).toMatchObject({ provider: 'fake' });
     expect(() =>
       resolvePaymentsConfig({ ...parse({ PAYMENTS_PROVIDER: 'fake' }), NODE_ENV: 'production' }),
@@ -159,7 +164,7 @@ describe('config and registry', () => {
 
   it('routes per currency and shares one adapter instance per provider', () => {
     const config = resolvePaymentsConfig({
-      ...parse({ PAYMENTS_PROVIDER: 'none', PAYMENTS_PROVIDER_IRR: 'fake' }),
+      ...parse({ PAYMENTS_PROVIDER: 'none', PAYMENTS_PROVIDER_IRR: 'fake', ...SECRET }),
       NODE_ENV: 'development',
     });
     const registry = createPaymentRegistry(config);

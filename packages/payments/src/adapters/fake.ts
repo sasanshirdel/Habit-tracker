@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   defineCapabilities,
   requireCapability,
@@ -23,9 +22,14 @@ import type {
   RefundResult,
   VerifyReturnInput,
   WebhookRequest,
-  WebhookSignatureVerifier,
+  WebhookVerification,
 } from '../types.js';
 import { PAYMENT_WEBHOOK_KINDS, PAYMENT_PURPOSES } from '../types.js';
+import {
+  DEFAULT_WEBHOOK_TOLERANCE_SECONDS,
+  signWebhookPayload,
+  verifyWebhookSignature,
+} from '../webhook-signature.js';
 
 /**
  * `PAYMENTS_PROVIDER=fake` (ADR-0077 §6): a deterministic, in-memory adapter for tests and local
@@ -35,13 +39,20 @@ import { PAYMENT_WEBHOOK_KINDS, PAYMENT_PURPOSES } from '../types.js';
  * Scriptable: the outcome of each checkout is chosen by `script(reference, outcome)` or by the
  * `outcomeFor` option (default: every payment succeeds on verify). Pending payments settle with
  * {@link FakePaymentAdapter.settle}; provider-style webhooks come from
- * {@link FakePaymentAdapter.webhook}, signed with a fixed digest so the P9-07 hook point is
- * exercised without a secret.
+ * {@link FakePaymentAdapter.webhook}, signed exactly like Stripe signs (P9-07, ADR-0078 §2):
+ * header `fake-signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">`, 300 s tolerance, with the
+ * secret from `PAYMENTS_FAKE_WEBHOOK_SECRET` (≥ 32 chars, required when `fake` is configured) or,
+ * in unit tests that build the adapter directly, {@link FAKE_TEST_WEBHOOK_SECRET}.
  */
 export type FakeOutcome = 'succeed' | 'decline' | 'pending' | 'cancel';
 
-export const FAKE_SIGNATURE_HEADER = 'x-fake-signature';
-const FAKE_SIGNING_SALT = 'habit-fake-payments-v1'; // not a secret: the fake is test/dev only
+/** Lower-case header the fake signs into (Stripe uses `stripe-signature`, same format). */
+export const FAKE_SIGNATURE_HEADER = 'fake-signature';
+/**
+ * Default signing secret of a directly-constructed fake (unit tests only). Public on purpose: the
+ * fake moves no money. The API/worker always pass `PAYMENTS_FAKE_WEBHOOK_SECRET` instead.
+ */
+export const FAKE_TEST_WEBHOOK_SECRET = 'fake-webhook-test-secret-not-for-production-0001';
 
 export const FAKE_PAYMENT_CAPABILITIES: PaymentCapabilityProfile = defineCapabilities({
   features: [
@@ -61,8 +72,12 @@ export interface FakePaymentAdapterOptions {
   capabilities?: PaymentCapabilityProfile;
   /** Outcome per checkout when no `script` entry matches its `reference`. */
   outcomeFor?: (input: CreateCheckoutInput) => FakeOutcome;
-  /** Clock for timestamps (deterministic tests). */
+  /** Clock for timestamps and the signature window (deterministic tests). */
   now?: () => Date;
+  /** Webhook signing secret(s); the first signs, all verify (rotation). */
+  webhookSecrets?: readonly string[];
+  /** Signature timestamp tolerance in seconds (default 300). */
+  webhookToleranceSeconds?: number;
 }
 
 interface FakePayment {
@@ -76,18 +91,6 @@ interface FakePayment {
   verified: boolean;
 }
 
-function fakeDigest(body: string): string {
-  return createHash('sha256').update(`${FAKE_SIGNING_SALT}:${body}`).digest('hex');
-}
-
-/** The fake's signature check: the hook point P9-07 replaces with real HMAC verification. */
-export const fakeWebhookVerifier: WebhookSignatureVerifier = {
-  verify(request) {
-    const signature = request.headers[FAKE_SIGNATURE_HEADER];
-    return typeof signature === 'string' && signature === fakeDigest(request.rawBody);
-  },
-};
-
 export class FakePaymentAdapter implements PaymentAdapter {
   readonly id = 'fake';
   readonly enabled = true;
@@ -99,6 +102,8 @@ export class FakePaymentAdapter implements PaymentAdapter {
   private readonly scripted = new Map<string, FakeOutcome>();
   private readonly outcomeFor: (input: CreateCheckoutInput) => FakeOutcome;
   private readonly now: () => Date;
+  private readonly webhookSecrets: readonly string[];
+  private readonly webhookTolerance: number;
   private sequence = 0;
   private eventSequence = 0;
 
@@ -106,6 +111,10 @@ export class FakePaymentAdapter implements PaymentAdapter {
     this.capabilities = options.capabilities ?? FAKE_PAYMENT_CAPABILITIES;
     this.outcomeFor = options.outcomeFor ?? (() => 'succeed');
     this.now = options.now ?? (() => new Date());
+    this.webhookSecrets = options.webhookSecrets?.length
+      ? [...options.webhookSecrets]
+      : [FAKE_TEST_WEBHOOK_SECRET];
+    this.webhookTolerance = options.webhookToleranceSeconds ?? DEFAULT_WEBHOOK_TOLERANCE_SECONDS;
   }
 
   /** Scripts the outcome of the next checkout(s) with this `reference`. */
@@ -126,26 +135,52 @@ export class FakePaymentAdapter implements PaymentAdapter {
   webhook(
     providerRef: string,
     kind: PaymentWebhookKind,
-    opts: { purpose?: PaymentPurpose; tamper?: boolean } = {},
+    opts: {
+      purpose?: PaymentPurpose;
+      tamper?: boolean;
+      /** Sign with this secret instead (wrong-secret tests). */
+      secret?: string;
+      /** Signature timestamp (unix seconds) instead of now (replay-window tests). */
+      timestamp?: number;
+      /** Reuse an event id (duplicate-delivery tests). */
+      eventId?: string;
+    } = {},
   ): WebhookRequest {
     const payment = this.payments.get(providerRef);
     this.eventSequence += 1;
     const body = JSON.stringify({
-      id: `fake_evt_${String(this.eventSequence).padStart(6, '0')}`,
+      id: opts.eventId ?? `fake_evt_${String(this.eventSequence).padStart(6, '0')}`,
       type: kind,
       ref: providerRef,
       purpose: opts.purpose ?? payment?.purpose ?? 'renewal',
       amount: payment ? payment.amount : null,
       at: this.now().toISOString(),
     });
-    const signature = fakeDigest(body);
+    const header = signWebhookPayload({
+      secret: opts.secret ?? this.webhookSecrets[0]!,
+      payload: body,
+      timestamp: opts.timestamp ?? Math.floor(this.now().getTime() / 1000),
+    });
     return {
       rawBody: body,
       headers: {
         'content-type': 'application/json',
-        [FAKE_SIGNATURE_HEADER]: opts.tamper ? signature.replace(/^./, 'x') : signature,
+        // Tamper = flip one hex digit of the v1 signature (still well-formed).
+        [FAKE_SIGNATURE_HEADER]: opts.tamper
+          ? header.replace(/v1=(.)/, (_m, c: string) => `v1=${c === '0' ? '1' : '0'}`)
+          : header,
       },
     };
+  }
+
+  verifyWebhook(request: WebhookRequest): WebhookVerification {
+    return verifyWebhookSignature({
+      secrets: this.webhookSecrets,
+      payload: request.rawBody,
+      header: request.headers[FAKE_SIGNATURE_HEADER],
+      toleranceSeconds: this.webhookTolerance,
+      now: () => this.now().getTime(),
+    });
   }
 
   createCheckout(input: CreateCheckoutInput): Promise<CheckoutSession> {
@@ -267,8 +302,8 @@ export class FakePaymentAdapter implements PaymentAdapter {
   parseWebhook(request: WebhookRequest): Promise<PaymentWebhookEvent> {
     try {
       requireCapability(this.capabilities, 'webhooks', this.id);
-      // Signature first, body second (P9-07 hook point).
-      if (!fakeWebhookVerifier.verify(request)) {
+      // Signature first, body second (P9-07).
+      if (!this.verifyWebhook(request).ok) {
         throw new PaymentError('WEBHOOK_SIGNATURE_INVALID', { provider: this.id });
       }
       return Promise.resolve(this.parseBody(request.rawBody));

@@ -54,4 +54,22 @@ export type {
   PaymentsEnv,
 } from './config.js';
 export { paymentAdapterConformance } from './conformance.js';
-export type { ConformanceCase, ConformanceHarness } from './conformance.js';
+export {
+  computeWebhookSignature,
+  DEFAULT_WEBHOOK_TOLERANCE_SECONDS,
+  MIN_WEBHOOK_SECRET_LENGTH,
+  parseSignatureHeader,
+  signWebhookPayload,
+  verifyWebhookSignature,
+  WEBHOOK_SIGNATURE_SCHEME,
+} from './webhook-signature.js';
+export type {
+  ParsedSignatureHeader,
+  SignWebhookInput,
+  VerifyWebhookSignatureInput,
+  WebhookSignatureFailure,
+  WebhookSignatureResult,
+} from './webhook-signature.js';
+// The fake's signature header name (so tests can sign like it); the adapter class stays internal
+// (ADR-0077 §7: business code depends on `PaymentGateway` only).
+export { FAKE_SIGNATURE_HEADER } from './adapters/fake.js';

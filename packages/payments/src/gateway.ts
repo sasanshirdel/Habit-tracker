@@ -188,6 +188,11 @@ export function createPaymentGateway(
         () => adapter.cancelSubscription(input),
       ),
 
+    // Never throws: a disabled or webhook-less adapter is simply `unsupported`.
+    verifyWebhook: (request: WebhookRequest) =>
+      adapter.enabled && supports(caps, 'webhooks')
+        ? adapter.verifyWebhook(request)
+        : { ok: false as const, reason: 'unsupported' as const },
     parseWebhook: (request: WebhookRequest) =>
       call(
         'parseWebhook',

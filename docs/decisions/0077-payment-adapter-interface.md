@@ -1,6 +1,6 @@
 # ADR-0077: Payment adapter interface with an explicit capability model; no real provider
 
-- **Status:** Accepted
+- **Status:** Accepted (webhook signing of the fake amended by ADR-0078)
 - **Date:** 2026-12-05
 - **Backlog:** P9-04 (#80). Builds on P9-01 (#77, ADR-0074: prices in integer minor units),
   P9-02 (#78, ADR-0075) and P9-03 (#79, ADR-0076: lifecycle events with `event_key`). Feeds P9-05

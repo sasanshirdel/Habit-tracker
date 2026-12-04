@@ -69,6 +69,10 @@ const PUBLIC_ROUTES: Record<string, Exclude<RouteAuthPolicy, 'required'>> = {
   // token is the only credential and can only turn one category's email off; `auth` class.
   'GET /notifications/unsubscribe': 'public',
   'POST /notifications/unsubscribe': 'public',
+  // P9-07 (ADR-0078): payment provider webhooks. The HMAC signature over the raw body (with a
+  // 300 s timestamp window) is the credential; no session, so no CSRF token; origin-checked;
+  // 404 unless the provider is configured with `webhooks` (always 404 with `none`).
+  'POST /billing/webhooks/:provider': 'public',
 };
 
 /**

@@ -5,11 +5,28 @@
  * `EntitlementService`. P9-02 (ADR-0075): enforcement — `@RequiresEntitlement(key)` for feature
  * flags, `enforceActiveLimitIn` for count limits on create paths. P9-03 (ADR-0076): the subscription
  * lifecycle state machine, `SubscriptionLifecycleService` and the hourly lifecycle scan. P9-04
- * (ADR-0077): the payment registry (`PAYMENT_REGISTRY`) over `@habit/payments`. No real payment
- * provider.
+ * (ADR-0077): the payment registry (`PAYMENT_REGISTRY`) over `@habit/payments`. P9-07 (ADR-0078):
+ * signed webhooks, the `payments` / `payment_webhook_events` tables and the hourly reconciliation.
+ * No real payment provider.
  */
 export { BillingDataExportContributor } from './billing-data-export.contributor.js';
 export { BillingJobsModule, BillingModule } from './billing.module.js';
+export {
+  PaymentWebhookService,
+  WEBHOOK_RETRY_POLICY,
+  WebhookRejected,
+  webhookRetryDelayMs,
+  type WebhookReceiveOutcome,
+} from './payment-webhooks.service.js';
+export {
+  PAYMENTS_RECONCILE_JOB,
+  PAYMENTS_RECONCILE_SCHEDULE,
+  PaymentsReconcileHandler,
+  PaymentsReconcileService,
+  RECONCILE_POLICY,
+  paymentCheckDelayMs,
+  type ReconcileCounts,
+} from './payments-reconcile.js';
 export {
   PAYMENT_REGISTRY,
   lifecycleInputForPayment,

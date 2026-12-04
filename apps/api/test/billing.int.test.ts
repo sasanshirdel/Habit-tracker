@@ -452,11 +452,36 @@ describe('plans and entitlements (whole API on PostgreSQL + Redis)', () => {
         },
       ],
       subscriptionEvents: [],
+      payments: [],
     });
     // The catalog is not user data and never in the export.
     expect(JSON.stringify(exported)).not.toContain('habits.active.max');
     await db.user.delete({ where: { id: me.id } });
     expect(await db.userPlanAssignment.count({ where: { id: row.id } })).toBe(0);
     expect(await db.planVersion.count({ where: { id: v1.id } })).toBe(1);
+  });
+
+  it('P9-07: with PAYMENTS_PROVIDER=none the webhook route answers 404 and the reconciliation is a no-op', async () => {
+    const billing = await import('../src/modules/billing/index.js');
+    const { PrismaService } = await import('../src/database/index.js');
+    const before = await db.paymentWebhookEvent.count();
+    for (const provider of ['none', 'fake', 'stripe']) {
+      const res = await request(app.getHttpServer())
+        .post(`/api/v1/billing/webhooks/${provider}`)
+        .set('Content-Type', 'application/json')
+        .set('fake-signature', 't=1,v1=00')
+        .send('{"id":"evt_none"}')
+        .expect(404);
+      expect(res.body.error.code).toBe('NOT_FOUND');
+    }
+    expect(await db.paymentWebhookEvent.count()).toBe(before);
+    const registry = app.get(billing.PAYMENT_REGISTRY);
+    const reconciler = new billing.PaymentsReconcileService(
+      app.get(PrismaService),
+      app.get(billing.PaymentWebhookService),
+      app.get(billing.SubscriptionLifecycleService),
+      registry,
+    );
+    expect(Object.values(await reconciler.reconcile(new Date())).every((n) => n === 0)).toBe(true);
   });
 });

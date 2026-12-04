@@ -98,7 +98,11 @@ describe('payments wiring (P9-04, ADR-0077)', () => {
   });
 
   it('the registry provider builds the fake in test when configured', () => {
-    const values: Record<string, unknown> = { NODE_ENV: 'test', PAYMENTS_PROVIDER: 'fake' };
+    const values: Record<string, unknown> = {
+      NODE_ENV: 'test',
+      PAYMENTS_PROVIDER: 'fake',
+      PAYMENTS_FAKE_WEBHOOK_SECRET: 'fake-webhook-secret-for-unit-tests-0123456789',
+    };
     const config = { get: (k: string) => values[k] } as unknown as ConfigService;
     const provider = paymentProviders[0] as { useFactory: (c: ConfigService) => unknown };
     const registry = provider.useFactory(config) as import('@habit/payments').PaymentRegistry;
