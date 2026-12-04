@@ -75,6 +75,7 @@ const PREFS: NotificationPreferences = {
     reports: { in_app: true, push: false, email: false },
   },
   quietHours: { enabled: false, start: '22:00', end: '07:00' },
+  reminders: { time: '09:00', inactivity: false, inactivityDays: 3 },
   timeZone: 'Asia/Tehran',
   emailVerified: false,
 };
@@ -281,5 +282,23 @@ describe('NotificationPreferencesPanel', () => {
         .getByRole('button', { name: en.settings.notifications.saveQuiet })
         .hasAttribute('disabled'),
     ).toBe(true);
+  });
+
+  it('P8-07: saves the reminder time and the opt-in inactivity nudge', async () => {
+    const user = userEvent.setup();
+    http.put.mockResolvedValue({
+      ...PREFS,
+      reminders: { time: '09:00', inactivity: true, inactivityDays: 5 },
+    });
+    renderUi(<NotificationPreferencesPanel />);
+    const r = en.settings.notifications.reminders;
+    const days = await screen.findByLabelText(r.inactivityDays);
+    expect(days.hasAttribute('disabled')).toBe(true);
+    await user.click(screen.getByRole('checkbox', { name: r.inactivity }));
+    await user.selectOptions(days, '5');
+    await user.click(screen.getByRole('button', { name: r.save }));
+    expect(http.put).toHaveBeenCalledWith('/notification-preferences', {
+      reminders: { time: '09:00', inactivity: true, inactivityDays: 5 },
+    });
   });
 });

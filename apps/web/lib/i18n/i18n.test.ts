@@ -103,6 +103,7 @@ const SAMPLE_VALUES = {
   title: 'Weekly consistency',
   // Goals (P4-01).
   goal: 'Run a marathon',
+  task: 'File taxes',
   priority: 'High',
   status: 'In progress',
   due: 'Sat, Mar 21, 2026',

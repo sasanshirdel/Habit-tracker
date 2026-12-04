@@ -45,6 +45,8 @@ export interface HabitFormValues {
   color: string;
   icon: string;
   graceDays: string;
+  /** Reminder times, local `HH:MM` (P8-07, ADR-0073); at most 3. */
+  reminderTimes: string[];
 }
 
 /** Form fields in visual order (the first invalid one gets focus). */
@@ -62,6 +64,7 @@ export const HABIT_FORM_FIELDS = [
   'categoryId',
   'goalId',
   'graceDays',
+  'reminderTimes',
 ] as const satisfies readonly (keyof HabitFormValues)[];
 export type HabitFormField = (typeof HABIT_FORM_FIELDS)[number];
 
@@ -110,6 +113,7 @@ export function defaultHabitFormValues(today: string): HabitFormValues {
     color: 'teal',
     icon: 'check',
     graceDays: '0',
+    reminderTimes: [],
   };
 }
 
@@ -127,6 +131,7 @@ export function habitFormValuesOf(row: HabitWeekRow): HabitFormValues {
   values.goalId = habit.goalId ?? '';
   values.color = habit.color ?? 'teal';
   values.icon = habit.icon ?? 'check';
+  values.reminderTimes = [...habit.reminderTimes];
   if (!version) return values;
   values.graceDays = String(version.graceDays);
   if (version.target) {
@@ -214,6 +219,7 @@ export function habitRequestOf(values: HabitFormValues): HabitCreateInput {
       ? (values.color as HabitCreateInput['color'])
       : null,
     startsOn: values.startsOn,
+    reminderTimes: values.reminderTimes,
   };
 }
 
@@ -236,6 +242,7 @@ function fieldOfPath(path: readonly PropertyKey[]): HabitFormField | null {
     case 'categoryId':
     case 'goalId':
     case 'graceDays':
+    case 'reminderTimes':
       return head;
     case 'endsOn':
       return 'startsOn';

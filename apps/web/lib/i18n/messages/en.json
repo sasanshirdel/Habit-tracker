@@ -1086,7 +1086,8 @@
         "goalId": "Choose one of your active goals.",
         "graceDays": "Enter 0 to 7 days.",
         "root": "Some values are not valid. Check the form.",
-        "description": "Up to 2,000 characters, without control characters."
+        "description": "Up to 2,000 characters, without control characters.",
+        "reminderTimes": "Use different times, at most three, as HH:MM."
       },
       "description": "Description",
       "descriptionHint": "Optional: why this habit matters, or how you do it.",

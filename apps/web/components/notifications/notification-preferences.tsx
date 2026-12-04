@@ -7,8 +7,9 @@ import {
   type NotificationChannel,
   type NotificationPreferences,
 } from '@habit/shared-types';
-import { Alert, Button, Skeleton, toast } from '@habit/ui';
-import { useTranslations } from 'next-intl';
+import { NOTIFICATION_REMINDER_LIMITS } from '@habit/shared-validation';
+import { Alert, Button, NativeSelect, Skeleton, toast } from '@habit/ui';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { QueryError } from '@/components/status/query-error';
 import { PushSettings } from './push-settings';
@@ -24,7 +25,8 @@ const CHECKBOX = 'size-5 shrink-0 accent-accent disabled:opacity-50';
  * (each saves at once), Web Push on this device and its device list (P8-05, ADR-0071), and quiet
  * hours in the profile time zone. A channel the server reports unavailable is shown disabled with
  * "Not available" (push: no VAPID keys; email: not configured). Email (P8-06, ADR-0072) also needs a
- * verified address: until then its column is disabled with a note.
+ * verified address: until then its column is disabled with a note. Reminder defaults (P8-07,
+ * ADR-0073): the time of goal-deadline reminders and the opt-in inactivity nudge.
  */
 export function NotificationPreferencesPanel() {
   const t = useTranslations('settings.notifications');
@@ -46,6 +48,7 @@ export function NotificationPreferencesPanel() {
       <Matrix prefs={prefs.data} />
       <PushSettings />
       <QuietHours key={JSON.stringify(prefs.data.quietHours)} prefs={prefs.data} />
+      <ReminderSettings key={JSON.stringify(prefs.data.reminders)} prefs={prefs.data} />
     </div>
   );
 }
@@ -254,6 +257,113 @@ function QuietHours({ prefs }: { prefs: NotificationPreferences }) {
         data-quiet-save=""
       >
         {t('saveQuiet')}
+      </Button>
+    </section>
+  );
+}
+
+const INACTIVITY_DAY_OPTIONS = Array.from(
+  {
+    length:
+      NOTIFICATION_REMINDER_LIMITS.inactivityDaysMax -
+      NOTIFICATION_REMINDER_LIMITS.inactivityDaysMin +
+      1,
+  },
+  (_, i) => NOTIFICATION_REMINDER_LIMITS.inactivityDaysMin + i,
+);
+
+function ReminderSettings({ prefs }: { prefs: NotificationPreferences }) {
+  const t = useTranslations('settings.notifications.reminders');
+  const tn = useTranslations('settings.notifications');
+  const format = useFormatter();
+  const id = useId();
+  const save = useSaveNotificationPreferences();
+  const [time, setTime] = useState(prefs.reminders.time);
+  const [inactivity, setInactivity] = useState(prefs.reminders.inactivity);
+  const [days, setDays] = useState(prefs.reminders.inactivityDays);
+  const invalid = !/^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+
+  async function onSave() {
+    if (invalid || save.isPending) return;
+    try {
+      await save.mutateAsync({ reminders: { time, inactivity, inactivityDays: days } });
+      toast({ title: tn('saved'), variant: 'success' });
+    } catch {
+      toast({ title: tn('failed'), variant: 'error' });
+    }
+  }
+
+  return (
+    <section
+      className="flex flex-col gap-3"
+      aria-labelledby={`${id}-title`}
+      data-reminder-settings={prefs.reminders.inactivity ? 'on' : 'off'}
+    >
+      <div className="flex flex-col gap-1">
+        <h2 id={`${id}-title`} className="text-lg font-semibold text-text-primary">
+          {t('title')}
+        </h2>
+        <p className="text-sm text-text-secondary">
+          {t('description', { timeZone: `\u2068${prefs.timeZone}\u2069` })}
+        </p>
+      </div>
+      <label className="flex flex-col gap-1 text-sm text-text-primary" htmlFor={`${id}-time`}>
+        {t('time')}
+        <input
+          id={`${id}-time`}
+          type="time"
+          dir="ltr"
+          required
+          value={time}
+          aria-invalid={invalid || undefined}
+          onChange={(e) => setTime(e.target.value.slice(0, 5))}
+          className="min-h-11 self-start rounded-md border border-border bg-background px-3 text-text-primary"
+          data-reminder-time=""
+        />
+      </label>
+      <label
+        htmlFor={`${id}-inactivity`}
+        className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-text-primary"
+      >
+        <input
+          id={`${id}-inactivity`}
+          type="checkbox"
+          className={CHECKBOX}
+          checked={inactivity}
+          aria-describedby={`${id}-inactivity-hint`}
+          onChange={(e) => setInactivity(e.target.checked)}
+          data-inactivity-enabled=""
+        />
+        {t('inactivity')}
+      </label>
+      <p id={`${id}-inactivity-hint`} className="text-sm text-text-secondary">
+        {t('inactivityHint')}
+      </p>
+      <label className="flex flex-col gap-1 text-sm text-text-primary" htmlFor={`${id}-days`}>
+        {t('inactivityDays')}
+        <NativeSelect
+          id={`${id}-days`}
+          value={String(days)}
+          disabled={!inactivity}
+          onChange={(e) => setDays(Number(e.target.value))}
+          className="min-h-11 self-start"
+          data-inactivity-days=""
+        >
+          {INACTIVITY_DAY_OPTIONS.map((n) => (
+            <option key={n} value={String(n)}>
+              {format.number(n)}
+            </option>
+          ))}
+        </NativeSelect>
+      </label>
+      <Button
+        type="button"
+        className="min-h-11 self-start"
+        disabled={invalid || save.isPending}
+        onClick={() => void onSave()}
+        data-reminder-save=""
+      >
+        {t('save')}
       </Button>
     </section>
   );

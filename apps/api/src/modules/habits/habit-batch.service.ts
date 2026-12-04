@@ -137,6 +137,7 @@ export class HabitBatchService {
           ...(habit.startsOn === undefined ? {} : { startsOn: habit.startsOn }),
           endsOn: habit.endsOn,
           preferredTime: habit.preferredTime,
+          reminderTimes: habit.reminderTimes,
           position: position++,
         },
         now,

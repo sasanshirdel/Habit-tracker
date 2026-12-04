@@ -3,6 +3,7 @@
 import { HABIT_TYPE_VALUES, type HabitCategory, type HabitWeekRow } from '@habit/shared-types';
 import {
   HABIT_COLOR_TOKENS,
+  HABIT_LIMITS,
   ISO_WEEKDAYS,
   habitTemplateCategoryOf,
   type HabitTemplate,
@@ -26,6 +27,7 @@ import {
   NativeSelect,
   toast,
 } from '@habit/ui';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -194,6 +196,7 @@ function HabitForm({
   const categoryId = useWatch({ control, name: 'categoryId' });
   const startsOn = useWatch({ control, name: 'startsOn' });
   const color = useWatch({ control, name: 'color' });
+  const reminderTimes = useWatch({ control, name: 'reminderTimes' });
   const comparison = comparisonFor(type);
   const unitRule = unitAllowedFor(type);
 
@@ -243,6 +246,10 @@ function HabitForm({
       if (body.icon !== habit.icon) changes.icon = body.icon;
       if (body.color !== habit.color) changes.color = body.color;
       if (body.startsOn && body.startsOn !== habit.startsOn) changes.startsOn = body.startsOn;
+      const reminderTimes = body.reminderTimes ?? [];
+      if (reminderTimes.join(',') !== habit.reminderTimes.join(',')) {
+        changes.reminderTimes = reminderTimes;
+      }
       if (Object.keys(changes).length > 0) {
         const detail = await update.mutateAsync({
           id: habit.id,
@@ -534,6 +541,14 @@ function HabitForm({
         </Field>
       </div>
 
+      <HabitRemindersField
+        times={reminderTimes}
+        error={fieldError('reminderTimes')}
+        onChange={(next) =>
+          setValue('reminderTimes', next, { shouldDirty: true, shouldValidate: false })
+        }
+      />
+
       <Field label={t('form.category')} error={fieldError('categoryId')} name="categoryId">
         {(props) => (
           <NativeSelect {...props} {...register('categoryId')}>
@@ -662,6 +677,99 @@ function HabitForm({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/** Times offered when a reminder is added, first unused one wins. */
+const SUGGESTED_REMINDER_TIMES = ['09:00', '13:00', '20:00', '07:00'];
+
+/**
+ * Reminder times of a habit (P8-07, ADR-0073): up to {@link HABIT_LIMITS.reminderTimesMax} local
+ * times in the profile time zone; sent on due days not yet checked in.
+ */
+function HabitRemindersField({
+  times,
+  onChange,
+  error,
+}: {
+  times: string[];
+  onChange: (times: string[]) => void;
+  error: string | undefined;
+}) {
+  const t = useTranslations('habits.form');
+  const id = useId();
+  const max = HABIT_LIMITS.reminderTimesMax;
+  return (
+    <section
+      className="flex flex-col gap-2"
+      data-field="reminderTimes"
+      aria-labelledby={`${id}-title`}
+    >
+      <h3 id={`${id}-title`} className="text-sm font-medium text-text-primary">
+        {t('reminders')}
+      </h3>
+      <p className="text-sm text-text-secondary">{t('remindersHint', { count: max })}</p>
+      {times.length === 0 ? (
+        <p className="text-sm text-text-secondary">{t('remindersEmpty')}</p>
+      ) : (
+        <ol className="flex flex-wrap gap-3">
+          {times.map((time, index) => (
+            <li key={index} className="flex items-end gap-1" data-reminder-time={index}>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor={`${id}-${index}`}>{t('reminderTime', { step: index + 1 })}</Label>
+                <Input
+                  id={`${id}-${index}`}
+                  type="time"
+                  dir="ltr"
+                  className="min-h-11 w-32 text-start"
+                  value={time}
+                  aria-invalid={error ? true : undefined}
+                  onChange={(event) =>
+                    onChange(
+                      times.map((v, i) => (i === index ? event.target.value.slice(0, 5) : v)),
+                    )
+                  }
+                />
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-11"
+                aria-label={t('reminderRemove', { step: index + 1 })}
+                onClick={() => onChange(times.filter((_, i) => i !== index))}
+              >
+                <Trash2Icon aria-hidden="true" />
+              </Button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {error ? (
+        <p className="text-sm text-danger" role="alert" data-slot="field-error">
+          {error}
+        </p>
+      ) : null}
+      {times.length < max ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11 self-start"
+          data-reminder-time-add=""
+          onClick={() =>
+            onChange([
+              ...times,
+              SUGGESTED_REMINDER_TIMES.find((s) => !times.includes(s)) ?? '09:00',
+            ])
+          }
+        >
+          <PlusIcon aria-hidden="true" />
+          {t('reminderAdd')}
+        </Button>
+      ) : (
+        <p className="text-sm text-text-secondary">{t('remindersMax', { count: max })}</p>
+      )}
+    </section>
   );
 }
 
