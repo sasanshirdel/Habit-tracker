@@ -53,4 +53,3 @@ export function RequiresEntitlement(key: BooleanEntitlementKey): MethodDecorator
     UseGuards(EntitlementGuard),
   );
 }
-
