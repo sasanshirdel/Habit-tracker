@@ -332,6 +332,8 @@
     "AI_RATE_LIMITED": "Too many AI requests. Wait a minute and try again.",
     "AI_QUOTA_EXCEEDED": "You've reached your AI limit for now. It resets at the start of your next day or month.",
     "AI_BUDGET_EXHAUSTED": "AI features are paused for now. Please try again later.",
+    "ENTITLEMENT_REQUIRED": "Your plan doesn't include this feature.",
+    "ENTITLEMENT_LIMIT": "You've reached your plan's limit for this. Archive or delete one to add another.",
     "AI_UNAVAILABLE": "AI isn't available right now. Try again later.",
     "AI_CONTENT_BLOCKED": "The AI couldn't help with that request.",
     "AI_DISABLED": "The AI coach is off. Turn it on in Settings → AI coach first.",

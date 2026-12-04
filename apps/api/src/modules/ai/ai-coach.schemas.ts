@@ -275,7 +275,9 @@ export const aiCoachTooManyErrorSchema = component(
   {
     id: 'AiCoachTooManyError',
     description:
-      '429 `AI_RATE_LIMITED` or `AI_QUOTA_EXCEEDED` (with `Retry-After`; ADR-0062), or the platform `RATE_LIMITED`.',
+      '429 `AI_RATE_LIMITED` or `AI_QUOTA_EXCEEDED` (with `Retry-After`; ADR-0062; the monthly ' +
+      'request and token quotas come from the plan, `ai.monthly_requests` / `ai.monthly_tokens`, ' +
+      'P9-02), or the platform `RATE_LIMITED`.',
   },
 );
 
