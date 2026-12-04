@@ -57,8 +57,60 @@ export type PlanPriceInterval = (typeof PLAN_PRICE_INTERVALS)[number];
 
 export const PLAN_VERSION_STATUSES = ['draft', 'published', 'retired'] as const;
 export type PlanVersionStatus = (typeof PLAN_VERSION_STATUSES)[number];
-export const PLAN_ASSIGNMENT_STATUSES = ['active', 'trial', 'canceled', 'expired'] as const;
+/**
+ * Subscription lifecycle states (P9-03, ADR-0076). An assignment row is the user's subscription.
+ * `trial`, `active`, `past_due`, `grace`, `suspended` are live (at most one per user); `canceled`
+ * keeps its plan until the period end; `expired` and `refunded` are over.
+ */
+export const PLAN_ASSIGNMENT_STATUSES = [
+  'trial',
+  'active',
+  'past_due',
+  'grace',
+  'canceled',
+  'suspended',
+  'expired',
+  'refunded',
+] as const;
 export type PlanAssignmentStatus = (typeof PLAN_ASSIGNMENT_STATUSES)[number];
+/** At most one assignment per user is in one of these (partial unique index). */
+export const LIVE_PLAN_ASSIGNMENT_STATUSES = [
+  'trial',
+  'active',
+  'past_due',
+  'grace',
+  'suspended',
+] as const satisfies readonly PlanAssignmentStatus[];
+/**
+ * How a period is renewed (P9-03, ADR-0076). `manual`: the user pays for each period (the only
+ * mode possible without recurring billing, e.g. Iranian gateways); `auto`: reserved for a future
+ * provider that renews by itself.
+ */
+export const PLAN_RENEWAL_MODES = ['manual', 'auto'] as const;
+export type PlanRenewalMode = (typeof PLAN_RENEWAL_MODES)[number];
+/** Lifecycle events (P9-03, ADR-0076); the transition table lives in the API's billing module. */
+export const SUBSCRIPTION_EVENTS = [
+  'start_trial',
+  'activate',
+  'admin_grant',
+  'renew',
+  'payment_failed',
+  'period_ended',
+  'recover',
+  'cancel',
+  'resume',
+  'suspend',
+  'reinstate',
+  'expire',
+  'refund',
+] as const;
+export type SubscriptionEvent = (typeof SUBSCRIPTION_EVENTS)[number];
+/** Who caused a lifecycle event; `future_provider` is reserved (no provider exists). */
+export const SUBSCRIPTION_EVENT_SOURCES = ['system', 'job', 'admin', 'future_provider'] as const;
+export type SubscriptionEventSource = (typeof SUBSCRIPTION_EVENT_SOURCES)[number];
+/** Interim lengths (ROADMAP decision #66): days of grace after a period ends, default trial. */
+export const SUBSCRIPTION_GRACE_DAYS = 7;
+export const SUBSCRIPTION_TRIAL_DAYS = 14;
 export const PLAN_ASSIGNMENT_SOURCES = ['default', 'admin', 'future_provider'] as const;
 export type PlanAssignmentSource = (typeof PLAN_ASSIGNMENT_SOURCES)[number];
 
@@ -105,7 +157,12 @@ export interface PlanAssignmentView {
   status: PlanAssignmentStatus;
   source: PlanAssignmentSource;
   startsAt: string;
+  /** End of the current period; null = open-ended. */
   endsAt: string | null;
+  /** `manual` or `auto` renewal (P9-03). */
+  renewal: PlanRenewalMode;
+  /** `past_due` / `grace`: when the plan is lost unless renewed; otherwise null. */
+  graceEndsAt: string | null;
 }
 
 /** `GET /account/plan`. */

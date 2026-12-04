@@ -3,6 +3,7 @@ import {
   ENTITLEMENT_KEYS,
   PLAN_ASSIGNMENT_SOURCES,
   PLAN_ASSIGNMENT_STATUSES,
+  PLAN_RENEWAL_MODES,
   PLAN_CURRENCIES,
   PLAN_PRICE_INTERVALS,
   type EntitlementKey,
@@ -73,7 +74,15 @@ export const accountPlanSchema = component(
         status: z.enum(PLAN_ASSIGNMENT_STATUSES),
         source: z.enum(PLAN_ASSIGNMENT_SOURCES),
         startsAt: z.iso.datetime(),
-        endsAt: z.iso.datetime().nullable(),
+        endsAt: z.iso.datetime().nullable().meta({
+          description: 'End of the current period; null = open-ended.',
+        }),
+        renewal: z.enum(PLAN_RENEWAL_MODES).meta({
+          description: '`manual`: each period is renewed explicitly; `auto`: reserved.',
+        }),
+        graceEndsAt: z.iso.datetime().nullable().meta({
+          description: '`past_due` / `grace`: the plan is kept until this instant; else null.',
+        }),
       })
       .nullable()
       .meta({ description: 'Null = the default (free) plan, with no assignment.' }),
