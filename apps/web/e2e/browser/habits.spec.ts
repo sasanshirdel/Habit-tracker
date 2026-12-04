@@ -11,6 +11,7 @@ import {
   signUpAndSignIn,
   uniqueEmail,
 } from './habits-helpers';
+import { assignPlanByEmail } from './plans';
 
 /**
  * The weekly habit matrix in a real browser against the real API (backlog P3-07, ADR-0035):
@@ -146,6 +147,19 @@ test('desktop · /en: 40 habits render, navigate and record within budget', asyn
   await page.setViewportSize(viewports.desktop);
   await page.goto('/en/auth/sign-in');
   const email = uniqueEmail('perf');
+  // 40 active habits is above the free limit (ADR-0075): register, then put the user on pro.
+  await page.evaluate(
+    async ({ api, email, password }) => {
+      await fetch(`${api}/auth/register`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, password, locale: 'en', timezone: 'UTC' }),
+      });
+    },
+    { api: E2E_API_BASE_URL, email, password: PASSWORD },
+  );
+  await assignPlanByEmail(email);
   // Seeded through the API (the UI journeys above cover creating habits).
   const seeded = await page.evaluate(
     async ({ api, email, password }) => {
@@ -159,7 +173,6 @@ test('desktop · /en: 40 habits render, navigate and record within budget', asyn
           },
           body: body === undefined ? undefined : JSON.stringify(body),
         });
-      await send('POST', '/auth/register', { email, password, locale: 'en', timezone: 'UTC' });
       const login = await send('POST', '/auth/login', { email, password });
       const { csrfToken } = (await login.json()) as { csrfToken: string };
       const today = ((await (await send('GET', '/habits/week')).json()) as { today: string }).today;
