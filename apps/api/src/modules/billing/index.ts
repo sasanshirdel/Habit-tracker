@@ -9,4 +9,8 @@ export { BillingModule } from './billing.module.js';
 export { EntitlementService } from './entitlement.service.js';
 export { UserEntitlements, pickCurrentAssignment, resolveEntitlements } from './entitlements.js';
 export { PLAN_CATALOG_SEED } from './plan-catalog.seed.js';
-export { PlanCatalogError, PlanCatalogService, type DraftVersionInput } from './plan-catalog.service.js';
+export {
+  PlanCatalogError,
+  PlanCatalogService,
+  type DraftVersionInput,
+} from './plan-catalog.service.js';

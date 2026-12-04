@@ -183,6 +183,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'account',
         'ai',
         'analytics',
+        'billing',
         'captures',
         'focus',
         'goals',
@@ -225,6 +226,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       expect(doc.sections.analytics).toEqual({});
       expect(doc.sections.journal).toEqual({ entries: [], tags: [] });
       expect(doc.sections.captures).toEqual({ captures: [] });
+      // P9-01 (ADR-0074): plan assignments only (the catalog is system data); none = free plan.
+      expect(doc.sections.billing).toEqual({ planAssignments: [] });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
       // P6-06 (ADR-0060): generated weekly and monthly reviews are part of the reviews section.
       expect(doc.sections.reviews).toEqual({ reviews: [], generatedReviews: [] });
@@ -352,6 +355,12 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       _prisma_migrations: "Prisma's migration ledger (schema history, no user data).",
       ai_budget_counters:
         'Global AI spend per UTC month (ADR-0062): totals only, no per-user data, not exported.',
+      plan_entitlements:
+        'Plan catalog (ADR-0074): what each plan version grants; system data, not exported.',
+      plan_prices: 'Plan catalog (ADR-0074): prices of plan versions; system data, not exported.',
+      plan_versions:
+        'Plan catalog (ADR-0074): immutable versions of a plan; system data, not exported.',
+      plans: 'Plan catalog (ADR-0074): plan keys and names; system data, not exported.',
       ai_prompt_versions:
         'System prompt templates authored by the team (ADR-0061): not per user, never holds user content, not exported.',
       users: 'The account root itself (exported under `account`, erased by the purge).',

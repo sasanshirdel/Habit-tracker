@@ -13,7 +13,11 @@ export const PLAN_CATALOG_SEED: ReadonlyArray<{
   names: { en: string; fa: string };
   sortOrder: number;
   entitlements: Readonly<Record<EntitlementKey, boolean | number | null>>;
-  prices: ReadonlyArray<{ currency: PlanCurrency; amountMinor: number; interval: PlanPriceInterval }>;
+  prices: ReadonlyArray<{
+    currency: PlanCurrency;
+    amountMinor: number;
+    interval: PlanPriceInterval;
+  }>;
 }> = [
   {
     key: 'free',

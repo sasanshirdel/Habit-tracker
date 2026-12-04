@@ -123,14 +123,23 @@ export class PlanCatalogService {
         }
         return { key, kind, boolValue: value, limitValue: null };
       }
-      if (value !== null && (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)) {
-        throw new PlanCatalogError('invalid_entitlement_value', `${key} needs a count ≥ 0 or null.`);
+      if (
+        value !== null &&
+        (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0)
+      ) {
+        throw new PlanCatalogError(
+          'invalid_entitlement_value',
+          `${key} needs a count ≥ 0 or null.`,
+        );
       }
       return { key, kind, boolValue: null, limitValue: value === null ? null : BigInt(value) };
     });
     for (const price of input.prices ?? []) {
       if (!Number.isSafeInteger(price.amountMinor) || price.amountMinor < 0) {
-        throw new PlanCatalogError('invalid_price', 'A price is an integer number of minor units ≥ 0.');
+        throw new PlanCatalogError(
+          'invalid_price',
+          'A price is an integer number of minor units ≥ 0.',
+        );
       }
     }
     const plan = await db.plan.findUnique({ where: { key: planKey }, select: { id: true } });

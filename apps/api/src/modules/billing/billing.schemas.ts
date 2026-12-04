@@ -20,15 +20,12 @@ export const planEntitlementSchema = component(
   z.strictObject({
     key: z.string().meta({ description: 'Entitlement key, e.g. `habits.active.max`, `ai.coach`.' }),
     kind: z.enum(['boolean', 'limit']),
-    enabled: z
-      .boolean()
-      .nullable()
-      .meta({ description: '`boolean` entitlements: whether the feature is included (else null).' }),
-    limit: z
-      .int()
-      .min(0)
-      .nullable()
-      .meta({ description: '`limit` entitlements: the maximum; null = unlimited (or not a limit).' }),
+    enabled: z.boolean().nullable().meta({
+      description: '`boolean` entitlements: whether the feature is included (else null).',
+    }),
+    limit: z.int().min(0).nullable().meta({
+      description: '`limit` entitlements: the maximum; null = unlimited (or not a limit).',
+    }),
   }),
   { id: 'PlanEntitlement', description: 'One thing a plan grants.' },
 );

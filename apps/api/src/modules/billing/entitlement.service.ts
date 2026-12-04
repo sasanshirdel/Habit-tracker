@@ -32,7 +32,11 @@ export class EntitlementService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async resolve(userId: string, now: Date = new Date(), db: Db = this.prisma): Promise<UserEntitlements> {
+  async resolve(
+    userId: string,
+    now: Date = new Date(),
+    db: Db = this.prisma,
+  ): Promise<UserEntitlements> {
     const rows = await db.userPlanAssignment.findMany({
       where: { userId, status: { not: 'expired' }, startsAt: { lte: now } },
       include: {
