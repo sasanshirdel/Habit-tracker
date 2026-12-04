@@ -106,8 +106,7 @@ export class LifecycleScanService {
           if (result.skipped || result.replayed) {
             counts.skipped += 1;
             excludedIds.push(row.id); // never revisit a row in the same run
-          }
-          else if (event === 'expire') counts.expired += 1;
+          } else if (event === 'expire') counts.expired += 1;
           else counts.periodEnded += 1;
         } catch (error) {
           counts.failed += 1;

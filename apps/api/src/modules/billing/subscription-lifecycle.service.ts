@@ -78,7 +78,10 @@ export class SubscriptionLifecycleService {
     return this.prisma.$transaction((tx) => this.applyIn(tx, input));
   }
 
-  async applyIn(tx: DatabaseTransaction, input: LifecycleEventInput): Promise<LifecycleEventResult> {
+  async applyIn(
+    tx: DatabaseTransaction,
+    input: LifecycleEventInput,
+  ): Promise<LifecycleEventResult> {
     const now = input.now ?? new Date();
     const { userId, event } = input;
     await tx.$queryRaw`
@@ -277,5 +280,9 @@ export class SubscriptionLifecycleService {
 }
 
 function sourceOfAssignment(source: SubscriptionEventSource | undefined) {
-  return source === 'admin' ? 'admin' : source === 'future_provider' ? 'future_provider' : 'default';
+  return source === 'admin'
+    ? 'admin'
+    : source === 'future_provider'
+      ? 'future_provider'
+      : 'default';
 }
