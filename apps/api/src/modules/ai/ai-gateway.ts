@@ -7,6 +7,7 @@ import {
   priceFor,
   type AiFeature,
   type AiProvider,
+  type AiQuotaLimits,
   type AiResultMeta,
   type AiUsagePolicy,
 } from '@habit/ai';
@@ -67,6 +68,18 @@ export interface AiGatewayDeps {
   readonly policy: AiUsagePolicy;
   readonly sink?: AiUsageSink;
   readonly now?: () => Date;
+  /**
+   * P9-02 (ADR-0075): the user's monthly AI limits from their plan (`ai.monthly_requests`,
+   * `ai.monthly_tokens`); `null` = the plan sets no limit, so the env limit applies. Without it
+   * (unit tests) the env limits apply to everyone, as before.
+   */
+  readonly planLimits?: (userId: string) => Promise<AiPlanLimits>;
+}
+
+/** Monthly AI limits a plan grants; `null` = unlimited by the plan (the env cap still applies). */
+export interface AiPlanLimits {
+  readonly monthlyRequests: number | null;
+  readonly monthlyTokens: number | null;
 }
 
 /** Rate-limit window of the per-user AI limit. */
@@ -210,7 +223,7 @@ export class AiGateway {
       requestId: context.requestId ?? randomUUID(),
       tokens: estimate,
       micros: reservedMicros,
-      limits: policy.limits,
+      limits: await this.limitsFor(context.userId),
       budgetMicros: cap,
       periods,
     });
@@ -306,7 +319,7 @@ export class AiGateway {
     const prefs = await store.preferences(userId);
     const periods = aiUsagePeriods(this.now(), prefs.timeZone, prefs.calendar);
     const counters = await store.counters(userId, periods);
-    const { limits } = policy;
+    const limits = await this.limitsFor(userId);
     return {
       enabled: provider.enabled,
       timeZone: periods.timeZone,
@@ -322,6 +335,22 @@ export class AiGateway {
         tokens: { used: counters.month.tokens, limit: limits.monthlyTokens },
       },
       ratePerMinute: policy.ratePerMinute,
+    };
+  }
+
+  /**
+   * The quota limits for one user: daily limits from env (ADR-0062); monthly limits from the
+   * user's plan when it sets them (P9-02, ADR-0075), else from env. With the seeded free plan
+   * (1,000 requests, 1,000,000 tokens) this equals the ADR-0062 defaults.
+   */
+  private async limitsFor(userId: string): Promise<AiQuotaLimits> {
+    const base = this.deps.policy.limits;
+    if (!this.deps.planLimits) return base;
+    const plan = await this.deps.planLimits(userId);
+    return {
+      ...base,
+      monthlyRequests: plan.monthlyRequests ?? base.monthlyRequests,
+      monthlyTokens: plan.monthlyTokens ?? base.monthlyTokens,
     };
   }
 

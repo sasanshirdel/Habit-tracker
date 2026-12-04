@@ -3,6 +3,7 @@ import type { AccountPlan, PlanCatalog } from '@habit/shared-types';
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ApiDoc, ApiTag } from '../../openapi/index.js';
 import { PrismaService } from '../../database/index.js';
+import { ENTITLEMENT_COUNTERS } from './entitlement-enforcement.js';
 import { accountPlanSchema, planCatalogSchema } from './billing.schemas.js';
 import { EntitlementService } from './entitlement.service.js';
 import { PlanCatalogService } from './plan-catalog.service.js';
@@ -45,17 +46,8 @@ export class BillingController {
   async mine(@CurrentUser() user: RequestPrincipal): Promise<AccountPlan> {
     const [resolved, activeHabits, activeGoals] = await Promise.all([
       this.entitlements.forRequest(user, user.userId),
-      this.prisma.habit.count({
-        where: { userId: user.userId, archivedAt: null, deletedAt: null },
-      }),
-      this.prisma.goal.count({
-        where: {
-          userId: user.userId,
-          archivedAt: null,
-          deletedAt: null,
-          status: { notIn: ['completed', 'abandoned'] },
-        },
-      }),
+      ENTITLEMENT_COUNTERS['habits.active.max'](this.prisma, user.userId),
+      ENTITLEMENT_COUNTERS['goals.active.max'](this.prisma, user.userId),
     ]);
     const a = resolved.assignment;
     return {

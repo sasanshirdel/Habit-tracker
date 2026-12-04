@@ -246,11 +246,16 @@ export const aiConversationNotFoundErrorSchema = component(
 );
 
 export const aiCoachForbiddenErrorSchema = component(
-  errorEnvelopeWith(z.enum(['AI_DISABLED', 'CSRF_FAILED']), z.unknown().optional()),
+  errorEnvelopeWith(
+    z.enum(['AI_DISABLED', 'ENTITLEMENT_REQUIRED', 'CSRF_FAILED']),
+    z.unknown().optional(),
+  ),
   {
     id: 'AiCoachForbiddenError',
     description:
-      '403 `AI_DISABLED` (`details.reason` `ai_disabled`): you have not turned the coach on; or `CSRF_FAILED`.',
+      '403 `AI_DISABLED` (`details.reason` `ai_disabled`): you have not turned the coach on; ' +
+      '`ENTITLEMENT_REQUIRED` (`details { key: "ai.coach", limit: null, current: null }`, on routes ' +
+      'that call the AI): your plan does not include the AI coach (P9-02); or `CSRF_FAILED`.',
   },
 );
 

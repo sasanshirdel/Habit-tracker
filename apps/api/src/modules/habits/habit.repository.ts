@@ -13,6 +13,7 @@ import {
 } from '@habit/shared-validation';
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { Prisma } from '../../generated/prisma/client.js';
+import { enforceActiveLimitIn } from '../billing/index.js';
 import {
   toDbDate,
   toHabit,
@@ -90,7 +91,8 @@ const FOREIGN_KEY_VIOLATION = 'P2003';
  */
 /**
  * {@link HabitRepository.createHabit} inside a caller's transaction (P3-10: a batch adds several
- * habits atomically). Without `input.position` it takes the user's habit-list lock itself.
+ * habits atomically). Without `input.position` it takes the user's habit-list lock itself. Refuses
+ * 403 `ENTITLEMENT_LIMIT` when the user's plan allows no more active habits (P9-02, ADR-0075).
  */
 export async function createHabitIn(
   tx: DatabaseTransaction,
@@ -113,6 +115,9 @@ export async function createHabitIn(
     await lockHabitList(tx, userId);
     position = await nextHabitPosition(tx, userId);
   }
+  // P9-02 (ADR-0075): every create path (single, template batch, AI tool) passes here, under the
+  // habit-list lock; the entitlement lock is taken last and the count includes this transaction.
+  await enforceActiveLimitIn(tx, userId, 'habits.active.max', now);
   const habit = await tx.habit.create({
     data: {
       userId,

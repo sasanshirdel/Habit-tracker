@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import {
+  ENTITLEMENT_KEYS,
   PLAN_ASSIGNMENT_SOURCES,
   PLAN_ASSIGNMENT_STATUSES,
   PLAN_CURRENCIES,
   PLAN_PRICE_INTERVALS,
+  type EntitlementKey,
 } from '@habit/shared-types';
-import { component } from '../../openapi/index.js';
+import { component, errorEnvelopeWith } from '../../openapi/index.js';
 
 /**
  * Response schemas of the plan routes (backlog P9-01, ADR-0074); they mirror
@@ -82,4 +84,40 @@ export const accountPlanSchema = component(
     }),
   }),
   { id: 'AccountPlan', description: 'Your plan, what it grants, and your current usage.' },
+);
+
+/** `details` of the entitlement errors (P9-02, ADR-0075). */
+export const entitlementErrorDetailsSchema = component(
+  z.strictObject({
+    key: z.enum(ENTITLEMENT_KEYS as [EntitlementKey, ...EntitlementKey[]]),
+    limit: z.int().min(0).nullable().meta({
+      description: '`ENTITLEMENT_LIMIT`: the plan maximum; `ENTITLEMENT_REQUIRED`: null.',
+    }),
+    current: z.int().min(0).nullable().meta({
+      description: '`ENTITLEMENT_LIMIT`: your current count; `ENTITLEMENT_REQUIRED`: null.',
+    }),
+  }),
+  {
+    id: 'EntitlementErrorDetails',
+    description:
+      'Which entitlement refused the request, and the limit and count when it is a limit.',
+  },
+);
+
+/**
+ * 403 on a route that creates or uses something the user's plan limits (P9-02, ADR-0075), or
+ * `CSRF_FAILED`. Never retry as is: the same request fails until the plan or the count changes.
+ */
+export const entitlementForbiddenErrorSchema = component(
+  errorEnvelopeWith(
+    z.enum(['ENTITLEMENT_LIMIT', 'ENTITLEMENT_REQUIRED', 'CSRF_FAILED']),
+    entitlementErrorDetailsSchema.optional(),
+  ),
+  {
+    id: 'EntitlementForbiddenError',
+    description:
+      '403 `ENTITLEMENT_LIMIT` (one more would pass your plan limit; existing items stay usable) ' +
+      'or `ENTITLEMENT_REQUIRED` (your plan does not include the feature), with ' +
+      '`details { key, limit, current }`; or `CSRF_FAILED`. Permanent: not retryable as is.',
+  },
 );

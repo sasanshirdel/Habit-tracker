@@ -71,6 +71,9 @@ export const API_ERROR_CODES = [
   'AI_DISABLED',
   // P7-06 (ADR-0066): the AI's structured answer could not be used.
   'AI_INVALID_OUTPUT',
+  // P9-02 (ADR-0075): the user's plan does not include a feature, or a count limit is reached.
+  'ENTITLEMENT_REQUIRED',
+  'ENTITLEMENT_LIMIT',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
