@@ -84,6 +84,8 @@ export function classifyFailure(error: unknown): FailureClass {
   }
   if (status === undefined) return 'retry'; // NETWORK_ERROR, TIMEOUT, or not an API error at all
   if (status >= 500 || status === 408 || status === 429) return 'retry';
+  // Any other 4xx is permanent — including 403 `ENTITLEMENT_LIMIT` / `ENTITLEMENT_REQUIRED`
+  // (P9-02, ADR-0075): the same request fails until the plan or the count changes.
   if (status >= 400) return 'fail';
   return 'retry';
 }

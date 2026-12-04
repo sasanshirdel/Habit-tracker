@@ -56,6 +56,9 @@ describe('classifyFailure', () => {
     expect(classifyFailure(apiError(408, 'BAD_REQUEST'))).toBe('retry');
     expect(classifyFailure(apiError(400, 'VALIDATION_FAILED'))).toBe('fail');
     expect(classifyFailure(apiError(404, 'NOT_FOUND'))).toBe('fail');
+    // P9-02 (ADR-0075): a plan refusal is permanent — never retried with backoff.
+    expect(classifyFailure(apiError(403, 'ENTITLEMENT_LIMIT'))).toBe('fail');
+    expect(classifyFailure(apiError(403, 'ENTITLEMENT_REQUIRED'))).toBe('fail');
     expect(classifyFailure(apiError(409, 'VERSION_CONFLICT'))).toBe('fail');
     expect(classifyFailure(new TypeError('boom'))).toBe('retry');
   });
