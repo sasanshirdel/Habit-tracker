@@ -4,11 +4,17 @@
  * P9-01 (ADR-0074): versioned plans, entitlements and prices; the user's plan assignment;
  * `EntitlementService`. P9-02 (ADR-0075): enforcement — `@RequiresEntitlement(key)` for feature
  * flags, `enforceActiveLimitIn` for count limits on create paths. P9-03 (ADR-0076): the subscription
- * lifecycle state machine, `SubscriptionLifecycleService` and the hourly lifecycle scan. No payment
+ * lifecycle state machine, `SubscriptionLifecycleService` and the hourly lifecycle scan. P9-04
+ * (ADR-0077): the payment registry (`PAYMENT_REGISTRY`) over `@habit/payments`. No real payment
  * provider.
  */
 export { BillingDataExportContributor } from './billing-data-export.contributor.js';
 export { BillingJobsModule, BillingModule } from './billing.module.js';
+export {
+  PAYMENT_REGISTRY,
+  lifecycleInputForPayment,
+  paymentsConfigFromEnv,
+} from './payments.providers.js';
 export {
   BILLING_SCHEDULES,
   LIFECYCLE_SCAN_JOB,

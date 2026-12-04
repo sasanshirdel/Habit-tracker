@@ -31,6 +31,12 @@ const rules = {
     '@habit/ui': [],
     /** Server-only AI layer (ADR-0061): zod only, no workspace dependency, no vendor SDK. */
     '@habit/ai': [],
+    /**
+     * Server-only payment layer (ADR-0077): zod only, no workspace dependency, no vendor SDK. Its
+     * public surface is the interface, registry and capability model; adapter classes are not
+     * exported, so business code can only depend on `PaymentGateway`.
+     */
+    '@habit/payments': [],
     /** The API uses the habit engine at runtime since P3-03 (ADR-0030: today, version checks). */
     '@habit/api': [
       '@habit/shared-types',
@@ -38,6 +44,7 @@ const rules = {
       '@habit/localization',
       '@habit/habit-engine',
       '@habit/ai',
+      '@habit/payments',
     ],
     '@habit/worker': [
       '@habit/api',
@@ -73,7 +80,7 @@ const rules = {
    * nor a package it uses can pull them into a browser bundle.
    */
   serverOnly: {
-    packages: ['@habit/ai'],
+    packages: ['@habit/ai', '@habit/payments'],
     importers: ['@habit/api', '@habit/worker'],
   },
 

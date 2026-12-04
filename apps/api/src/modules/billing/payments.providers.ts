@@ -1,0 +1,72 @@
+import { Logger, type Provider } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  createPaymentRegistry,
+  lifecycleEventFor,
+  paymentEventKey,
+  resolvePaymentsConfig,
+  type PaymentCallEvent,
+  type PaymentOutcome,
+  type PaymentRegistry,
+  type PaymentsConfig,
+} from '@habit/payments';
+import type { BaseEnv } from '../../config/env.js';
+import type { LifecycleEventInput } from './subscription-lifecycle.service.js';
+
+/**
+ * Payment layer wiring (backlog P9-04, ADR-0077). Inject `PAYMENT_REGISTRY` and ask it for a
+ * `PaymentGateway` (`forCurrency`, `byProvider`); never construct an adapter. With the default
+ * `PAYMENTS_PROVIDER=none` every gateway answers `PAYMENT_PROVIDER_UNAVAILABLE`. No route uses it
+ * yet — checkout endpoints are P9-08.
+ */
+export const PAYMENT_REGISTRY = Symbol('PAYMENT_REGISTRY');
+
+export function paymentsConfigFromEnv(config: ConfigService<BaseEnv, true>): PaymentsConfig {
+  return resolvePaymentsConfig({
+    NODE_ENV: config.get('NODE_ENV', { infer: true }),
+    PAYMENTS_PROVIDER: config.get('PAYMENTS_PROVIDER', { infer: true }),
+    PAYMENTS_PROVIDER_IRR: config.get('PAYMENTS_PROVIDER_IRR', { infer: true }),
+    PAYMENTS_PROVIDER_USD: config.get('PAYMENTS_PROVIDER_USD', { infer: true }),
+  });
+}
+
+const logger = new Logger('Payments');
+
+/** One metadata-only line per provider call; `PaymentCallEvent` has no field for payloads. */
+export function logPaymentCall(event: PaymentCallEvent): void {
+  if (event.outcome === 'error') logger.warn(event);
+  else logger.debug(event);
+}
+
+export const paymentProviders: Provider[] = [
+  {
+    provide: PAYMENT_REGISTRY,
+    inject: [ConfigService],
+    useFactory: (config: ConfigService<BaseEnv, true>): PaymentRegistry =>
+      createPaymentRegistry(paymentsConfigFromEnv(config), { log: logPaymentCall }),
+  },
+];
+
+/**
+ * A verified adapter outcome → the P9-03 lifecycle input (ADR-0077 §10), or `null` when the
+ * outcome changes no state (pending, canceled checkout, declined first payment, partial refund).
+ * The `eventKey` is derived from the provider event / payment reference, so a replayed webhook or
+ * a second verify of the same payment is a lifecycle replay and changes nothing (ADR-0076).
+ *
+ * Callers pass only outcomes from a **server-side** verify, status lookup or signature-checked
+ * webhook — never from client redirect parameters.
+ */
+export function lifecycleInputForPayment(
+  outcome: PaymentOutcome & { readonly provider: string; readonly ref: string },
+  periodEnd?: Date | null,
+): Pick<LifecycleEventInput, 'event' | 'eventKey' | 'source' | 'periodEnd'> | null {
+  const event = lifecycleEventFor(outcome);
+  if (event === null) return null;
+  const kind = outcome.source === 'webhook' ? outcome.kind : `verify.${outcome.status}`;
+  return {
+    event,
+    eventKey: paymentEventKey(outcome.provider, outcome.ref, kind),
+    source: 'future_provider',
+    ...(periodEnd === undefined ? {} : { periodEnd }),
+  };
+}

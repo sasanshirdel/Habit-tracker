@@ -1,0 +1,32 @@
+{
+  "name": "@habit/payments",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Server-only, provider-agnostic payment layer: adapter interface, explicit capability model, registry, money type, conformance kit and the in-memory fake adapter (ADR-0077). No vendor SDK, no network code.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@habit/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.1"
+  }
+}
