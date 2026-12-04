@@ -78,11 +78,23 @@ export interface NotificationQuietHours {
   end: string;
 }
 
+/** Reminder defaults (P8-07, ADR-0073). */
+export interface NotificationReminderSettings {
+  /** Local `HH:MM` (profile time zone) of date-only reminders: goal deadlines, the nudge. */
+  time: string;
+  /** Opt-in nudge after `inactivityDays` days without a check-in; at most one a week. */
+  inactivity: boolean;
+  /** 2..14. */
+  inactivityDays: number;
+}
+
 /** `GET` / `PUT /notification-preferences`. */
 export interface NotificationPreferences {
   channels: NotificationChannelInfo[];
   categories: Record<NotificationCategory, NotificationChannelToggles>;
   quietHours: NotificationQuietHours;
+  /** Reminder defaults (P8-07, ADR-0073). */
+  reminders: NotificationReminderSettings;
   /** The profile time zone quiet hours are read in (changed in Settings → Preferences). */
   timeZone: string;
   /** Whether the account's address is verified: email notifications need it (P8-06, ADR-0072). */

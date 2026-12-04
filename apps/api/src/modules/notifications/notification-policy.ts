@@ -5,6 +5,7 @@ import {
   type NotificationChannel,
   type NotificationChannelToggles,
   type NotificationQuietHours,
+  type NotificationReminderSettings,
 } from '@habit/shared-types';
 import { localDateAt, zonedInstant } from '@habit/habit-engine';
 
@@ -82,6 +83,19 @@ export function toQuietHours(
     enabled: r.quietHoursEnabled,
     start: fromMinute(r.quietStartMinute),
     end: fromMinute(r.quietEndMinute),
+  };
+}
+
+/** Reminder defaults when never set (P8-07, ADR-0073): 09:00, inactivity nudge off, 3 days. */
+export const DEFAULT_REMINDER_SETTINGS = { minute: 9 * 60, inactivity: false, inactivityDays: 3 };
+
+export function toReminderSettings(
+  row: { reminderMinute: number; inactivityEnabled: boolean; inactivityDays: number } | null,
+): NotificationReminderSettings {
+  return {
+    time: fromMinute(row?.reminderMinute ?? DEFAULT_REMINDER_SETTINGS.minute),
+    inactivity: row?.inactivityEnabled ?? DEFAULT_REMINDER_SETTINGS.inactivity,
+    inactivityDays: row?.inactivityDays ?? DEFAULT_REMINDER_SETTINGS.inactivityDays,
   };
 }
 

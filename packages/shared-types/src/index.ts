@@ -321,6 +321,7 @@ export type {
   NotificationPreferences,
   EmailUnsubscribeResult,
   NotificationQuietHours,
+  NotificationReminderSettings,
   NotificationUnreadCount,
 } from './notifications.js';
 export { PUSH_LIMITS } from './push.js';

@@ -462,6 +462,10 @@ model Habit {
   endsOn               DateTime? @map("ends_on") @db.Date
   /// Preferred time of day in minutes after local midnight (0..1439); null = any time.
   preferredTimeMinutes Int?      @map("preferred_time_minutes") @db.SmallInt
+  /// Reminder times (P8-07, ADR-0073): minutes after local midnight in the profile time zone,
+  /// at most 3, distinct, ascending (CHECK). Sent on due days not yet checked in. The scan uses
+  /// the partial index `habits_reminder_scan_idx` (SQL only — Prisma cannot declare it).
+  reminderMinutes      Int[]     @default([]) @map("reminder_minutes") @db.SmallInt
   /// Display order among the user's habits (ascending; ties by id).
   position             Int       @default(0)
   /// Optimistic-concurrency version for offline edits (ADR-0006).
@@ -822,6 +826,8 @@ model Goal {
   @@index([userId, archivedAt, deletedAt])
   @@index([categoryId, userId])
   @@index([deletedAt])
+  /// P8-07 (ADR-0073): the goal-deadline reminder scan.
+  @@index([targetDate])
   @@map("goals")
 }
 
@@ -959,7 +965,8 @@ model Task {
   recurrenceSeriesId String?      @map("recurrence_series_id") @db.Uuid
   /// The occurrence (local date) this task stands for; unique within its series.
   recurrenceDate     DateTime?    @map("recurrence_date") @db.Date
-  /// Reminder definitions: JSON array, at most 5 (CHECK); delivered from Phase 8.
+  /// Reminder definitions: JSON array, at most 5 (CHECK); sent by the reminder scan since P8-07
+  /// (ADR-0073; partial index `tasks_reminder_scan_idx`, SQL only).
   reminders          Json         @default("[]")
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -1888,6 +1895,14 @@ model NotificationSettings {
   quietHoursEnabled Boolean  @default(false) @map("quiet_hours_enabled")
   quietStartMinute  Int      @default(1320) @map("quiet_start_minute")
   quietEndMinute    Int      @default(420) @map("quiet_end_minute")
+  /// P8-07 (ADR-0073): local time (minutes after midnight) of date-only reminders — goal
+  /// deadlines and the inactivity nudge; 0..1439 (CHECK).
+  reminderMinute    Int      @default(540) @map("reminder_minute") @db.SmallInt
+  /// Opt-in nudge after `inactivity_days` days without a check-in, at most one a week
+  /// (partial index `notification_settings_inactivity_idx`, SQL only).
+  inactivityEnabled Boolean  @default(false) @map("inactivity_enabled")
+  /// 2..14 (CHECK).
+  inactivityDays    Int      @default(3) @map("inactivity_days") @db.SmallInt
   updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

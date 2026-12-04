@@ -161,6 +161,7 @@ describe('worker process (real Redis)', () => {
         'identity.account-purge-daily',
         'identity.retention-cleanup-daily',
         'notifications.purge-daily',
+        'reminders.scan-5m',
         'reviews.generate-hourly',
         'sync.idempotency-purge-hourly',
         'tasks.deleted-purge-daily',
@@ -170,7 +171,7 @@ describe('worker process (real Redis)', () => {
         tz: 'UTC',
       });
       const delayed = (await system.getDelayed(0, -1)).filter((j) => j.id?.startsWith('repeat:'));
-      expect(delayed).toHaveLength(11);
+      expect(delayed).toHaveLength(12);
       // Logged: schedule ids and cron only.
       expect(worker.output()).toMatch(
         /Job schedules synced: identity\.account-purge-daily \(30 23 \* \* \* UTC\), identity\.retention-cleanup-daily \(45 23 \* \* \* UTC\), habits\.deleted-purge-daily \(55 23 \* \* \* UTC\)/,

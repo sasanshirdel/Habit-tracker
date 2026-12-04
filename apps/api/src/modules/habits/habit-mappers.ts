@@ -206,6 +206,7 @@ export function toHabit(row: HabitRow): Habit {
     endsOn: fromDbDateOrNull(row.endsOn),
     preferredTime:
       row.preferredTimeMinutes === null ? null : minutesToPreferredTime(row.preferredTimeMinutes),
+    reminderTimes: [...row.reminderMinutes].sort((a, b) => a - b).map(minutesToPreferredTime),
     position: row.position,
     version: row.version,
     archivedAt: isoOrNull(row.archivedAt),

@@ -32,6 +32,7 @@ import {
   resolvePreferences,
   toMinute,
   toQuietHours,
+  toReminderSettings,
 } from './notification-policy.js';
 
 const DAY_MS = 86_400_000;
@@ -364,6 +365,7 @@ export class NotificationService {
       channels: this.channelInfo(),
       categories: resolvePreferences(rows),
       quietHours: toQuietHours(settings),
+      reminders: toReminderSettings(settings),
       timeZone: pref?.timezone ?? 'UTC',
       emailVerified: (user?.emailVerifiedAt ?? null) !== null,
     };
@@ -396,6 +398,19 @@ export class NotificationService {
           update: data,
         });
       }
+      if (body.reminders) {
+        // P8-07 (ADR-0073): the time of date-only reminders and the opt-in inactivity nudge.
+        const data = {
+          reminderMinute: toMinute(body.reminders.time),
+          inactivityEnabled: body.reminders.inactivity,
+          inactivityDays: body.reminders.inactivityDays,
+        };
+        await tx.notificationSettings.upsert({
+          where: { userId },
+          create: { userId, ...data },
+          update: data,
+        });
+      }
     });
     return this.preferences(userId);
   }
@@ -419,6 +434,7 @@ export class NotificationService {
     ]);
     return {
       quietHours: settings ? toQuietHours(settings) : null,
+      reminders: settings ? toReminderSettings(settings) : null,
       preferences: preferences.map((p) => ({
         category: p.category,
         channel: p.channel,

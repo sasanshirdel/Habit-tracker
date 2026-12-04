@@ -48,6 +48,8 @@ export interface NewHabit {
   endsOn: string | null;
   /** Local `HH:MM` or null. */
   preferredTime: string | null;
+  /** Reminder times, local `HH:MM` (P8-07, ADR-0073); omitted = none. */
+  reminderTimes?: readonly string[];
   /**
    * Display position. Omitted = after every other (not deleted) habit of the user, computed under
    * the user's habit-list lock so concurrent creates never pick the same place (P3-06).
@@ -126,6 +128,9 @@ export async function createHabitIn(
       endsOn: input.endsOn === null ? null : toDbDate(input.endsOn),
       preferredTimeMinutes:
         input.preferredTime === null ? null : preferredTimeToMinutes(input.preferredTime),
+      reminderMinutes: (input.reminderTimes ?? [])
+        .map(preferredTimeToMinutes)
+        .sort((a, b) => a - b),
       position,
     },
   });

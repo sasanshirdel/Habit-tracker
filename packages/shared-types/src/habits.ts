@@ -122,6 +122,11 @@ export interface Habit {
   endsOn: string | null;
   /** Local `HH:MM`, or `null` for any time. */
   preferredTime: string | null;
+  /**
+   * Reminder times (P8-07, ADR-0073): local `HH:MM` in the profile time zone, at most 3, ascending.
+   * A reminder is sent on due days the habit is not yet checked in.
+   */
+  reminderTimes: string[];
   position: number;
   /** Optimistic-concurrency version (offline edits, Phase 8). */
   version: number;

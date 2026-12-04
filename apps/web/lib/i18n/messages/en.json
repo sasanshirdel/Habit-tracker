@@ -584,6 +584,15 @@
         "removeLabel": "Stop push on {client}",
         "removed": "Device removed",
         "removeFailed": "Couldn’t remove the device. Please try again."
+      },
+      "reminders": {
+        "title": "Reminders",
+        "description": "Goal deadline reminders (a week and a day before) and the inactivity nudge arrive at this time, in {timeZone}. Habit and task reminders use their own times.",
+        "time": "Reminder time",
+        "inactivity": "Nudge me when I haven’t checked in for a while",
+        "inactivityHint": "Gentle and at most once a week. Off unless you turn it on.",
+        "inactivityDays": "Days without a check-in",
+        "save": "Save reminder settings"
       }
     },
     "security": {
@@ -1082,7 +1091,14 @@
       "description": "Description",
       "descriptionHint": "Optional: why this habit matters, or how you do it.",
       "templateTitle": "Customise template",
-      "templateDescription": "Everything is editable: change the name, target or schedule before adding it."
+      "templateDescription": "Everything is editable: change the name, target or schedule before adding it.",
+      "reminders": "Reminders",
+      "remindersHint": "Up to {count} times a day, in your profile time zone. Sent only on days the habit is due and not yet checked in.",
+      "remindersEmpty": "No reminders.",
+      "reminderAdd": "Add reminder time",
+      "reminderTime": "Reminder {step}",
+      "reminderRemove": "Remove reminder {step}",
+      "remindersMax": "Up to {count} reminder times."
     },
     "detail": {
       "loading": "Loading the habit…",
@@ -1896,7 +1912,7 @@
     },
     "reminders": {
       "label": "Reminders",
-      "hint": "Saved with the task. Reminder notifications arrive in a later update; nothing is sent yet.",
+      "hint": "Sent as notifications at the time you choose, in your profile time zone, until the task is done.",
       "empty": "No reminders.",
       "add": "Add reminder",
       "kind": "When",
@@ -3373,7 +3389,7 @@
     "loadMore": "Load more",
     "empty": "You’re all caught up.",
     "emptyUnread": "No unread notifications.",
-    "emptyHint": "Notifications about your reviews appear here. Reminders come later.",
+    "emptyHint": "Reminders and review notifications appear here.",
     "preferencesLink": "Notification settings",
     "fallbackTitle": "Notification",
     "categories": {
@@ -3393,6 +3409,30 @@
       "reviewMonthlyReady": {
         "title": "Your monthly review is ready",
         "body": "See how last month went and choose your next steps."
+      },
+      "habitReminder": {
+        "title": "Time for “{habit}”",
+        "body": "A quick check-in keeps your habit going."
+      },
+      "taskReminder": {
+        "title": "Reminder: “{task}”",
+        "body": "Open your tasks to get it done."
+      },
+      "goalDueWeek": {
+        "title": "“{goal}” is due in a week",
+        "body": "Check your progress and plan the last steps."
+      },
+      "goalDueTomorrow": {
+        "title": "“{goal}” is due tomorrow",
+        "body": "Check your progress and plan the last steps."
+      },
+      "focusEnded": {
+        "title": "Your focus session time is up",
+        "body": "Take a break, or finish the session to save it."
+      },
+      "inactivityNudge": {
+        "title": "Ready to pick things back up?",
+        "body": "No check-ins for {days} days. One small step is enough today."
       }
     },
     "email": {

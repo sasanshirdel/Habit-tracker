@@ -7,6 +7,7 @@ import {
 } from '@habit/shared-types';
 import {
   HABIT_COLOR_TOKENS,
+  HABIT_LIMITS,
   HABIT_SCHEDULE_PERIODS,
   HABIT_TARGET_COMPARISONS,
   habitCategoryCreateSchema,
@@ -42,7 +43,8 @@ export const habitCreateBodySchema = habitCreateSchema.meta({
     'binary and frequency, "at least" for numeric and duration (seconds), "at most" lapses for ' +
     `negative, either for custom; \`unit\` required for custom, optional for numeric and negative. Colour: ${PALETTE} ` +
     '`goalId` (optional) links the habit to one of your goals that is not archived (409 ' +
-    '`GOAL_ARCHIVED`) or deleted (404, like someone else’s goal).',
+    '`GOAL_ARCHIVED`) or deleted (404, like someone else’s goal). `reminderTimes` (P8-07): up ' +
+    'to 3 distinct local `HH:MM` times in your profile time zone.',
 });
 
 export const habitUpdateBodySchema = habitUpdateSchema.meta({
@@ -55,7 +57,7 @@ export const habitUpdateBodySchema = habitUpdateSchema.meta({
     'is refused with 409 `VERSION_CONFLICT` if the habit changed meanwhile — unless it changes ' +
     'nothing (then the habit is returned as is). `goalId` links one of your goals that is not ' +
     'archived (409 `GOAL_ARCHIVED`) or deleted (404); `null` unlinks (allowed while the goal is ' +
-    `archived). Colour: ${PALETTE}`,
+    `archived). Colour: ${PALETTE} \`reminderTimes\` replaces the reminder times (P8-07).`,
 });
 
 export const habitListQueryParamsSchema = habitListQuerySchema;
@@ -175,6 +177,10 @@ export const habitSchema = component(
     startsOn: localDate('First local date (inclusive).'),
     endsOn: localDate('Last local date (inclusive); `null` = open-ended.').nullable(),
     preferredTime: z.string().nullable().meta({ description: 'Local `HH:MM`; `null` = any time.' }),
+    reminderTimes: z.array(z.string()).max(HABIT_LIMITS.reminderTimesMax).meta({
+      description:
+        'Reminder times (P8-07): local `HH:MM` in your profile time zone, ascending; sent on due days not yet checked in.',
+    }),
     position: z.int().min(0).meta({ description: 'Your sort order (ascending, ties by id).' }),
     version: z.int().min(1).meta({
       description: 'Send as `expectedVersion` to write conditionally.',
