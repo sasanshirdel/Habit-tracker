@@ -305,8 +305,10 @@ describe('application shell (P1-11)', () => {
       const html = await res.text();
       expect(htmlTag(html)).toContain(`dir="${dir}"`);
       expect(html).toContain('data-auth-gate="checking"');
-      // The help content and the clear button render only after the session check.
-      expect(html).not.toContain('data-offline-help');
+      // Static help text (no user data) may ride in the RSC payload, but nothing is rendered
+      // before the session check, and the client-only clear button is not there at all.
+      const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+      expect(markup).not.toContain('data-offline-help');
       expect(html).not.toContain('data-offline-data');
       expect(html).toMatch(/<meta name="robots" content="noindex, nofollow"/);
     });
