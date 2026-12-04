@@ -7,6 +7,7 @@ import {
   SparklesIcon,
   SlidersHorizontalIcon,
   UserRoundIcon,
+  WifiOffIcon,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -23,12 +24,21 @@ type PageProps = { params: Promise<{ locale: string }> };
 
 /** The settings pages that exist so far, in display order (ARCHITECTURE §7). */
 const PAGES: readonly {
-  key: 'profile' | 'preferences' | 'notifications' | 'security' | 'privacy' | 'wellbeing' | 'ai';
+  key:
+    | 'profile'
+    | 'preferences'
+    | 'notifications'
+    | 'offline'
+    | 'security'
+    | 'privacy'
+    | 'wellbeing'
+    | 'ai';
   icon: LucideIcon;
 }[] = [
   { key: 'profile', icon: UserRoundIcon },
   { key: 'preferences', icon: SlidersHorizontalIcon },
   { key: 'notifications', icon: BellIcon },
+  { key: 'offline', icon: WifiOffIcon },
   { key: 'security', icon: ShieldCheckIcon },
   { key: 'privacy', icon: DatabaseIcon },
   { key: 'wellbeing', icon: HeartPulseIcon },
@@ -43,6 +53,8 @@ const PAGES: readonly {
  * Install the app — the PWA install entry (P8-01, client-only, hidden when installed);
  * Offline data — what the device keeps and a button to clear it (P8-02, client-only);
  * Notifications — categories, channels and quiet hours (P8-04, `/settings/notifications`);
+ * Offline and devices — help on offline use, sync, device data and platform limits (P8-08,
+ * `/settings/offline`);
  * the rest are added by the features that own them
  * (ARCHITECTURE §7). Static: no user data in the server HTML (ADR-0020).
  */

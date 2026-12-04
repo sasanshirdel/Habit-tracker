@@ -835,6 +835,38 @@
         "truncated": "Some items were left out to keep the message short.",
         "english": "The data is sent in this compact English form; the coach answers in your language."
       }
+    },
+    "offline": {
+      "title": "Offline and devices",
+      "summary": "What works without a connection, what this device keeps, and notifications on each platform.",
+      "intro": "The app keeps a little on this device so the essentials work offline. Here is what that covers and where its limits are.",
+      "offlineTitle": "What works offline",
+      "offlineOpen": "If the app is already open when the connection drops, Habits and Tasks show the copy last saved on this device, with your new changes on top.",
+      "offlineActions": "Habit check-ins (and skips or undos), task status changes and quick captures are kept on this device and sent when you reconnect.",
+      "offlineOnline": "Everything else — creating or editing tasks, journal, mood, goals, the planner, insights and the AI coach — needs a connection.",
+      "offlineCold": "Opening the app with no connection at all shows only a simple offline page: pages themselves are never stored on the device.",
+      "syncTitle": "Syncing and conflicts",
+      "syncOrder": "Waiting changes are sent in the order you made them. The counter in the header shows them and has “Sync now”.",
+      "syncFailed": "A change the server refuses is listed under “Couldn’t sync” with Retry and Discard.",
+      "syncConflict": "If a task was changed on another device after you changed it here, it appears under “Changed elsewhere”: “Keep server” drops your change, “Apply mine” sends it again. Nothing is discarded without asking.",
+      "syncLimit": "At most {count, number} changes can wait on one device.",
+      "deviceTitle": "What this device keeps",
+      "deviceKept": "This week’s habits (without descriptions), your open tasks (without notes) and the changes waiting to sync.",
+      "deviceNever": "Never: journal entries, mood and wellbeing, AI conversations, goals or passwords.",
+      "deviceClear": "Signing out deletes it, unsent changes included. It is not encrypted, so clear it on a shared device.",
+      "notificationsTitle": "Notifications on each platform",
+      "notificationsAndroid": "Android and desktop Chrome or Edge: turn on push in Notification settings and allow notifications.",
+      "notificationsIos": "iPhone and iPad: push works only in the app added to the Home Screen (iOS 16.4 or later).",
+      "notificationsOther": "Firefox and Safari on a computer are expected to work but are not tested yet. In-app notifications work everywhere.",
+      "notificationsQuiet": "Quiet hours hold push and email until they end. Push and email can show habit, task or goal names on a lock screen or in a mailbox.",
+      "notificationsLink": "Notification settings",
+      "remindersTitle": "Reminders",
+      "remindersTiming": "Reminders use the time zone in your profile and arrive about {min, number} to {max, number} minutes after the time you set.",
+      "remindersOffline": "A check-in made offline and not yet synced does not stop that habit’s reminder.",
+      "remindersZone": "After you change time zone, a reminder already sent that day may come once more.",
+      "browsersTitle": "Browser support",
+      "browsersTested": "Tested in Chrome and Edge (Chromium). Safari and Firefox use the same standard features and are expected to work.",
+      "browsersTime": "Time fields use your browser’s own time picker, so their digits and 12- or 24-hour format follow the browser, not the app language."
     }
   },
   "habits": {
