@@ -56,12 +56,30 @@ export const baseEnvSchema = logEnvSchema.extend({
   // Email notifications (backlog P8-06, ADR-0072): EMAIL_NOTIFICATIONS_SECRET signs unsubscribe
   // links (server-side only, wrapped so it never serialises). Unset = email channel unavailable.
   ...emailNotificationsEnvShape,
-  // Payments (backlog P9-04, ADR-0077): PAYMENTS_PROVIDER (none|fake; default none everywhere),
-  // PAYMENTS_PROVIDER_IRR / PAYMENTS_PROVIDER_USD (per-currency routing override). `fake` is
-  // refused unless NODE_ENV is development or test. No real provider exists until the owner
-  // chooses one (ROADMAP #67).
+  // Payments (backlog P9-04, ADR-0077): PAYMENTS_PROVIDER (none|fake|zarinpal; default none
+  // everywhere), PAYMENTS_PROVIDER_IRR / PAYMENTS_PROVIDER_USD (per-currency routing override).
+  // `fake` is refused unless NODE_ENV is development or test. Zarinpal (P9-05, ADR-0079):
+  // PAYMENTS_ZARINPAL_MERCHANT_ID (required, never logged), PAYMENTS_ZARINPAL_MODE (sandbox
+  // default; production refuses to boot without PAYMENTS_ZARINPAL_PRODUCTION_APPROVED=true),
+  // PAYMENTS_ZARINPAL_CURRENCY (IRR|IRT), PAYMENTS_ZARINPAL_TIMEOUT_MS.
   ...paymentsEnvShape,
 });
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** Origin of the web app: https, or http on a loopback host; origin only (no path). */
+const webAppUrlSchema = z
+  .url({ protocol: /^https?$/ })
+  .default('http://localhost:3000')
+  .refine((value) => {
+    const url = new URL(value);
+    return url.protocol === 'https:' || LOOPBACK_HOSTS.has(url.hostname);
+  }, 'must be an https URL (http only on localhost/127.0.0.1)')
+  .refine((value) => {
+    const url = new URL(value);
+    return url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
+  }, 'must be an origin only (no path, query, fragment or credentials)')
+  .transform((value) => new URL(value).origin);
 
 export const envSchema = baseEnvSchema.extend({
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -93,14 +111,16 @@ export const envSchema = baseEnvSchema.extend({
   // NODE_ENV=production. Production (and staging, which runs with NODE_ENV=production) serves it
   // only with an explicit `API_DOCS_ENABLED=true` — a deliberate choice that is logged as a warning.
   API_DOCS_ENABLED: z.stringbool().optional(),
+  // Origin of the web app (same rules as the worker's WEB_APP_URL). Since P9-05 (ADR-0079) the
+  // API redirects the browser there after a payment provider's return callback
+  // (`GET /billing/callback/:provider` → `<origin>/settings?payment=<outcome>`).
+  WEB_APP_URL: webAppUrlSchema,
 });
 
 /** Whether the API serves its OpenAPI document (see `API_DOCS_ENABLED`). */
 export function apiDocsEnabled(env: Pick<Env, 'API_DOCS_ENABLED' | 'NODE_ENV'>): boolean {
   return env.API_DOCS_ENABLED ?? env.NODE_ENV !== 'production';
 }
-
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 // "Name <local@domain>" or a bare "local@domain"; no line breaks (header injection), ≤ 254.
 const MAIL_FROM = /^(?:[^\r\n<>"]{1,64} )?<?[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.?[A-Za-z0-9-]*>?$/;
@@ -124,18 +144,7 @@ export const mailEnvShape = {
     .default('Habit Tracker <no-reply@localhost>'),
   // Origin of the web app that emailed links point to (`<origin>/<locale>/auth/…`). Must be
   // https, except http on a loopback host for local development and tests.
-  WEB_APP_URL: z
-    .url({ protocol: /^https?$/ })
-    .default('http://localhost:3000')
-    .refine((value) => {
-      const url = new URL(value);
-      return url.protocol === 'https:' || LOOPBACK_HOSTS.has(url.hostname);
-    }, 'must be an https URL (http only on localhost/127.0.0.1)')
-    .refine((value) => {
-      const url = new URL(value);
-      return url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
-    }, 'must be an origin only (no path, query, fragment or credentials)')
-    .transform((value) => new URL(value).origin),
+  WEB_APP_URL: webAppUrlSchema,
   // Public origin of the API (P8-06, ADR-0072): the RFC 8058 one-click `List-Unsubscribe` URL in
   // notification emails is `<origin>/api/v1/notifications/unsubscribe?token=…`. Same rules as
   // WEB_APP_URL (https, or http on loopback; origin only).

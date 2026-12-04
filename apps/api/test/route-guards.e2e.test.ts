@@ -73,6 +73,11 @@ const PUBLIC_ROUTES: Record<string, Exclude<RouteAuthPolicy, 'required'>> = {
   // 300 s timestamp window) is the credential; no session, so no CSRF token; origin-checked;
   // 404 unless the provider is configured with `webhooks` (always 404 with `none`).
   'POST /billing/webhooks/:provider': 'public',
+  // P9-05 (ADR-0079): the redirect gateway's browser return (Zarinpal `Authority` / `Status`).
+  // A safe GET; the query is never trusted — the outcome is a server-side verify of a payment we
+  // created, applied idempotently; 404 unless a redirect provider is configured (always with
+  // `none`); answers a 303 to the web app.
+  'GET /billing/callback/:provider': 'public',
 };
 
 /**

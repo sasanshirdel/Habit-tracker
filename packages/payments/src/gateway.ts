@@ -141,8 +141,13 @@ export function createPaymentGateway(
     getPaymentStatus: (input: GetPaymentStatusInput) =>
       call(
         'getPaymentStatus',
-        undefined,
-        () => requireRef(input.providerRef),
+        input.expectedAmount?.currency,
+        () => {
+          requireRef(input.providerRef);
+          if (input.expectedAmount !== undefined) {
+            assertMoney(input.expectedAmount, { field: 'expectedAmount' });
+          }
+        },
         () => adapter.getPaymentStatus(input),
       ),
 

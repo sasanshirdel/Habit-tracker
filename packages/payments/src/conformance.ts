@@ -17,6 +17,9 @@ import type { PaymentGateway, PaymentWebhookKind, WebhookRequest } from './types
  *
  * Cases skip themselves (resolve without asserting) for capabilities the adapter does not declare,
  * and instead assert that the gateway refuses those calls with `CAPABILITY_NOT_SUPPORTED`.
+ *
+ * Status lookups pass `expectedAmount` (P9-05 amendment): Zarinpal can only confirm a payment by
+ * re-sending its amount, so the kit calls `getPaymentStatus` the way the reconciliation does.
  */
 export type ScriptableOutcome = 'succeed' | 'decline' | 'pending' | 'cancel';
 
@@ -160,7 +163,15 @@ export function paymentAdapterConformance(harness: ConformanceHarness): Conforma
         const result = await verify(gateway, session.providerRef);
         assert.equal(result.status, 'succeeded');
         assert.equal(result.failureCode, null);
-        assert.equal((await gateway.getPaymentStatus(session)).status, 'succeeded');
+        assert.equal(
+          (
+            await gateway.getPaymentStatus({
+              providerRef: session.providerRef,
+              expectedAmount: amount,
+            })
+          ).status,
+          'succeeded',
+        );
       },
     },
     {
@@ -202,7 +213,15 @@ export function paymentAdapterConformance(harness: ConformanceHarness): Conforma
         const session = await checkout(gateway, 'ref-pending');
         assert.equal((await verify(gateway, session.providerRef)).status, 'pending');
         await driver.settle(session.providerRef, 'succeed');
-        assert.equal((await gateway.getPaymentStatus(session)).status, 'succeeded');
+        assert.equal(
+          (
+            await gateway.getPaymentStatus({
+              providerRef: session.providerRef,
+              expectedAmount: amount,
+            })
+          ).status,
+          'succeeded',
+        );
       },
     },
     {
@@ -210,7 +229,7 @@ export function paymentAdapterConformance(harness: ConformanceHarness): Conforma
       run: async () => {
         const { gateway } = harness.create();
         await rejectsWith(
-          gateway.getPaymentStatus({ providerRef: 'does-not-exist' }),
+          gateway.getPaymentStatus({ providerRef: 'does-not-exist', expectedAmount: amount }),
           'PAYMENT_NOT_FOUND',
         );
       },
@@ -313,11 +332,18 @@ export function paymentAdapterConformance(harness: ConformanceHarness): Conforma
     {
       name: 'errors and results carry no card data',
       run: async () => {
-        const { gateway } = harness.create();
+        const { gateway, driver } = harness.create();
+        await driver.scriptOutcome('ref-pii', 'succeed');
         const session = await checkout(gateway, 'ref-pii');
-        const text = JSON.stringify(session);
-        assert.doesNotMatch(text, /\b\d{13,19}\b/);
-        assert.doesNotMatch(text, /cvv|cvc|pan"/i);
+        const texts = [JSON.stringify(session)];
+        if (supports(gateway.capabilities, 'redirect_verify')) {
+          // A verified payment is where providers hand back card details (Zarinpal: card_pan).
+          texts.push(JSON.stringify(await verify(gateway, session.providerRef)));
+        }
+        for (const text of texts) {
+          assert.doesNotMatch(text, /\b\d{13,19}\b/);
+          assert.doesNotMatch(text, /cvv|cvc|pan"|card_pan|card_hash|\d{4,6}\*{2,}\d{4}/i);
+        }
       },
     },
   ];

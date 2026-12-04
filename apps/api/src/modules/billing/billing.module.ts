@@ -4,6 +4,8 @@ import { BillingDataExportContributor } from './billing-data-export.contributor.
 import { EntitlementService } from './entitlement.service.js';
 import { EntitlementGuard } from './requires-entitlement.js';
 import { LifecycleScanHandler, LifecycleScanService } from './lifecycle-scan.js';
+import { PaymentCallbackController } from './payment-callback.controller.js';
+import { PaymentCallbackService } from './payment-callback.service.js';
 import { PaymentWebhooksController } from './payment-webhooks.controller.js';
 import { PaymentWebhookService } from './payment-webhooks.service.js';
 import { PaymentsReconcileHandler, PaymentsReconcileService } from './payments-reconcile.js';
@@ -17,12 +19,15 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
  * `GET /account/plan` and the `billing` export section; since P9-03 (ADR-0076), the subscription
  * lifecycle (`SubscriptionLifecycleService`); since P9-04 (ADR-0077), the payment registry
  * (`PAYMENT_REGISTRY`, default `none`); since P9-07 (ADR-0078), signed payment webhooks
- * (`POST /billing/webhooks/:provider`, 404 while `none`). No real payment provider.
+ * (`POST /billing/webhooks/:provider`, 404 while `none`); since P9-05 (ADR-0079), the Zarinpal
+ * adapter (sandbox by default) and the provider return callback (`GET /billing/callback/:provider`,
+ * 404 while `none`). No checkout route yet (P9-08).
  */
 @Module({
-  controllers: [BillingController, PaymentWebhooksController],
+  controllers: [BillingController, PaymentWebhooksController, PaymentCallbackController],
   providers: [
     PaymentWebhookService,
+    PaymentCallbackService,
     PlanCatalogService,
     EntitlementService,
     EntitlementGuard,

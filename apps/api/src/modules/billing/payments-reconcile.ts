@@ -1,17 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import {
-  isPaymentError,
-  type PaymentPurpose,
-  type PaymentRegistry,
-  type PaymentStatus,
-} from '@habit/payments';
-import type { SubscriptionEvent } from '@habit/shared-types';
+import { isPaymentError, money, type PaymentRegistry } from '@habit/payments';
 import { z } from 'zod';
-import { PrismaService } from '../../database/index.js';
+import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { defineJob } from '../../queue/job-definition.js';
 import { defineSchedule } from '../../queue/job-schedule.js';
 import { PaymentWebhookService, isForward } from './payment-webhooks.service.js';
-import { PAYMENT_REGISTRY, lifecycleInputForPayment } from './payments.providers.js';
+import { applySettlementIn, lockPaymentIn, sameAmount } from './payment-settlement.js';
+import { PAYMENT_REGISTRY } from './payments.providers.js';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service.js';
 
 /**
@@ -86,20 +81,6 @@ export type ReconcileCounts = Record<
   | 'purged',
   number
 >;
-
-interface PendingRow {
-  id: string;
-  user_id: string;
-  provider: string;
-  provider_ref: string;
-  purpose: string;
-  plan_key: string | null;
-  amount_minor: bigint;
-  currency: string;
-  status: string;
-  check_attempts: number;
-  period_ends_at: Date | null;
-}
 
 @Injectable()
 export class PaymentsReconcileService {
@@ -219,24 +200,27 @@ export class PaymentsReconcileService {
   ): Promise<'settled' | 'unchanged' | 'mismatch' | 'exhausted'> {
     const head = await this.prisma.payment.findUnique({
       where: { id },
-      select: { provider: true, providerRef: true },
+      select: { provider: true, providerRef: true, amountMinor: true, currency: true },
     });
     const gateway = head ? this.registry.byProvider(head.provider) : undefined;
     if (!head || !gateway) return 'unchanged';
     let remote: Awaited<ReturnType<typeof gateway.getPaymentStatus>> | null = null;
     let remoteError: string | null = null;
+    let mismatch = false;
     try {
       // Server-side lookup — the only thing that confirms a redirect payment (never the browser).
-      remote = await gateway.getPaymentStatus({ providerRef: head.providerRef });
+      // The recorded amount goes with it: Zarinpal confirms (verifies) only with the amount
+      // (P9-05, ADR-0079), and refuses a different one (`amount_mismatch`).
+      remote = await gateway.getPaymentStatus({
+        providerRef: head.providerRef,
+        expectedAmount: money(Number(head.amountMinor), head.currency),
+      });
     } catch (error) {
+      mismatch = isPaymentError(error) && error.details?.reason === 'amount_mismatch';
       remoteError = isPaymentError(error) ? error.code : 'unexpected';
     }
     return this.prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<PendingRow[]>`
-        SELECT id, user_id, provider, provider_ref, purpose, plan_key, amount_minor, currency,
-               status, check_attempts, period_ends_at
-        FROM payments WHERE id = ${id}::uuid FOR UPDATE`;
-      const row = rows[0];
+      const row = await lockPaymentIn(tx, id);
       if (!row || row.status !== 'pending') return 'unchanged';
       const checks = row.check_attempts + 1;
       const backoff = async (failureCode: string | null) => {
@@ -251,66 +235,42 @@ export class PaymentsReconcileService {
         });
         return exhausted;
       };
+      if (mismatch || (remote !== null && !sameAmount(row, remote))) {
+        // Never paid, and never checked again: `check_attempts` jumps to the limit so the next
+        // run skips it (a null `next_check_at` alone would make it due again).
+        await stopChecksForMismatchIn(tx, id);
+        this.logger.warn({ msg: 'payment amount mismatch', paymentId: id, provider: row.provider });
+        return 'mismatch';
+      }
       if (remote === null) {
         return (await backoff((remoteError ?? 'unexpected').toLowerCase().slice(0, 64)))
           ? 'exhausted'
           : 'unchanged';
       }
-      if (
-        BigInt(remote.amount.amountMinor) !== row.amount_minor ||
-        remote.amount.currency !== row.currency
-      ) {
-        await tx.payment.update({
-          where: { id },
-          data: { checkAttempts: checks, nextCheckAt: null, failureCode: 'amount_mismatch' },
-        });
-        this.logger.warn({ msg: 'payment amount mismatch', paymentId: id, provider: row.provider });
-        return 'mismatch';
-      }
       const status = remote.status;
       if (status === 'pending' || !isForward('pending', status)) {
         return (await backoff(null)) ? 'exhausted' : 'unchanged';
       }
-      await tx.payment.update({
-        where: { id },
-        data: {
-          status,
-          checkAttempts: checks,
-          nextCheckAt: null,
-          settledAt: now,
-          refundedMinor: BigInt(remote.refunded.amountMinor),
-          failureCode: remote.failureCode?.slice(0, 64) ?? null,
-        },
-      });
-      const purpose = row.purpose as PaymentPurpose;
-      const input = lifecycleInputForPayment(
-        {
-          source: 'payment',
-          status: status as PaymentStatus,
-          purpose,
-          provider: row.provider,
-          ref: row.provider_ref,
-        },
-        status === 'succeeded'
-          ? purpose === 'initial'
-            ? row.period_ends_at
-            : (row.period_ends_at ?? undefined)
-          : undefined,
-      );
-      if (input !== null) {
-        await this.lifecycle.applyIn(tx, {
-          userId: row.user_id,
-          event: input.event as SubscriptionEvent,
-          eventKey: input.eventKey,
-          source: input.source,
-          ...(input.periodEnd === undefined ? {} : { periodEnd: input.periodEnd }),
-          ...(row.plan_key ? { planKey: row.plan_key } : {}),
-          now,
-        });
-      }
+      await applySettlementIn(tx, this.lifecycle, row, remote, now, { checkAttempts: checks });
       return 'settled';
     });
   }
+}
+
+/**
+ * Dead-letters a payment whose provider amount differs from ours (reconciliation and return
+ * callback alike): status untouched (never paid), `failure_code = amount_mismatch`, and no
+ * further checks. Reported by the reconciliation's warning; a human resolves it (ROADMAP #69).
+ */
+export async function stopChecksForMismatchIn(tx: DatabaseTransaction, id: string): Promise<void> {
+  await tx.payment.update({
+    where: { id },
+    data: {
+      checkAttempts: RECONCILE_POLICY.maxChecks,
+      nextCheckAt: null,
+      failureCode: 'amount_mismatch',
+    },
+  });
 }
 
 /** Worker handler for `billing.payments-reconcile`. */

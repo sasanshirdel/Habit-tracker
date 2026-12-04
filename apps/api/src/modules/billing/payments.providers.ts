@@ -17,7 +17,8 @@ import type { LifecycleEventInput } from './subscription-lifecycle.service.js';
  * Payment layer wiring (backlog P9-04, ADR-0077). Inject `PAYMENT_REGISTRY` and ask it for a
  * `PaymentGateway` (`forCurrency`, `byProvider`); never construct an adapter. With the default
  * `PAYMENTS_PROVIDER=none` every gateway answers `PAYMENT_PROVIDER_UNAVAILABLE`. Used by the
- * webhook route and the reconciliation (P9-07, ADR-0078); checkout endpoints are P9-08.
+ * webhook route and the reconciliation (P9-07, ADR-0078) and the provider return callback
+ * (P9-05, ADR-0079: Zarinpal); checkout endpoints are P9-08.
  */
 export const PAYMENT_REGISTRY = Symbol('PAYMENT_REGISTRY');
 
@@ -28,6 +29,13 @@ export function paymentsConfigFromEnv(config: ConfigService<BaseEnv, true>): Pay
     PAYMENTS_PROVIDER_IRR: config.get('PAYMENTS_PROVIDER_IRR', { infer: true }),
     PAYMENTS_PROVIDER_USD: config.get('PAYMENTS_PROVIDER_USD', { infer: true }),
     PAYMENTS_FAKE_WEBHOOK_SECRET: config.get('PAYMENTS_FAKE_WEBHOOK_SECRET', { infer: true }),
+    PAYMENTS_ZARINPAL_MERCHANT_ID: config.get('PAYMENTS_ZARINPAL_MERCHANT_ID', { infer: true }),
+    PAYMENTS_ZARINPAL_MODE: config.get('PAYMENTS_ZARINPAL_MODE', { infer: true }),
+    PAYMENTS_ZARINPAL_PRODUCTION_APPROVED: config.get('PAYMENTS_ZARINPAL_PRODUCTION_APPROVED', {
+      infer: true,
+    }),
+    PAYMENTS_ZARINPAL_CURRENCY: config.get('PAYMENTS_ZARINPAL_CURRENCY', { infer: true }),
+    PAYMENTS_ZARINPAL_TIMEOUT_MS: config.get('PAYMENTS_ZARINPAL_TIMEOUT_MS', { infer: true }),
   });
 }
 

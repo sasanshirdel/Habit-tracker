@@ -1,6 +1,7 @@
 # ADR-0077: Payment adapter interface with an explicit capability model; no real provider
 
-- **Status:** Accepted (webhook signing of the fake amended by ADR-0078)
+- **Status:** Accepted (webhook signing of the fake amended by ADR-0078; `getPaymentStatus` input
+  and the conformance kit amended by ADR-0079)
 - **Date:** 2026-12-05
 - **Backlog:** P9-04 (#80). Builds on P9-01 (#77, ADR-0074: prices in integer minor units),
   P9-02 (#78, ADR-0075) and P9-03 (#79, ADR-0076: lifecycle events with `event_key`). Feeds P9-05
@@ -151,3 +152,16 @@ kind)` gives the lifecycle `event_key` (≤ 198 chars, `pay:<provider>:<ref>:<ki
   decides, so callers branch on `supports()` rather than on `typeof adapter.refund`.
 - **`payments` / `payment_events` tables now** — deferred (§8): nothing can write them yet.
 - **`fake` by default in development** (as AI) — rejected for money (§6).
+
+## Amendment (P9-05, ADR-0079, 2026-12-05)
+
+- `GetPaymentStatusInput` gains an optional `expectedAmount: Money`, validated by the gateway when
+  present. An adapter whose provider confirms a payment only by re-sending the amount (Zarinpal's
+  PaymentVerification) **requires** it and refuses the call without it (`PAYMENT_INVALID_REQUEST`,
+  `required_by_provider`). Callers holding a `payments` row (the reconciliation, the return
+  callback) always pass the recorded amount; an adapter that can look a payment up by reference
+  alone (the fake, later Stripe) may ignore it. A mismatch is never success.
+- The conformance kit passes `expectedAmount` on its status lookups (as the reconciliation does)
+  and its "no card data" case now also checks a verified result (masked PAN, card hash).
+- The first real adapter, `zarinpal`, is registered (`PAYMENT_PROVIDER_IDS`), so the package now
+  contains network code (the built-in `fetch`, no SDK); the `none` default is unchanged.
