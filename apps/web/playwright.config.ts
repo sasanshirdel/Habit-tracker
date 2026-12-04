@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 import {
   E2E_AI_KEY_SENTINEL,
@@ -31,6 +32,25 @@ const isCI = !!process.env.CI;
  * suite. Computed once here, in the runner process that starts the API.
  */
 const rateLimitPrefix = `${E2E_RATE_LIMIT_PREFIX}:${Date.now().toString(36)}`;
+
+/**
+ * Web Push (P8-05, ADR-0071): an ephemeral VAPID key pair for the API under test, made here at
+ * start-up and never stored, so push is available in the browser suite (push.spec.ts). No key is
+ * committed anywhere. The suite never reaches a real push service (push.spec.ts stubs
+ * `PushManager`; nothing is delivered — the worker has no keys).
+ */
+function ephemeralVapidKeys(): { publicKey: string; privateKey: string } {
+  const jwk = generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey.export({
+    format: 'jwk',
+  });
+  const point = Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(jwk.x ?? '', 'base64url'),
+    Buffer.from(jwk.y ?? '', 'base64url'),
+  ]);
+  return { publicKey: point.toString('base64url'), privateKey: jwk.d ?? '' };
+}
+const vapid = ephemeralVapidKeys();
 
 function requireEnv(name: 'DATABASE_URL' | 'REDIS_URL'): string {
   const value = process.env[name];
@@ -111,6 +131,10 @@ export default defineConfig({
         LOG_LEVEL: 'warn',
         // P7-01: a sentinel key; ai-secrecy.spec.ts checks it never reaches a response.
         AI_API_KEY: E2E_AI_KEY_SENTINEL,
+        // P8-05: ephemeral VAPID keys (see `ephemeralVapidKeys` above).
+        VAPID_PUBLIC_KEY: vapid.publicKey,
+        VAPID_PRIVATE_KEY: vapid.privateKey,
+        VAPID_SUBJECT: 'mailto:e2e@example.test',
       },
     },
     {

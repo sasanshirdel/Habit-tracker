@@ -213,6 +213,7 @@ model User {
   notificationPrefs    NotificationPreference[]
   notificationSettings NotificationSettings?
   notificationDelivery NotificationDelivery[]
+  pushSubscriptions    PushSubscription[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -285,6 +286,8 @@ model UserSession {
   clientBrowser ClientBrowser            @default(unknown) @map("client_browser")
   clientOs      ClientOs                 @default(unknown) @map("client_os")
   clientDevice  ClientDevice             @default(unknown) @map("client_device")
+
+  pushSubscriptions PushSubscription[]
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1915,4 +1918,38 @@ model NotificationDelivery {
   @@unique([notificationId, channel])
   @@index([userId])
   @@map("notification_deliveries")
+}
+
+/// A browser's Web Push subscription (backlog P8-05, ADR-0071). Bound to the session that created
+/// it: a push goes only to subscriptions whose session is still active, and the row is deleted
+/// with the session (retention clean-up) or the account. `endpoint` is a capability URL and
+/// `p256dh` / `auth` are the browser's encryption keys: never logged and never exported (the
+/// export carries the push-service host and the metadata only).
+model PushSubscription {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  userId        String        @map("user_id") @db.Uuid
+  sessionId     String        @map("session_id") @db.Uuid
+  /// https URL of an allowed push service (CHECK ≤ 1024 characters); unique across all users.
+  endpoint      String        @unique
+  /// base64url P-256 public key (87 characters) and auth secret (22 characters).
+  p256dh        String
+  auth          String
+  /// Coarse client description from the User-Agent when subscribing (like `user_sessions`).
+  clientBrowser ClientBrowser @default(unknown) @map("client_browser")
+  clientOs      ClientOs      @default(unknown) @map("client_os")
+  clientDevice  ClientDevice  @default(unknown) @map("client_device")
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lastSuccessAt DateTime?     @map("last_success_at") @db.Timestamptz(3)
+  /// Consecutive failed sends (reset by a success or a new subscribe).
+  failureCount  Int           @default(0) @map("failure_count")
+  /// Set after too many consecutive failures; a disabled subscription is not sent to.
+  disabledAt    DateTime?     @map("disabled_at") @db.Timestamptz(3)
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session UserSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([sessionId])
+  @@map("push_subscriptions")
 }

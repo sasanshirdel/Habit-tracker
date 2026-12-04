@@ -101,6 +101,7 @@ beforeEach(() => {
     if (path === '/notifications/unread-count') return { count: unread };
     if (path === '/notifications') return list;
     if (path === '/notification-preferences') return PREFS;
+    if (path === '/push/public-key') return { available: false, publicKey: null };
     if (path === '/account/preferences')
       return {
         locale: 'en',
@@ -207,7 +208,7 @@ describe('NotificationsView', () => {
 });
 
 describe('NotificationPreferencesPanel', () => {
-  it('shows push and email as coming soon and saves an in-app toggle at once', async () => {
+  it('shows push as not available, email as coming soon, and saves an in-app toggle at once', async () => {
     const user = userEvent.setup();
     http.put.mockImplementation(async () => ({
       ...PREFS,
@@ -221,7 +222,13 @@ describe('NotificationPreferencesPanel', () => {
       name: 'Push notifications for Weekly and monthly reviews',
     });
     expect(reportsPush.hasAttribute('disabled')).toBe(true);
-    expect(screen.getAllByText(en.settings.notifications.comingSoon)).toHaveLength(2);
+    expect(screen.getAllByText(en.settings.notifications.comingSoon)).toHaveLength(1);
+    expect(screen.getAllByText(en.settings.notifications.notAvailable)).toHaveLength(1);
+    // P8-05: without VAPID keys on the server the push section says so and offers no button.
+    expect(await screen.findByText(en.settings.notifications.push.unavailable)).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: en.settings.notifications.push.enable }),
+    ).toBeNull();
     await user.click(reportsInApp);
     expect(http.put).toHaveBeenCalledWith('/notification-preferences', {
       categories: { reports: { in_app: false, push: false, email: false } },

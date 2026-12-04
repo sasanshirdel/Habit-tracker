@@ -21,6 +21,8 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { QueueProducer } from '../../queue/queue-producer.service.js';
 import {
   NOTIFICATION_CHANNEL_ADAPTERS,
+  RetryableChannelError,
+  type ChannelSendResult,
   type NotificationChannelAdapter,
   type NotificationMessage,
 } from './notification-channels.js';
@@ -215,8 +217,16 @@ export class NotificationService {
     return { status: 'created', notificationId: created };
   }
 
-  /** Runs one queued delivery (the `notifications.deliver` job); idempotent. */
-  async deliver(deliveryId: string, now = new Date()): Promise<string> {
+  /**
+   * Runs one queued delivery (the `notifications.deliver` job); idempotent. A temporary adapter
+   * failure ({@link RetryableChannelError}) keeps the delivery `queued` and rethrows, so the job
+   * retries with backoff — until `attempt` reaches `maxAttempts`, when it is recorded `failed`.
+   */
+  async deliver(
+    deliveryId: string,
+    now = new Date(),
+    attempt: { attempt: number; maxAttempts: number } = { attempt: 1, maxAttempts: 1 },
+  ): Promise<string> {
     const d = await this.prisma.notificationDelivery.findUnique({
       where: { id: deliveryId },
       include: { notification: true },
@@ -240,20 +250,37 @@ export class NotificationService {
       params: (d.notification.params ?? {}) as Record<string, string | number>,
       link: d.notification.link,
     };
+    let result: ChannelSendResult;
     try {
-      await adapter.send(message);
-    } catch {
+      result = (await adapter.send(message)) ?? { status: 'delivered' };
+    } catch (error) {
+      const retryable = error instanceof RetryableChannelError;
+      if (retryable && attempt.attempt < attempt.maxAttempts) {
+        await this.prisma.notificationDelivery.update({
+          where: { id: d.id },
+          data: { reason: error.reason, attemptedAt: now },
+        });
+        throw error;
+      }
       await this.prisma.notificationDelivery.update({
         where: { id: d.id },
-        data: { status: 'failed', reason: 'adapter_error', attemptedAt: now },
+        data: {
+          status: 'failed',
+          reason: retryable ? error.reason : 'adapter_error',
+          attemptedAt: now,
+        },
       });
       return 'failed';
     }
     await this.prisma.notificationDelivery.update({
       where: { id: d.id },
-      data: { status: 'delivered', reason: null, attemptedAt: now },
+      data: {
+        status: result.status,
+        reason: result.status === 'delivered' ? null : result.reason,
+        attemptedAt: now,
+      },
     });
-    return 'delivered';
+    return result.status;
   }
 
   async list(

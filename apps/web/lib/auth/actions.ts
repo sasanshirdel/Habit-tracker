@@ -12,6 +12,7 @@ import type { SignInCredentials } from '@habit/shared-validation';
 import type { QueryClient } from '@tanstack/react-query';
 import { api, csrfTokens, publicApi } from '@/lib/api/api';
 import { forgetOtherUsers, wipeOfflineData } from '@/lib/offline/client';
+import { unsubscribePushBeforeSignOut } from '@/lib/push/sign-out';
 import { dropUserData, sessionQueryKey, type SessionState } from './session';
 
 /**
@@ -53,6 +54,8 @@ export async function signIn(
  * the CSRF token. If the request fails the user is still signed in and the caller shows the error.
  */
 export async function signOut(queryClient: QueryClient): Promise<void> {
+  // This browser stops receiving push for this account (P8-05, ADR-0071); best effort, bounded.
+  await unsubscribePushBeforeSignOut();
   await api.post<void>('/auth/logout');
   csrfTokens.remember(null);
   dropUserData(queryClient);

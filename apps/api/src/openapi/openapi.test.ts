@@ -188,6 +188,10 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/planner/blocks/{blockId}',
       '/planner/suggestions',
       '/planner/suggestions/apply',
+      '/push/public-key',
+      '/push/subscriptions',
+      '/push/subscriptions/{subscriptionId}',
+      '/push/subscriptions/unsubscribe',
       '/recommendations',
       '/recommendations/{recommendationId}/transition',
       '/recommendations/sync',
@@ -265,6 +269,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'Planner',
       'Privacy',
       'Profile',
+      'Push',
       'Recommendations',
       'Reviews',
       'Task tags',
@@ -429,6 +434,12 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/notifications/{notificationId}', 'delete', 'dismissNotification'],
       ['/notification-preferences', 'get', 'getNotificationPreferences'],
       ['/notification-preferences', 'put', 'saveNotificationPreferences'],
+      // P8-05 (ADR-0071): Web Push subscriptions.
+      ['/push/public-key', 'get', 'getPushPublicKey'],
+      ['/push/subscriptions', 'get', 'listPushSubscriptions'],
+      ['/push/subscriptions', 'post', 'savePushSubscription'],
+      ['/push/subscriptions/unsubscribe', 'post', 'unsubscribePush'],
+      ['/push/subscriptions/{subscriptionId}', 'delete', 'deletePushSubscription'],
     ];
     for (const [path, method, operationId] of [...habitOps, ...goalOps, ...taskOps]) {
       expect(op(doc, path, method).operationId).toBe(operationId);
@@ -609,6 +620,10 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'PlannerSuggestionsApplied',
       'PlannerTaskRef',
       'PlannerView',
+      'PushDevice',
+      'PushDeviceList',
+      'PushPublicKey',
+      'PushSubscriptionNotFoundError',
       'RateLimitErrorDetails',
       'RateLimitedError',
       'ReadinessChecks',

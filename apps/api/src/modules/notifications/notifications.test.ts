@@ -21,7 +21,7 @@ import {
   ChannelUnavailableError,
   EmailChannelAdapter,
   InAppChannelAdapter,
-  PushChannelAdapter,
+  RetryableChannelError,
   type NotificationChannelAdapter,
 } from './notification-channels.js';
 import { NOTIFICATION_DELIVER_JOB, NOTIFICATIONS_PURGE_SCHEDULE } from './notification-jobs.js';
@@ -219,13 +219,11 @@ describe('input rules (shared-validation)', () => {
 });
 
 describe('channel adapters', () => {
-  it('in-app is available; push and email are disabled stubs that refuse to send', async () => {
+  it('in-app is available; email is a disabled stub that refuses to send', async () => {
     expect(new InAppChannelAdapter()).toMatchObject({ channel: 'in_app', available: true });
     await expect(new InAppChannelAdapter().send()).resolves.toBeUndefined();
-    const push = new PushChannelAdapter();
     const email = new EmailChannelAdapter();
-    expect([push.available, email.available]).toEqual([false, false]);
-    await expect(push.send()).rejects.toBeInstanceOf(ChannelUnavailableError);
+    expect(email.available).toBe(false);
     await expect(email.send()).rejects.toBeInstanceOf(ChannelUnavailableError);
   });
 
@@ -305,6 +303,15 @@ function fakeDb(
   return { db, notifications, deliveries };
 }
 
+/** Push without VAPID keys (P8-05): unavailable, like the P8-04 stub. */
+class UnavailablePushAdapter implements NotificationChannelAdapter {
+  readonly channel = 'push' as const;
+  readonly available = false;
+  send(): Promise<void> {
+    return Promise.reject(new ChannelUnavailableError('push'));
+  }
+}
+
 class FakeAvailableAdapter implements NotificationChannelAdapter {
   readonly available = true;
   readonly sent: string[] = [];
@@ -331,7 +338,7 @@ function service(
   db: ReturnType<typeof fakeDb>['db'],
   adapters: NotificationChannelAdapter[] = [
     new InAppChannelAdapter(),
-    new PushChannelAdapter(),
+    new UnavailablePushAdapter(),
     new EmailChannelAdapter(),
   ],
   queue?: Partial<QueueProducer>,
@@ -474,6 +481,50 @@ describe('NotificationService.notify', () => {
     const d = deliveries.find((x) => x.channel === 'push')!;
     expect(await service(db).deliver(d.id as string)).toBe('skipped');
     expect(d).toMatchObject({ status: 'skipped', reason: 'channel_unavailable' });
+  });
+
+  it('a temporary failure stays queued and retries; the last attempt records failed (P8-05)', async () => {
+    const { db, deliveries } = fakeDb({
+      prefs: [{ category: 'reports', channel: 'push', enabled: true }],
+    });
+    const enqueue = vi.fn(() => Promise.resolve({ id: 'j', name: 'n', queue: 'system' as const }));
+    const flaky: NotificationChannelAdapter = {
+      channel: 'push',
+      available: true,
+      send: () => Promise.reject(new RetryableChannelError('push_retry')),
+    };
+    const s = service(db, [new InAppChannelAdapter(), flaky], {
+      enqueue,
+    } as Partial<QueueProducer>);
+    await s.notify(USER, INPUT);
+    const d = deliveries.find((x) => x.channel === 'push')!;
+    await expect(
+      s.deliver(d.id as string, new Date(), { attempt: 1, maxAttempts: 3 }),
+    ).rejects.toBeInstanceOf(RetryableChannelError);
+    expect(d).toMatchObject({ status: 'queued', reason: 'push_retry' });
+    expect(await s.deliver(d.id as string, new Date(), { attempt: 3, maxAttempts: 3 })).toBe(
+      'failed',
+    );
+    expect(d).toMatchObject({ status: 'failed', reason: 'push_retry' });
+  });
+
+  it('an adapter can report skipped with a reason (push without devices, P8-05)', async () => {
+    const { db, deliveries } = fakeDb({
+      prefs: [{ category: 'reports', channel: 'push', enabled: true }],
+    });
+    const enqueue = vi.fn(() => Promise.resolve({ id: 'j', name: 'n', queue: 'system' as const }));
+    const none: NotificationChannelAdapter = {
+      channel: 'push',
+      available: true,
+      send: () => Promise.resolve({ status: 'skipped', reason: 'no_subscription' }),
+    };
+    const s = service(db, [new InAppChannelAdapter(), none], {
+      enqueue,
+    } as Partial<QueueProducer>);
+    await s.notify(USER, INPUT);
+    const d = deliveries.find((x) => x.channel === 'push')!;
+    expect(await s.deliver(d.id as string)).toBe('skipped');
+    expect(d).toMatchObject({ status: 'skipped', reason: 'no_subscription' });
   });
 
   it('refuses invalid producer input before touching the database', async () => {

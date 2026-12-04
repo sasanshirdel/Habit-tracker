@@ -202,6 +202,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         preferences: [],
         notifications: [],
         deliveries: [],
+        // P8-05 (ADR-0071): no push device.
+        pushSubscriptions: [],
       });
       // P8-03 (ADR-0069): idempotency records are a replay cache, left out; the section is empty.
       expect(doc.sections.sync).toEqual({});

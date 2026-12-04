@@ -536,6 +536,7 @@
         "email": "Email"
       },
       "comingSoon": "Coming soon",
+      "notAvailable": "Not available",
       "toggle": "{channel} notifications for {category}",
       "quietTitle": "Quiet hours",
       "quietDescription": "Push and email notifications wait until quiet hours end; in-app notifications always appear. Times are in your time zone ({timeZone}).",
@@ -545,7 +546,31 @@
       "sameTime": "Quiet hours must start and end at different times.",
       "saveQuiet": "Save quiet hours",
       "saved": "Notification settings saved",
-      "failed": "Couldn’t save. Please try again."
+      "failed": "Couldn’t save. Please try again.",
+      "push": {
+        "title": "Push notifications",
+        "description": "Get notifications on this device even when the app is closed. Choose which categories use push in the table above.",
+        "enable": "Enable push on this device",
+        "enabling": "Turning on push…",
+        "enabled": "Push is on for this device.",
+        "enabledToast": "Push is on for this device",
+        "failed": "Couldn’t turn on push. Please try again.",
+        "dismissed": "Push wasn’t turned on: notification permission wasn’t given.",
+        "noWorker": "Push needs the app’s background service, which isn’t running in this browser. Reload the page and try again.",
+        "unavailable": "Push notifications are not available on this server yet.",
+        "unsupported": "This browser can’t receive push notifications.",
+        "ios": "On iPhone and iPad, push needs the app on your Home Screen: in Safari tap Share, then “Add to Home Screen”, open the app from there and turn on push.",
+        "denied": "Notifications are blocked for this site. Allow them in your browser’s site settings, then try again.",
+        "devicesTitle": "Devices with push",
+        "devicesEmpty": "No device receives push yet.",
+        "thisDevice": "This device",
+        "added": "Added {when}",
+        "disabled": "Paused after repeated delivery failures. Turn push on again on that device.",
+        "remove": "Remove",
+        "removeLabel": "Stop push on {client}",
+        "removed": "Device removed",
+        "removeFailed": "Couldn’t remove the device. Please try again."
+      }
     },
     "security": {
       "title": "Sessions and security",

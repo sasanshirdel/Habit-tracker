@@ -11,6 +11,7 @@ import { Alert, Button, Skeleton, toast } from '@habit/ui';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { QueryError } from '@/components/status/query-error';
+import { PushSettings } from './push-settings';
 import {
   useNotificationPreferences,
   useSaveNotificationPreferences,
@@ -20,8 +21,9 @@ const CHECKBOX = 'size-5 shrink-0 accent-accent disabled:opacity-50';
 
 /**
  * Settings → Notifications (backlog P8-04, ADR-0070): a category × channel matrix of checkboxes
- * (each saves at once) and quiet hours in the profile time zone. Push and email are shown but
- * disabled ("Coming soon") until the server reports them available (#73, #74).
+ * (each saves at once), Web Push on this device and its device list (P8-05, ADR-0071), and quiet
+ * hours in the profile time zone. A channel the server reports unavailable is shown disabled: push
+ * "Not available" (no VAPID keys), email "Coming soon" (#74).
  */
 export function NotificationPreferencesPanel() {
   const t = useTranslations('settings.notifications');
@@ -41,6 +43,7 @@ export function NotificationPreferencesPanel() {
   return (
     <div className="flex flex-col gap-8" data-notification-preferences="">
       <Matrix prefs={prefs.data} />
+      <PushSettings />
       <QuietHours key={JSON.stringify(prefs.data.quietHours)} prefs={prefs.data} />
     </div>
   );
@@ -103,7 +106,7 @@ function Matrix({ prefs }: { prefs: NotificationPreferences }) {
                     {t(`channels.${channel}`)}
                     {available.get(channel) ? null : (
                       <span className="text-xs font-normal text-text-secondary">
-                        {t('comingSoon')}
+                        {channel === 'push' ? t('notAvailable') : t('comingSoon')}
                       </span>
                     )}
                   </span>

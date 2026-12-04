@@ -16,8 +16,14 @@
  * - Update flow: a new worker waits until the page asks it to take over (`SKIP_WAITING`, sent
  *   when the user accepts the "update available" banner), so a page is never reloaded mid-edit.
  *
- * The routing logic is `createHabitSw`, which has no globals of its own: `sw.test.ts` evaluates
- * this file with a fake `self` and tests it through `self.__habitSw`.
+ * - Web Push (P8-05, ADR-0071): `push` shows the notification the server rendered (title, body,
+ *   icon, `tag` = notification id so a repeat replaces instead of stacking, `lang` / `dir`);
+ *   `notificationclick` focuses a window already on that page, else navigates an open window of the
+ *   app, else opens one. Only same-origin paths are ever opened. Nothing is cached or stored.
+ *
+ * The routing logic is `createHabitSw` and the push logic `createPushHandlers`, which have no
+ * globals of their own: `sw.test.ts` evaluates this file with a fake `self` and tests them
+ * through `self.__habitSw`.
  */
 /* global self, URL, Request -- service worker globals (ESLint has no service-worker environment here). */
 'use strict';
@@ -128,13 +134,102 @@
     };
   }
 
+  const ICON = '/icons/icon-192.png';
+  const FALLBACK_TITLE = 'Habit Tracker';
+
+  /**
+   * @param {{ origin: string, showNotification: (title: string, options: object) => Promise<void>,
+   *   clients: { matchAll: (o: object) => Promise<any[]>, openWindow: (url: string) => Promise<any> } }} env
+   */
+  function createPushHandlers(env) {
+    /** A same-origin path (with query and hash) for `url`, or `/` for anything else. */
+    function safePath(url) {
+      if (typeof url !== 'string' || url.charAt(0) !== '/' || url.charAt(1) === '/') return '/';
+      try {
+        const parsed = new URL(url, env.origin);
+        if (parsed.origin !== env.origin) return '/';
+        return parsed.pathname + parsed.search + parsed.hash;
+      } catch {
+        return '/';
+      }
+    }
+
+    /** The payload the server sent (`PushPayload`), or null when it is not one. */
+    function parsePayload(data) {
+      if (!data) return null;
+      let value;
+      try {
+        value = data.json();
+      } catch {
+        return null;
+      }
+      if (!value || typeof value !== 'object' || value.v !== 1) return null;
+      if (typeof value.title !== 'string' || typeof value.id !== 'string') return null;
+      return value;
+    }
+
+    /** `[title, options]` for `showNotification`. A push must always show something (userVisibleOnly). */
+    function notificationFor(payload) {
+      if (!payload) {
+        return [FALLBACK_TITLE, { icon: ICON, badge: ICON, data: { url: '/' } }];
+      }
+      const lang = payload.lang === 'fa' ? 'fa' : 'en';
+      return [
+        payload.title,
+        {
+          body: typeof payload.body === 'string' ? payload.body : undefined,
+          icon: ICON,
+          badge: ICON,
+          tag: payload.id,
+          lang: lang,
+          dir: lang === 'fa' ? 'rtl' : 'ltr',
+          data: { url: safePath(payload.url) },
+        },
+      ];
+    }
+
+    function handlePush(data) {
+      const shown = notificationFor(parsePayload(data));
+      return env.showNotification(shown[0], shown[1]);
+    }
+
+    async function handleClick(notification) {
+      notification.close();
+      const path = safePath(notification.data && notification.data.url);
+      const target = env.origin + path;
+      const windows = await env.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const own = windows.filter((c) => {
+        try {
+          return new URL(c.url).origin === env.origin;
+        } catch {
+          return false;
+        }
+      });
+      const exact = own.find((c) => c.url === target);
+      if (exact) return exact.focus();
+      const other = own.find((c) => typeof c.navigate === 'function');
+      if (other) {
+        await other.focus();
+        return other.navigate(target);
+      }
+      return env.clients.openWindow(target);
+    }
+
+    return { safePath, parsePayload, notificationFor, handlePush, handleClick };
+  }
+
   const sw = createHabitSw({
     origin: scope.location.origin,
     version: versionFrom(scope.location.href),
     caches: scope.caches,
     fetch: (input, init) => scope.fetch(input, init),
   });
-  scope.__habitSw = { createHabitSw, versionFrom, sw };
+  const push = createPushHandlers({
+    origin: scope.location.origin,
+    showNotification: (title, options) => scope.registration.showNotification(title, options),
+    clients: scope.clients,
+  });
+  scope.__habitSw = { createHabitSw, createPushHandlers, versionFrom, sw, push };
 
   scope.addEventListener('install', (event) => {
     // No skipWaiting here: an update waits for the user (see the header comment).
@@ -152,5 +247,13 @@
   scope.addEventListener('fetch', (event) => {
     const response = sw.handleFetch(event.request);
     if (response) event.respondWith(response);
+  });
+
+  scope.addEventListener('push', (event) => {
+    event.waitUntil(push.handlePush(event.data));
+  });
+
+  scope.addEventListener('notificationclick', (event) => {
+    event.waitUntil(push.handleClick(event.notification));
   });
 })(self);

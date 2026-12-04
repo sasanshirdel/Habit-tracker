@@ -9,6 +9,7 @@ import {
 import { z } from 'zod';
 import { logEnvSchema } from '../common/logging/log-settings.js';
 import { SAFE_MESSAGE } from '../common/logging/redact.js';
+import { pushEnvProblems, pushEnvShape } from './push-env.js';
 
 /**
  * Environment schemas. Each process refuses to start when its configuration is invalid
@@ -46,6 +47,10 @@ export const baseEnvSchema = logEnvSchema.extend({
   // AI_RESERVE_TOKENS, AI_BUDGET_MONTHLY_MICROS (global cap; 0 = kill switch), AI_COST_CURRENCY,
   // AI_PRICE_INPUT_MICROS_PER_MTOK + AI_PRICE_OUTPUT_MICROS_PER_MTOK (price override).
   ...aiUsageEnvShape,
+  // Web Push (backlog P8-05, ADR-0071): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (server-side only,
+  // wrapped so it never serialises), VAPID_SUBJECT — all three or none (none = push unavailable);
+  // PUSH_TEST_ENDPOINT_ORIGIN (NODE_ENV=test only: a local fake push service).
+  ...pushEnvShape,
 });
 
 export const envSchema = baseEnvSchema.extend({
@@ -179,6 +184,12 @@ function validateWith<S extends z.ZodType>(schema: S, raw: Record<string, unknow
  * other configuration problem — by name, never by value.
  */
 function checkAi<T extends BaseEnv>(env: T): T {
+  const push = pushEnvProblems(env);
+  if (push.length > 0) {
+    throw new EnvValidationError(
+      `Invalid environment configuration:\n${push.map((p) => `  - ${p}`).join('\n')}`,
+    );
+  }
   try {
     resolveAiConfig(env);
     resolveAiUsagePolicy(env);

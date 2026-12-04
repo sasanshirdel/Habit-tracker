@@ -3,18 +3,28 @@
  *
  * P8-04 (ADR-0070): `NotificationService.notify` (the producer entry point), the in-app centre
  * under `/notifications`, preferences under `/notification-preferences`, the channel adapters
- * (in-app live; push and email disabled stubs for #73 / #74), the `notifications.deliver` job, the
- * daily `notifications.purge` and the `notifications` export section.
+ * (in-app live; Web Push since P8-05 / ADR-0071 with subscriptions under `/push`; email a disabled
+ * stub for #74), the `notifications.deliver` job, the daily `notifications.purge` and the
+ * `notifications` export section.
  */
 export {
   ChannelUnavailableError,
   EmailChannelAdapter,
   InAppChannelAdapter,
   NOTIFICATION_CHANNEL_ADAPTERS,
-  PushChannelAdapter,
+  RetryableChannelError,
+  type ChannelSendResult,
   type NotificationChannelAdapter,
   type NotificationMessage,
 } from './notification-channels.js';
+export { PushChannelAdapter } from './push-channel.adapter.js';
+export { PUSH_TEMPLATES, renderPushPayload, type PushLocale } from './push-payload.js';
+export {
+  PushSubscriptionInvalidError,
+  PushSubscriptionNotFoundError,
+  PushSubscriptionService,
+  PushUnavailableError,
+} from './push-subscription.service.js';
 export {
   NOTIFICATION_PURGE_POLICY,
   NotificationDeliverHandler,
