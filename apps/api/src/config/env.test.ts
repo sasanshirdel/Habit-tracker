@@ -298,11 +298,18 @@ describe('Web Push settings (P8-05, ADR-0071)', () => {
 
   it('allow the extra test push origin only with NODE_ENV=test', () => {
     expect(
-      validateEnv({ ...required, NODE_ENV: 'test', PUSH_TEST_ENDPOINT_ORIGIN: 'http://127.0.0.1:4555/' })
-        .PUSH_TEST_ENDPOINT_ORIGIN,
+      validateEnv({
+        ...required,
+        NODE_ENV: 'test',
+        PUSH_TEST_ENDPOINT_ORIGIN: 'http://127.0.0.1:4555/',
+      }).PUSH_TEST_ENDPOINT_ORIGIN,
     ).toBe('http://127.0.0.1:4555');
     expect(() =>
-      validateEnv({ ...required, NODE_ENV: 'production', PUSH_TEST_ENDPOINT_ORIGIN: 'http://127.0.0.1:4555' }),
+      validateEnv({
+        ...required,
+        NODE_ENV: 'production',
+        PUSH_TEST_ENDPOINT_ORIGIN: 'http://127.0.0.1:4555',
+      }),
     ).toThrow(/PUSH_TEST_ENDPOINT_ORIGIN/);
   });
 });

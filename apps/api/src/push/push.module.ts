@@ -18,8 +18,11 @@ export function resolvePushConfig(
     >
   >,
 ): PushConfig {
-  const { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey, VAPID_SUBJECT: subject } =
-    env;
+  const {
+    VAPID_PUBLIC_KEY: publicKey,
+    VAPID_PRIVATE_KEY: privateKey,
+    VAPID_SUBJECT: subject,
+  } = env;
   if (!publicKey || !privateKey || !subject) {
     return {
       available: false,

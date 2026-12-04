@@ -75,11 +75,7 @@ describe('push payload (P8-05)', () => {
 
   it('the server copies equal the web app’s notifications.templates (en and fa)', () => {
     for (const locale of ['en', 'fa'] as const) {
-      const file = join(
-        import.meta.dirname,
-        '../../../../web/lib/i18n/messages',
-        `${locale}.json`,
-      );
+      const file = join(import.meta.dirname, '../../../../web/lib/i18n/messages', `${locale}.json`);
       const messages = JSON.parse(readFileSync(file, 'utf8')) as {
         notifications: { fallbackTitle: string; templates: Record<string, Record<string, string>> };
       };

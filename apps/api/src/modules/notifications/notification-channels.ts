@@ -26,8 +26,7 @@ export interface NotificationMessage {
  * `notifications.deliver` job retries with backoff and records `failed` after its last attempt.
  */
 export type ChannelSendResult =
-  | { status: 'delivered' }
-  | { status: 'skipped' | 'failed'; reason: string };
+  { status: 'delivered' } | { status: 'skipped' | 'failed'; reason: string };
 
 export interface NotificationChannelAdapter {
   readonly channel: NotificationChannel;

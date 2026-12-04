@@ -149,7 +149,7 @@
         const parsed = new URL(url, env.origin);
         if (parsed.origin !== env.origin) return '/';
         return parsed.pathname + parsed.search + parsed.hash;
-      } catch (error) {
+      } catch {
         return '/';
       }
     }
@@ -160,7 +160,7 @@
       let value;
       try {
         value = data.json();
-      } catch (error) {
+      } catch {
         return null;
       }
       if (!value || typeof value !== 'object' || value.v !== 1) return null;
@@ -201,7 +201,7 @@
       const own = windows.filter((c) => {
         try {
           return new URL(c.url).origin === env.origin;
-        } catch (error) {
+        } catch {
           return false;
         }
       });

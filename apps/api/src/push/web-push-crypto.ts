@@ -177,7 +177,9 @@ export interface VapidClaims {
 export function createVapidJwt(claims: VapidClaims, key: KeyObject): string {
   const header = toBase64Url(Buffer.from(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
   const body = toBase64Url(
-    Buffer.from(JSON.stringify({ aud: claims.audience, exp: claims.expiresAt, sub: claims.subject })),
+    Buffer.from(
+      JSON.stringify({ aud: claims.audience, exp: claims.expiresAt, sub: claims.subject }),
+    ),
   );
   const signingInput = `${header}.${body}`;
   const signature = sign('sha256', Buffer.from(signingInput), { key, dsaEncoding: 'ieee-p1363' });

@@ -1,13 +1,25 @@
 import type { IncomingMessage } from 'node:http';
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Req,
+} from '@nestjs/common';
 import type { PushDevice, PushDeviceList, PushPublicKey } from '@habit/shared-types';
-import type {
-  PushSubscriptionSaveRequest,
-  PushUnsubscribeRequest,
-} from '@habit/shared-validation';
+import type { PushSubscriptionSaveRequest, PushUnsubscribeRequest } from '@habit/shared-validation';
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
-import { ApiDoc, ApiTag, apiErrorSchema, validationFailedErrorSchema } from '../../openapi/index.js';
+import {
+  ApiDoc,
+  ApiTag,
+  apiErrorSchema,
+  validationFailedErrorSchema,
+} from '../../openapi/index.js';
 import { describeClient } from '../identity/index.js';
 import { toPushApiError } from './push-api.errors.js';
 import { PushSubscriptionService } from './push-subscription.service.js';

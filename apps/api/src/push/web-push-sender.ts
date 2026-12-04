@@ -94,7 +94,8 @@ export class WebPushSender {
     const { signingKey, subject, publicKey } = this.config;
     if (!signingKey || !subject || !publicKey) throw new Error('Web Push is not configured');
     const cached = this.jwts.get(audience);
-    if (cached && cached.exp - nowS > JWT_REFRESH_S) return vapidAuthorization(cached.jwt, publicKey);
+    if (cached && cached.exp - nowS > JWT_REFRESH_S)
+      return vapidAuthorization(cached.jwt, publicKey);
     const exp = nowS + JWT_LIFETIME_S;
     const jwt = createVapidJwt({ audience, subject, expiresAt: exp }, signingKey);
     this.jwts.set(audience, { jwt, exp });

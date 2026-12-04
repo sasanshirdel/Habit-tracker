@@ -14,7 +14,8 @@ import { signUpAndSignIn } from './habits-helpers';
  *
  * English on a desktop: the bell's badge, the list (known keys rendered, an unknown key shown with
  * the generic title), mark read, read all, dismiss, the empty state, then the preferences matrix
- * (push and email "Coming soon") and quiet hours. Persian RTL on a 360 px phone: Persian digits in
+ * (push available — the suite's API has ephemeral VAPID keys since P8-05 — and email "Coming
+ * soon") and quiet hours. Persian RTL on a 360 px phone: Persian digits in
  * the badge, 44 px targets and no sideways scroll on both pages.
  */
 test.use({ storageState: SIGNED_OUT, expectedConsoleErrors: [UNAUTHENTICATED_CONSOLE_ERROR] });
@@ -210,8 +211,8 @@ test('/en: bell badge, list, mark read, read all, dismiss, then preferences and 
   await page.goto('/en/settings/notifications');
   const matrix = page.locator('[data-notification-matrix]');
   await expect(matrix).toBeVisible({ timeout: 20_000 });
-  await expect(matrix.getByText(ts.comingSoon)).toHaveCount(2);
-  await expect(page.locator('[data-pref="reports.push"]')).toBeDisabled();
+  await expect(matrix.getByText(ts.comingSoon)).toHaveCount(1);
+  await expect(page.locator('[data-pref="reports.push"]')).toBeEnabled();
   await expect(page.locator('[data-pref="reports.email"]')).toBeDisabled();
   const reportsInApp = page.locator('[data-pref="reports.in_app"]');
   await expect(reportsInApp).toBeChecked();

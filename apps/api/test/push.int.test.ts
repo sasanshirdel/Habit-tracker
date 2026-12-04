@@ -192,7 +192,10 @@ describe('Web Push (whole API on PostgreSQL + Redis + a fake push service)', () 
     const notOnCurve = fromBase64Url(keys.p256dh);
     notOnCurve[64] = notOnCurve[64]! ^ 1;
     await as(me, 'post', '/push/subscriptions')
-      .send({ endpoint: `${pushOrigin}/push/x`, keys: { ...wire(keys), p256dh: toBase64Url(notOnCurve) } })
+      .send({
+        endpoint: `${pushOrigin}/push/x`,
+        keys: { ...wire(keys), p256dh: toBase64Url(notOnCurve) },
+      })
       .expect(400);
     await as(me, 'post', '/push/subscriptions')
       .send({ endpoint: `${pushOrigin}/push/x`, keys: { ...wire(keys), extra: 'no' } })
@@ -218,7 +221,9 @@ describe('Web Push (whole API on PostgreSQL + Redis + a fake push service)', () 
     const me = await signedUp('iso-a');
     const other = await signedUp('iso-b');
     const { device } = await subscribe(me, '/push/iso-1');
-    expect(((await as(other, 'get', '/push/subscriptions').expect(200)).body as PushDeviceList).data).toEqual([]);
+    expect(
+      ((await as(other, 'get', '/push/subscriptions').expect(200)).body as PushDeviceList).data,
+    ).toEqual([]);
     await as(other, 'delete', `/push/subscriptions/${device.id}`).expect(404);
     await as(other, 'post', '/push/subscriptions/unsubscribe')
       .send({ endpoint: `${pushOrigin}/push/iso-1` })
@@ -300,7 +305,10 @@ describe('Web Push (whole API on PostgreSQL + Redis + a fake push service)', () 
     const { device } = await subscribe(me, '/push/gone-1');
     const id = await notify(me.id, `push-gone-${seq}`);
     expect(await deliver((await pushDelivery(id)).id)).toBe('skipped');
-    expect(await pushDelivery(id)).toMatchObject({ status: 'skipped', reason: 'subscription_gone' });
+    expect(await pushDelivery(id)).toMatchObject({
+      status: 'skipped',
+      reason: 'subscription_gone',
+    });
     expect(await db.pushSubscription.count({ where: { id: device.id } })).toBe(0);
 
     const busy = await subscribe(me, '/push/busy-1');

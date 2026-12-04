@@ -20,16 +20,16 @@ export const pushSubscriptionBodySchema = pushSubscriptionSaveSchema.meta({
 });
 
 export const pushUnsubscribeBodySchema = pushUnsubscribeSchema.meta({
-  description: 'The endpoint of the subscription to remove (sent in the body so it stays out of URLs and logs).',
+  description:
+    'The endpoint of the subscription to remove (sent in the body so it stays out of URLs and logs).',
 });
 
 export const pushPublicKeySchema = component(
   z.strictObject({
     available: z.boolean().meta({ description: 'False when this server has no VAPID keys.' }),
-    publicKey: z
-      .string()
-      .nullable()
-      .meta({ description: 'base64url P-256 key for `applicationServerKey`; null when unavailable.' }),
+    publicKey: z.string().nullable().meta({
+      description: 'base64url P-256 key for `applicationServerKey`; null when unavailable.',
+    }),
   }),
   { id: 'PushPublicKey', description: 'Whether Web Push is available, and the VAPID public key.' },
 );
@@ -68,4 +68,3 @@ export const pushSubscriptionNotFoundErrorSchema = component(
     description: '404 `NOT_FOUND`: not one of your push subscriptions.',
   },
 );
-
