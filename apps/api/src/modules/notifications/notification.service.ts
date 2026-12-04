@@ -354,16 +354,18 @@ export class NotificationService {
   }
 
   async preferences(userId: string): Promise<NotificationPreferences> {
-    const [rows, settings, pref] = await Promise.all([
+    const [rows, settings, pref, user] = await Promise.all([
       this.prisma.notificationPreference.findMany({ where: { userId } }),
       this.prisma.notificationSettings.findUnique({ where: { userId } }),
       this.prisma.userPreference.findUnique({ where: { userId }, select: { timezone: true } }),
+      this.prisma.user.findUnique({ where: { id: userId }, select: { emailVerifiedAt: true } }),
     ]);
     return {
       channels: this.channelInfo(),
       categories: resolvePreferences(rows),
       quietHours: toQuietHours(settings),
       timeZone: pref?.timezone ?? 'UTC',
+      emailVerified: (user?.emailVerifiedAt ?? null) !== null,
     };
   }
 

@@ -23,6 +23,28 @@ export interface EmailMessage {
    * tests and the dev outbox to find messages.
    */
   readonly template: string;
+  /**
+   * Extra headers (P8-06, ADR-0072), e.g. `List-Unsubscribe`. Only names in
+   * {@link ALLOWED_EXTRA_HEADERS}; values without line breaks (the `Mailer` refuses others).
+   */
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+/** Extra headers a message may carry (everything else is set by the `Mailer`/transport). */
+export const ALLOWED_EXTRA_HEADERS: ReadonlySet<string> = new Set([
+  'List-Unsubscribe',
+  'List-Unsubscribe-Post',
+]);
+
+/**
+ * A delivery the provider refused for good (bad recipient, rejected content): retrying cannot help.
+ * Transports throw it for permanent errors; any other error is treated as temporary (P8-06).
+ */
+export class PermanentMailError extends Error {
+  constructor(readonly reason: string) {
+    super(`mail: permanently rejected (${reason})`);
+    this.name = 'PermanentMailError';
+  }
 }
 
 /** What a transport receives: the message plus envelope data the `Mailer` adds. */

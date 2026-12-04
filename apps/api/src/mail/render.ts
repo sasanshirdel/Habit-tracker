@@ -26,6 +26,8 @@ export interface EmailContent {
   readonly outro: readonly string[];
   /** Small print at the bottom (why the message was sent). */
   readonly footer: string;
+  /** Links in the small print (P8-06: unsubscribe, manage preferences); same URL rules. */
+  readonly footerLinks?: readonly EmailAction[];
   /** Label before the raw link in case the button does not work. */
   readonly linkFallback?: string;
 }
@@ -86,6 +88,7 @@ function singleLine(value: string): string {
 
 export function renderEmail(content: EmailContent): RenderedEmail {
   if (content.action) assertEmailLinkUrl(content.action.url);
+  for (const link of content.footerLinks ?? []) assertEmailLinkUrl(link.url);
   const dir = EMAIL_DIRECTION[content.locale];
   const align = dir === 'rtl' ? 'right' : 'left';
   const subject = singleLine(content.subject);
@@ -123,6 +126,16 @@ export function renderEmail(content: EmailContent): RenderedEmail {
     content.outro.map(paragraph).join('') +
     fallback +
     `<p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#59636e;">${e(content.footer)}</p>` +
+    (content.footerLinks?.length
+      ? `<p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:#59636e;">` +
+        content.footerLinks
+          .map(
+            (link) =>
+              `<a href="${e(link.url)}" style="color:#8a6420;text-decoration:underline;">${e(link.label)}</a>`,
+          )
+          .join(' · ') +
+        `</p>`
+      : '') +
     `</td></tr></table></td></tr></table></body>\n</html>\n`;
 
   const textParts = [
@@ -132,6 +145,7 @@ export function renderEmail(content: EmailContent): RenderedEmail {
     ...content.outro,
     '—',
     content.footer,
+    ...(content.footerLinks ?? []).map((link) => `${link.label}:\n${link.url}`),
   ];
   const text = `${textParts.join('\n\n')}\n`;
 
