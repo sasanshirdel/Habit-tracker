@@ -24,16 +24,16 @@ ADR-0073 (reminders). Their open owner questions are ROADMAP decisions #57–#63
 
 ### What works offline
 
-| Situation                                                           | What you get                                                                                                                                                   |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App already open, connection drops                                  | A banner says you are offline. **Habits** and **Tasks** show what was last saved on this device ("Offline — … last updated …") with your queued changes on top |
-| Habit check-in, skip or undo                                        | Kept on the device and sent when you reconnect                                                                                                                 |
-| Task status change (complete, reopen, move between statuses)        | Kept on the device and sent when you reconnect                                                                                                                 |
-| Quick capture                                                       | Kept on the device and sent when you reconnect                                                                                                                 |
-| Creating or editing a task, and every other change                  | Needs a connection; the change fails as it would online                                                                                                        |
-| Journal, mood and wellbeing, goals, planner, insights, AI coach     | Need a connection; nothing of them is stored on the device                                                                                                     |
-| Opening the app (or a page) with no connection, from a cold start   | Only the **offline page** ("You're offline" + Try again), in your language. Pages are never stored on the device                                               |
-| Opening the app while the network works but the server is down      | The page loads; Habits and Tasks fall back to the saved copy as above                                                                                          |
+| Situation                                                         | What you get                                                                                                                                                   |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App already open, connection drops                                | A banner says you are offline. **Habits** and **Tasks** show what was last saved on this device ("Offline — … last updated …") with your queued changes on top |
+| Habit check-in, skip or undo                                      | Kept on the device and sent when you reconnect                                                                                                                 |
+| Task status change (complete, reopen, move between statuses)      | Kept on the device and sent when you reconnect                                                                                                                 |
+| Quick capture                                                     | Kept on the device and sent when you reconnect                                                                                                                 |
+| Creating or editing a task, and every other change                | Needs a connection; the change fails as it would online                                                                                                        |
+| Journal, mood and wellbeing, goals, planner, insights, AI coach   | Need a connection; nothing of them is stored on the device                                                                                                     |
+| Opening the app (or a page) with no connection, from a cold start | Only the **offline page** ("You're offline" + Try again), in your language. Pages are never stored on the device                                               |
+| Opening the app while the network works but the server is down    | The page loads; Habits and Tasks fall back to the saved copy as above                                                                                          |
 
 ### How changes sync
 
@@ -93,14 +93,14 @@ Three channels, chosen per category in **Settings → Notifications** (in-app is
 push and email are off until you turn them on). **Quiet hours** (in your profile time zone) hold
 push and email until they end; in-app notifications always appear.
 
-| Platform                                                  | In-app | Push                                                                                                 |
-| --------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
-| Android — Chrome, Edge (Chromium browsers)                | Yes    | Yes, after **Enable push on this device** and allowing notifications; works while the app is closed  |
-| Desktop — Chrome, Edge                                    | Yes    | Yes, the same way; the browser has to be running to receive                                          |
-| iPhone / iPad (iOS / iPadOS 16.4 or later)                | Yes    | **Only in the app added to the Home Screen.** In a Safari tab the app explains how to add it        |
-| Firefox (desktop, Android)                                | Yes    | Expected to work (Mozilla's push service is allowed); not covered by our automated tests            |
-| Safari on macOS                                           | Yes    | Expected to work (Apple's push service is allowed); not covered by our automated tests              |
-| Browsers without the Push API                             | Yes    | "This browser can't receive push notifications"                                                     |
+| Platform                                   | In-app | Push                                                                                                |
+| ------------------------------------------ | ------ | --------------------------------------------------------------------------------------------------- |
+| Android — Chrome, Edge (Chromium browsers) | Yes    | Yes, after **Enable push on this device** and allowing notifications; works while the app is closed |
+| Desktop — Chrome, Edge                     | Yes    | Yes, the same way; the browser has to be running to receive                                         |
+| iPhone / iPad (iOS / iPadOS 16.4 or later) | Yes    | **Only in the app added to the Home Screen.** In a Safari tab the app explains how to add it        |
+| Firefox (desktop, Android)                 | Yes    | Expected to work (Mozilla's push service is allowed); not covered by our automated tests            |
+| Safari on macOS                            | Yes    | Expected to work (Apple's push service is allowed); not covered by our automated tests              |
+| Browsers without the Push API              | Yes    | "This browser can't receive push notifications"                                                     |
 
 - Push is set up **per device and per sign-in**: signing out stops push to that device, and the
   device list in Settings lets you remove any of them.
@@ -127,13 +127,13 @@ push and email until they end; in-app notifications always appear.
 
 ### Browser support
 
-| Browser                                       | App and pages | Install                    | Offline queue and saved copy | Push                    | Tested automatically |
-| --------------------------------------------- | ------------- | -------------------------- | ---------------------------- | ----------------------- | -------------------- |
-| Chrome / Edge, desktop                        | Yes           | Yes (Install button)       | Yes                          | Yes                     | **Yes (Chromium)**   |
-| Chrome / Edge, Android                        | Yes           | Yes (Install button)       | Yes                          | Yes                     | Chromium engine only |
-| Safari, iPhone / iPad                         | Yes           | Share → Add to Home Screen | Expected                     | Home Screen app, 16.4+  | No                   |
-| Safari, macOS                                 | Yes           | Browser menu, if offered   | Expected                     | Expected                | No                   |
-| Firefox, desktop and Android                  | Yes           | Browser menu, if offered   | Expected                     | Expected                | No                   |
+| Browser                      | App and pages | Install                    | Offline queue and saved copy | Push                   | Tested automatically |
+| ---------------------------- | ------------- | -------------------------- | ---------------------------- | ---------------------- | -------------------- |
+| Chrome / Edge, desktop       | Yes           | Yes (Install button)       | Yes                          | Yes                    | **Yes (Chromium)**   |
+| Chrome / Edge, Android       | Yes           | Yes (Install button)       | Yes                          | Yes                    | Chromium engine only |
+| Safari, iPhone / iPad        | Yes           | Share → Add to Home Screen | Expected                     | Home Screen app, 16.4+ | No                   |
+| Safari, macOS                | Yes           | Browser menu, if offered   | Expected                     | Expected               | No                   |
+| Firefox, desktop and Android | Yes           | Browser menu, if offered   | Expected                     | Expected               | No                   |
 
 "Expected" means the app only uses standard APIs there (service worker, IndexedDB, Push API) but it
 has not been verified. Without IndexedDB (some private modes) waiting changes live only as long as
@@ -174,16 +174,16 @@ All variables are also in the env table of [DEVELOPMENT_WORKFLOW](DEVELOPMENT_WO
 `.env.example`. Secrets go in the deployment's secret store, never in the repository and never in a
 `NEXT_PUBLIC_*` variable.
 
-| Variable                                                 | Read by                | Purpose                                                                                                                                       |
-| -------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_PWA_DISABLED`                               | web, **build time**    | `1` = kill switch: clients unregister the service worker and delete the `habit-…` caches on their next page load. Unset = enabled             |
-| `HABIT_SW_VERSION`                                       | web, build time        | Service worker cache version; defaults to the commit (`GITHUB_SHA`, else `git rev-parse`, else `dev`). Each deploy installs a fresh worker    |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | api, worker          | Web Push. **All three or none**; none = push "Not available". The pair is checked at start-up; a mismatch stops the process                   |
-| `EMAIL_NOTIFICATIONS_SECRET`                             | api, worker (same value) | Signs one-click unsubscribe links (≥ 32 characters, no whitespace). Unset = the email channel is "Not available"                            |
-| `API_PUBLIC_URL`                                         | worker                 | The API's public origin, for the `List-Unsubscribe` header (https; http only on loopback; default `http://localhost:4000`)                    |
-| `MAIL_TRANSPORT`                                         | worker                 | `log` (default) or `outbox`. Email notifications are delivered only by a transport that hands mail on — **not `log`**; no real provider yet   |
-| `JOB_SCHEDULES_ENABLED`                                  | worker                 | Registers recurring jobs, among them `reminders.scan-5m`, `notifications.purge-daily` and `sync.idempotency-purge`                            |
-| `PUSH_TEST_ENDPOINT_ORIGIN`                              | api, worker            | **Tests only**: one extra push-service origin (http allowed) for a local fake. Refused unless `NODE_ENV=test`                                |
+| Variable                                                   | Read by                  | Purpose                                                                                                                                     |
+| ---------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_PWA_DISABLED`                                 | web, **build time**      | `1` = kill switch: clients unregister the service worker and delete the `habit-…` caches on their next page load. Unset = enabled           |
+| `HABIT_SW_VERSION`                                         | web, build time          | Service worker cache version; defaults to the commit (`GITHUB_SHA`, else `git rev-parse`, else `dev`). Each deploy installs a fresh worker  |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | api, worker              | Web Push. **All three or none**; none = push "Not available". The pair is checked at start-up; a mismatch stops the process                 |
+| `EMAIL_NOTIFICATIONS_SECRET`                               | api, worker (same value) | Signs one-click unsubscribe links (≥ 32 characters, no whitespace). Unset = the email channel is "Not available"                            |
+| `API_PUBLIC_URL`                                           | worker                   | The API's public origin, for the `List-Unsubscribe` header (https; http only on loopback; default `http://localhost:4000`)                  |
+| `MAIL_TRANSPORT`                                           | worker                   | `log` (default) or `outbox`. Email notifications are delivered only by a transport that hands mail on — **not `log`**; no real provider yet |
+| `JOB_SCHEDULES_ENABLED`                                    | worker                   | Registers recurring jobs, among them `reminders.scan-5m`, `notifications.purge-daily` and `sync.idempotency-purge`                          |
+| `PUSH_TEST_ENDPOINT_ORIGIN`                                | api, worker              | **Tests only**: one extra push-service origin (http allowed) for a local fake. Refused unless `NODE_ENV=test`                               |
 
 **Generating keys.**
 

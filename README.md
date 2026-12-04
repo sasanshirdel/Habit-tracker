@@ -10,18 +10,18 @@ and an isolated super-admin.
 
 ## Documentation
 
-| Document                                                       | Purpose                                                        |
-| -------------------------------------------------------------- | -------------------------------------------------------------- |
-| [`docs/PRODUCT_REQUIREMENTS.md`](docs/PRODUCT_REQUIREMENTS.md) | Canonical product + engineering specification (PRD)            |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                 | System architecture, modules, data, information architecture   |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md)                           | Phases 0–12, deliverables, acceptance criteria, open decisions |
-| [`docs/SECURITY.md`](docs/SECURITY.md)                         | Security model, admin identity, secrets, owner bootstrap       |
-| [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) | Setup, env vars, branches, commits, PRs, coding standards      |
-| [`docs/DEFINITION_OF_DONE.md`](docs/DEFINITION_OF_DONE.md)     | Quality gates for features and phases                          |
-| [`docs/pwa-offline.md`](docs/pwa-offline.md) | Offline use, sync, notifications per platform, limitations; PWA / push / email operations |
-| [`docs/decisions/`](docs/decisions/)                           | Architecture Decision Records                                  |
-| [`docs/backlog/`](docs/backlog/)                               | Full implementation backlog (`issues.json` + index)            |
-| [`AGENTS.md`](AGENTS.md)                                       | Instructions for AI coding agents                              |
+| Document                                                       | Purpose                                                                                   |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [`docs/PRODUCT_REQUIREMENTS.md`](docs/PRODUCT_REQUIREMENTS.md) | Canonical product + engineering specification (PRD)                                       |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)                 | System architecture, modules, data, information architecture                              |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md)                           | Phases 0–12, deliverables, acceptance criteria, open decisions                            |
+| [`docs/SECURITY.md`](docs/SECURITY.md)                         | Security model, admin identity, secrets, owner bootstrap                                  |
+| [`docs/DEVELOPMENT_WORKFLOW.md`](docs/DEVELOPMENT_WORKFLOW.md) | Setup, env vars, branches, commits, PRs, coding standards                                 |
+| [`docs/DEFINITION_OF_DONE.md`](docs/DEFINITION_OF_DONE.md)     | Quality gates for features and phases                                                     |
+| [`docs/pwa-offline.md`](docs/pwa-offline.md)                   | Offline use, sync, notifications per platform, limitations; PWA / push / email operations |
+| [`docs/decisions/`](docs/decisions/)                           | Architecture Decision Records                                                             |
+| [`docs/backlog/`](docs/backlog/)                               | Full implementation backlog (`issues.json` + index)                                       |
+| [`AGENTS.md`](AGENTS.md)                                       | Instructions for AI coding agents                                                         |
 
 ## Tech stack (pinned versions: [ADR-0001](docs/decisions/0001-technology-stack-and-versions.md))
 
