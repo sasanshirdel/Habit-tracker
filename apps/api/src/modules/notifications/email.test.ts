@@ -225,9 +225,9 @@ describe('email channel adapter (P8-06)', () => {
     expect(setup({ secret: '' }).adapter.available).toBe(false);
     expect(setup({ mailer: false }).adapter.available).toBe(true); // API side: configured
     const log = { name: 'log', send: () => Promise.resolve() };
-    expect(
-      setup({ transport: log as unknown as MemoryMailTransport }).adapter.available,
-    ).toBe(false);
+    expect(setup({ transport: log as unknown as MemoryMailTransport }).adapter.available).toBe(
+      false,
+    );
   });
 
   it('sends a verified user one email in the profile language with the headers', async () => {
@@ -283,8 +283,9 @@ describe('email notification settings (P8-06)', () => {
 
   it('EMAIL_NOTIFICATIONS_SECRET is optional, ≥ 32 characters, wrapped (never printed)', () => {
     expect(validateEnv(required).EMAIL_NOTIFICATIONS_SECRET).toBeUndefined();
-    expect(validateEnv({ ...required, EMAIL_NOTIFICATIONS_SECRET: '' }).EMAIL_NOTIFICATIONS_SECRET)
-      .toBeUndefined();
+    expect(
+      validateEnv({ ...required, EMAIL_NOTIFICATIONS_SECRET: '' }).EMAIL_NOTIFICATIONS_SECRET,
+    ).toBeUndefined();
     expect(() => validateEnv({ ...required, EMAIL_NOTIFICATIONS_SECRET: 'short' })).toThrow(
       /EMAIL_NOTIFICATIONS_SECRET/,
     );
@@ -296,10 +297,13 @@ describe('email notification settings (P8-06)', () => {
 
   it('API_PUBLIC_URL: an https origin (http on loopback), defaulting to the local API', () => {
     expect(validateWorkerEnv(required).API_PUBLIC_URL).toBe('http://localhost:4000');
-    expect(validateWorkerEnv({ ...required, API_PUBLIC_URL: 'https://api.example/' }).API_PUBLIC_URL)
-      .toBe('https://api.example');
+    expect(
+      validateWorkerEnv({ ...required, API_PUBLIC_URL: 'https://api.example/' }).API_PUBLIC_URL,
+    ).toBe('https://api.example');
     for (const bad of ['http://api.example', 'https://api.example/v1', 'ftp://api.example']) {
-      expect(() => validateWorkerEnv({ ...required, API_PUBLIC_URL: bad })).toThrow(/API_PUBLIC_URL/);
+      expect(() => validateWorkerEnv({ ...required, API_PUBLIC_URL: bad })).toThrow(
+        /API_PUBLIC_URL/,
+      );
     }
   });
 });

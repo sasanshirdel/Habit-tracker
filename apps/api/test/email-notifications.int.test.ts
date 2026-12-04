@@ -226,7 +226,10 @@ describe('Email notifications (whole API + worker on PostgreSQL + Redis)', () =>
     await emailOn(alice);
     await emailOn(bob);
     // Bob's habits token turns off Bob's habits email only.
-    await http().post(unsubscribeUrl(sign(bob.id, 'habits'))).set('X-Forwarded-For', freshIp()).expect(200);
+    await http()
+      .post(unsubscribeUrl(sign(bob.id, 'habits')))
+      .set('X-Forwarded-For', freshIp())
+      .expect(200);
     const a = await as(alice, 'get', '/notification-preferences').expect(200);
     expect(a.body.categories.habits.email).toBe(true);
     expect(a.body.categories.reports.email).toBe(true);
@@ -250,7 +253,10 @@ describe('Email notifications (whole API + worker on PostgreSQL + Redis)', () =>
         expect(res.body.error.code).toBe('INVALID_TOKEN');
       }
     }
-    await http().post('/api/v1/notifications/unsubscribe').set('X-Forwarded-For', freshIp()).expect(400);
+    await http()
+      .post('/api/v1/notifications/unsubscribe')
+      .set('X-Forwarded-For', freshIp())
+      .expect(400);
     const after = await as(alice, 'get', '/notification-preferences').expect(200);
     expect(after.body.categories.reports.email).toBe(true);
     const bobAfter = await as(bob, 'get', '/notification-preferences').expect(200);

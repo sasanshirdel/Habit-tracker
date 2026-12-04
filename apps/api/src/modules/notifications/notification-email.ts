@@ -119,7 +119,10 @@ export function renderNotificationEmail(
     outro: [],
     footer: strings.footer.replace('{category}', category),
     footerLinks: [
-      { label: strings.unsubscribe, url: `${ctx.webAppUrl}/${locale}/auth/unsubscribe#token=${token}` },
+      {
+        label: strings.unsubscribe,
+        url: `${ctx.webAppUrl}/${locale}/auth/unsubscribe#token=${token}`,
+      },
       { label: strings.manage, url: `${ctx.webAppUrl}/${locale}/settings/notifications` },
     ],
     linkFallback: strings.linkFallback,
