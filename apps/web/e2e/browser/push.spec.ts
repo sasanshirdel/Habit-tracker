@@ -12,9 +12,10 @@ import { signUpAndSignIn } from './habits-helpers';
  * Headless Chromium has no push service to subscribe with (`pushManager.subscribe` fails without
  * one), so this suite **stubs `PushManager`** in the page: `subscribe` returns a subscription
  * whose endpoint is on the allow-list (`fcm.googleapis.com`) and whose `p256dh` / `auth` are a
- * real P-256 key and secret made here. Everything after that is real: the notification
- * permission (granted with `context.grantPermissions`), the API storing and listing the device,
- * removing it. Delivery itself — encryption, VAPID and the push service's answers — is covered by
+ * real P-256 key and secret made here. Headless Chromium also reports `Notification.permission`
+ * as "denied" even after `context.grantPermissions`, so the permission is stubbed as well (granted
+ * is still granted to the context). Everything after that is real: the service worker, the API
+ * storing and listing the device, removing it. Delivery itself — encryption, VAPID and the push service's answers — is covered by
  * `apps/api/test/push.int.test.ts` against a local fake push service.
  *
  * English on a desktop (enable, device list, reload, remove), Persian RTL on a 360 px phone, and
@@ -53,10 +54,12 @@ async function stubPushManager(page: Page): Promise<void> {
   };
   await page.addInitScript((s) => {
     // `#denied` / `#unsupported` simulate a blocked permission and a browser without the Push API.
-    if (location.hash === '#denied') {
-      Object.defineProperty(Notification, 'permission', { get: () => 'denied' });
-      Notification.requestPermission = async () => 'denied';
-    }
+    // Headless Chromium keeps `Notification.permission` at "denied" even after
+    // `context.grantPermissions(['notifications'])` (observed in CI), so the page-level permission
+    // is stubbed too: granted, or denied for `#denied`.
+    const permission = location.hash === '#denied' ? 'denied' : 'granted';
+    Object.defineProperty(Notification, 'permission', { get: () => permission });
+    Notification.requestPermission = async () => permission;
     if (location.hash === '#unsupported') {
       delete (window as unknown as { PushManager?: unknown }).PushManager;
       return;
