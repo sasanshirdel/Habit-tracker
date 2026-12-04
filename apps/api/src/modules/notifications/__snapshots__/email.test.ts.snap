@@ -1,0 +1,73 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`notification email templates (P8-06) > renders the en email (snapshot) 1`] = `
+{
+  "headers": {
+    "List-Unsubscribe": "<https://api.example/api/v1/notifications/unsubscribe?token=cGF5bG9hZA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA>",
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  },
+  "subject": "Your weekly review is ready",
+  "text": "Your weekly review is ready
+
+See how last week went and choose your next steps.
+
+Open in the app:
+https://app.example/en/reviews
+
+—
+
+You’re receiving this email because email notifications are on for “Weekly and monthly reviews” in your notification settings.
+
+Unsubscribe from these emails:
+https://app.example/en/auth/unsubscribe#token=cGF5bG9hZA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+
+Manage notification settings:
+https://app.example/en/settings/notifications
+",
+}
+`;
+
+exports[`notification email templates (P8-06) > renders the en email (snapshot) 2`] = `
+"<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Your weekly review is ready</title></head>
+<body style="margin:0;padding:0;background:#f6f8fa;"><div style="display:none;max-height:0;overflow:hidden;">See how last week went and choose your next steps.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f8fa;"><tr><td align="center" style="padding:24px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="ltr" style="max-width:560px;background:#ffffff;border:1px solid #d1d9e0;border-radius:8px;"><tr><td dir="ltr" style="padding:32px;text-align:left;font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;"><h1 style="margin:0 0 24px;font-size:22px;line-height:1.4;color:#1f2328;">Your weekly review is ready</h1><p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1f2328;">See how last week went and choose your next steps.</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td style="border-radius:6px;background:#8a6420;"><a href="https://app.example/en/reviews" style="display:inline-block;padding:12px 24px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;">Open in the app</a></td></tr></table><p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#59636e;">If the button doesn’t work, copy this link into your browser:<br><a href="https://app.example/en/reviews" dir="ltr" style="color:#8a6420;word-break:break-all;">https://app.example/en/reviews</a></p><p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#59636e;">You’re receiving this email because email notifications are on for “Weekly and monthly reviews” in your notification settings.</p><p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:#59636e;"><a href="https://app.example/en/auth/unsubscribe#token=cGF5bG9hZA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" style="color:#8a6420;text-decoration:underline;">Unsubscribe from these emails</a> · <a href="https://app.example/en/settings/notifications" style="color:#8a6420;text-decoration:underline;">Manage notification settings</a></p></td></tr></table></td></tr></table></body>
+</html>
+"
+`;
+
+exports[`notification email templates (P8-06) > renders the fa email (snapshot) 1`] = `
+{
+  "headers": {
+    "List-Unsubscribe": "<https://api.example/api/v1/notifications/unsubscribe?token=cGF5bG9hZA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA>",
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  },
+  "subject": "مرور هفتگی شما آماده است",
+  "text": "مرور هفتگی شما آماده است
+
+ببینید هفتهٔ گذشته چطور گذشت و قدم‌های بعدی را انتخاب کنید.
+
+باز کردن در برنامه:
+https://app.example/fa/reviews
+
+—
+
+این ایمیل را دریافت می‌کنید چون در تنظیمات اعلان‌ها، اعلان ایمیلی برای «مرورهای هفتگی و ماهانه» روشن است.
+
+لغو دریافت این ایمیل‌ها:
+https://app.example/fa/auth/unsubscribe#token=cGF5bG9hZA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+
+مدیریت تنظیمات اعلان‌ها:
+https://app.example/fa/settings/notifications
+",
+}
+`;
+
+exports[`notification email templates (P8-06) > renders the fa email (snapshot) 2`] = `
+"<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>مرور هفتگی شما آماده است</title></head>
+<body style="margin:0;padding:0;background:#f6f8fa;"><div style="display:none;max-height:0;overflow:hidden;">ببینید هفتهٔ گذشته چطور گذشت و قدم‌های بعدی را انتخاب کنید.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f8fa;"><tr><td align="center" style="padding:24px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl" style="max-width:560px;background:#ffffff;border:1px solid #d1d9e0;border-radius:8px;"><tr><td dir="rtl" style="padding:32px;text-align:right;font-family:Vazirmatn, Tahoma, 'Segoe UI', Arial, sans-serif;"><h1 style="margin:0 0 24px;font-size:22px;line-height:1.4;color:#1f2328;">مرور هفتگی شما آماده است</h1><p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1f2328;">ببینید هفتهٔ گذشته چطور گذشت و قدم‌های بعدی را انتخاب کنید.</p><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td style="border-radius:6px;background:#8a6420;"><a href="https://app.example/fa/reviews" style="display:inline-block;padding:12px 24px;font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;">باز کردن در برنامه</a></td></tr></table><p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#59636e;">اگر دکمه کار نمی‌کند، این پیوند را در مرورگر خود باز کنید:<br><a href="https://app.example/fa/reviews" dir="ltr" style="color:#8a6420;word-break:break-all;">https://app.example/fa/reviews</a></p><p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#59636e;">این ایمیل را دریافت می‌کنید چون در تنظیمات اعلان‌ها، اعلان ایمیلی برای «مرورهای هفتگی و ماهانه» روشن است.</p><p style="margin:8px 0 0;font-size:13px;line-height:1.6;color:#59636e;"><a href="https://app.example/fa/auth/unsubscribe#token=cGF5bG9hZA.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" style="color:#8a6420;text-decoration:underline;">لغو دریافت این ایمیل‌ها</a> · <a href="https://app.example/fa/settings/notifications" style="color:#8a6420;text-decoration:underline;">مدیریت تنظیمات اعلان‌ها</a></p></td></tr></table></td></tr></table></body>
+</html>
+"
+`;

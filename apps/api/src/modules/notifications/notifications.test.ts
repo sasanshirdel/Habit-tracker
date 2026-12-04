@@ -567,6 +567,7 @@ describe('response schemas mirror shared-types', () => {
       categories: resolvePreferences([]),
       quietHours: toQuietHours(null),
       timeZone: 'Asia/Tehran',
+      emailVerified: true,
     };
     expect(notificationPreferencesSchema.parse(prefs)).toEqual(prefs);
   });

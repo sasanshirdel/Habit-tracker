@@ -479,6 +479,19 @@
       "invalidTitle": "This link doesn't work",
       "invalidBody": "It may have expired, been used already or been replaced by a newer link. An account can only be restored within {days, plural, one {# day} other {# days}} of its deletion.",
       "home": "Go to the home page"
+    },
+    "unsubscribe": {
+      "title": "Unsubscribe from emails",
+      "description": "Stop one kind of notification email. Your other notifications don’t change.",
+      "reading": "Reading the link…",
+      "question": "Stop emails about “{category}”?",
+      "confirm": "Unsubscribe",
+      "confirming": "Unsubscribing…",
+      "doneTitle": "You’re unsubscribed",
+      "doneBody": "You won’t get emails about “{category}” anymore. You can turn them back on in your notification settings.",
+      "invalidTitle": "This link doesn’t work",
+      "invalidBody": "It may have expired. You can choose which emails you get in your notification settings.",
+      "manage": "Notification settings"
     }
   },
   "settings": {
@@ -535,8 +548,9 @@
         "push": "Push",
         "email": "Email"
       },
-      "comingSoon": "Coming soon",
       "notAvailable": "Not available",
+      "emailUnverified": "Verify your email address to get notifications by email.",
+      "verifyFirst": "Verify email first",
       "toggle": "{channel} notifications for {category}",
       "quietTitle": "Quiet hours",
       "quietDescription": "Push and email notifications wait until quiet hours end; in-app notifications always appear. Times are in your time zone ({timeZone}).",
@@ -3380,6 +3394,13 @@
         "title": "Your monthly review is ready",
         "body": "See how last month went and choose your next steps."
       }
+    },
+    "email": {
+      "open": "Open in the app",
+      "footer": "You’re receiving this email because email notifications are on for “{category}” in your notification settings.",
+      "unsubscribe": "Unsubscribe from these emails",
+      "manage": "Manage notification settings",
+      "linkFallback": "If the button doesn’t work, copy this link into your browser:"
     }
   }
 }
