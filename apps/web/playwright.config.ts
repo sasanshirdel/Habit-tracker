@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from 'node:crypto';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 import {
   E2E_AI_KEY_SENTINEL,
@@ -51,6 +51,13 @@ function ephemeralVapidKeys(): { publicKey: string; privateKey: string } {
   return { publicKey: point.toString('base64url'), privateKey: jwk.d ?? '' };
 }
 const vapid = ephemeralVapidKeys();
+
+/**
+ * Email notifications (P8-06, ADR-0072): an ephemeral key that signs unsubscribe links, made here
+ * at start-up and never stored, shared by the API (verifies) and the worker (signs). Emails go to
+ * the file outbox only.
+ */
+const emailNotificationsSecret = randomBytes(48).toString('base64url');
 
 function requireEnv(name: 'DATABASE_URL' | 'REDIS_URL'): string {
   const value = process.env[name];
@@ -135,6 +142,8 @@ export default defineConfig({
         VAPID_PUBLIC_KEY: vapid.publicKey,
         VAPID_PRIVATE_KEY: vapid.privateKey,
         VAPID_SUBJECT: 'mailto:e2e@example.test',
+        // P8-06: email notifications available (see `emailNotificationsSecret` above).
+        EMAIL_NOTIFICATIONS_SECRET: emailNotificationsSecret,
       },
     },
     {
@@ -157,6 +166,9 @@ export default defineConfig({
         MAIL_TRANSPORT: 'outbox',
         MAIL_OUTBOX_DIR: E2E_OUTBOX_DIR,
         WEB_APP_URL: E2E_WEB_ORIGIN,
+        // P8-06: signs unsubscribe links; the one-click header points at the API under test.
+        EMAIL_NOTIFICATIONS_SECRET: emailNotificationsSecret,
+        API_PUBLIC_URL: E2E_API_ORIGIN,
         LOG_LEVEL: 'info',
       },
     },

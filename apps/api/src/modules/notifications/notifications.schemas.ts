@@ -97,6 +97,10 @@ export const notificationPreferencesSchema = component(
     timeZone: z
       .string()
       .meta({ description: 'Your profile time zone; quiet hours are read in it.' }),
+    emailVerified: z.boolean().meta({
+      description:
+        'Whether your email address is verified: notification emails are sent to verified addresses only (P8-06).',
+    }),
   }),
   {
     id: 'NotificationPreferences',

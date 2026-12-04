@@ -22,8 +22,9 @@ const CHECKBOX = 'size-5 shrink-0 accent-accent disabled:opacity-50';
 /**
  * Settings → Notifications (backlog P8-04, ADR-0070): a category × channel matrix of checkboxes
  * (each saves at once), Web Push on this device and its device list (P8-05, ADR-0071), and quiet
- * hours in the profile time zone. A channel the server reports unavailable is shown disabled: push
- * "Not available" (no VAPID keys), email "Coming soon" (#74).
+ * hours in the profile time zone. A channel the server reports unavailable is shown disabled with
+ * "Not available" (push: no VAPID keys; email: not configured). Email (P8-06, ADR-0072) also needs a
+ * verified address: until then its column is disabled with a note.
  */
 export function NotificationPreferencesPanel() {
   const t = useTranslations('settings.notifications');
@@ -54,6 +55,10 @@ function Matrix({ prefs }: { prefs: NotificationPreferences }) {
   const tCat = useTranslations('notifications.categories');
   const save = useSaveNotificationPreferences();
   const available = new Map(prefs.channels.map((c) => [c.channel, c.available]));
+  // Email goes to verified addresses only (P8-06): configured but unverified → disabled + note.
+  const needsVerification = available.get('email') === true && !prefs.emailVerified;
+  const usable = (channel: NotificationChannel) =>
+    available.get(channel) === true && !(channel === 'email' && needsVerification);
   // The box shows its new state at once; the saved preferences take over when the save ends.
   const [pending, setPending] = useState<Record<string, boolean>>({});
 
@@ -104,9 +109,9 @@ function Matrix({ prefs }: { prefs: NotificationPreferences }) {
                 >
                   <span className="flex flex-col items-center gap-0.5">
                     {t(`channels.${channel}`)}
-                    {available.get(channel) ? null : (
+                    {usable(channel) ? null : (
                       <span className="text-xs font-normal text-text-secondary">
-                        {channel === 'push' ? t('notAvailable') : t('comingSoon')}
+                        {available.get(channel) ? t('verifyFirst') : t('notAvailable')}
                       </span>
                     )}
                   </span>
@@ -123,7 +128,7 @@ function Matrix({ prefs }: { prefs: NotificationPreferences }) {
                 {NOTIFICATION_CHANNELS.map((channel) => {
                   const on =
                     pending[`${category}.${channel}`] ?? prefs.categories[category][channel];
-                  const disabled = !available.get(channel) || save.isPending;
+                  const disabled = !usable(channel) || save.isPending;
                   return (
                     <td key={channel} className="p-0 text-center">
                       <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center has-[:disabled]:cursor-not-allowed">
@@ -148,6 +153,11 @@ function Matrix({ prefs }: { prefs: NotificationPreferences }) {
           </tbody>
         </table>
       </div>
+      {needsVerification ? (
+        <p className="text-sm text-text-secondary" data-email-unverified="">
+          {t('emailUnverified')}
+        </p>
+      ) : null}
     </section>
   );
 }

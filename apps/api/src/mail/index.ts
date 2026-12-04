@@ -1,6 +1,8 @@
 // Public surface of the transactional email platform area (backlog P2-04, ADR-0021).
 export {
+  ALLOWED_EXTRA_HEADERS,
   MAIL_TRANSPORT,
+  PermanentMailError,
   type EmailLocale,
   type EmailMessage,
   type MailTransport,

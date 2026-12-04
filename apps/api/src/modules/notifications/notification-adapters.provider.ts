@@ -1,5 +1,5 @@
+import { EmailChannelAdapter } from './email-channel.adapter.js';
 import {
-  EmailChannelAdapter,
   InAppChannelAdapter,
   NOTIFICATION_CHANNEL_ADAPTERS,
   type NotificationChannelAdapter,

@@ -1,8 +1,8 @@
 /**
  * Notifications (backlog P8-04, ADR-0070): the in-app notification centre and the per-category,
  * per-channel preferences. A notification stores message **keys** and parameters, never rendered
- * text, so the user's current language is applied when it is read. Only the in-app channel
- * delivers in this phase; Web Push (#73) and email (#74) plug into the same channel adapters.
+ * text, so the user's current language is applied when it is read. In-app, Web Push (#73) and
+ * email (#74) deliver through the same channel adapters.
  */
 
 export const NOTIFICATION_CATEGORIES = [
@@ -85,4 +85,12 @@ export interface NotificationPreferences {
   quietHours: NotificationQuietHours;
   /** The profile time zone quiet hours are read in (changed in Settings → Preferences). */
   timeZone: string;
+  /** Whether the account's address is verified: email notifications need it (P8-06, ADR-0072). */
+  emailVerified: boolean;
+}
+
+/** `GET` / `POST /notifications/unsubscribe` (P8-06, ADR-0072): what the emailed link stops. */
+export interface EmailUnsubscribeResult {
+  category: NotificationCategory;
+  channel: 'email';
 }

@@ -319,6 +319,7 @@ export type {
   NotificationList,
   NotificationParams,
   NotificationPreferences,
+  EmailUnsubscribeResult,
   NotificationQuietHours,
   NotificationUnreadCount,
 } from './notifications.js';

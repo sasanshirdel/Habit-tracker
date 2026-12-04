@@ -65,6 +65,10 @@ const PUBLIC_ROUTES: Record<string, Exclude<RouteAuthPolicy, 'required'>> = {
   // P2-10 (ADR-0025): a deleted account has no session; the emailed restore token is the
   // credential; origin-checked, `auth` class.
   'POST /auth/account-restore': 'public',
+  // P8-06 (ADR-0072): notification emails' unsubscribe links (RFC 8058 one-click). The signed
+  // token is the only credential and can only turn one category's email off; `auth` class.
+  'GET /notifications/unsubscribe': 'public',
+  'POST /notifications/unsubscribe': 'public',
 };
 
 /**

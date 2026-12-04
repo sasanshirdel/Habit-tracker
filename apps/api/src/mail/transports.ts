@@ -40,6 +40,8 @@ export interface OutboxFile {
   readonly locale: string;
   readonly text: string;
   readonly html: string;
+  /** Extra headers (P8-06), e.g. `List-Unsubscribe`; `{}` when none. */
+  readonly headers: Readonly<Record<string, string>>;
 }
 
 export class FileOutboxMailTransport implements MailTransport {
@@ -60,6 +62,7 @@ export class FileOutboxMailTransport implements MailTransport {
       locale: email.locale,
       text: email.text,
       html: email.html,
+      headers: { ...email.headers },
     };
     const stamp = email.date.toISOString().replace(/[:.]/g, '-');
     const name = `${stamp}-${email.messageId.replace(/[^A-Za-z0-9-]/g, '_')}.json`;
@@ -76,8 +79,15 @@ export class MemoryMailTransport implements MailTransport {
   readonly sent: OutgoingEmail[] = [];
   /** Set to make the next sends fail (retry tests). */
   failNext = 0;
+  /** Thrown (once) by the next send instead, e.g. a `PermanentMailError` (P8-06). */
+  nextError: Error | undefined;
 
   async send(email: OutgoingEmail): Promise<void> {
+    if (this.nextError) {
+      const error = this.nextError;
+      this.nextError = undefined;
+      throw error;
+    }
     if (this.failNext > 0) {
       this.failNext -= 1;
       throw new Error('memory transport: simulated delivery failure');

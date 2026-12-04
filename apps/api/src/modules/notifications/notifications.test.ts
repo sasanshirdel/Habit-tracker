@@ -19,7 +19,6 @@ import type { PrismaService } from '../../database/index.js';
 import type { QueueProducer } from '../../queue/queue-producer.service.js';
 import {
   ChannelUnavailableError,
-  EmailChannelAdapter,
   InAppChannelAdapter,
   RetryableChannelError,
   type NotificationChannelAdapter,
@@ -219,12 +218,9 @@ describe('input rules (shared-validation)', () => {
 });
 
 describe('channel adapters', () => {
-  it('in-app is available; email is a disabled stub that refuses to send', async () => {
+  it('in-app is available and sends nothing', async () => {
     expect(new InAppChannelAdapter()).toMatchObject({ channel: 'in_app', available: true });
     await expect(new InAppChannelAdapter().send()).resolves.toBeUndefined();
-    const email = new EmailChannelAdapter();
-    expect(email.available).toBe(false);
-    await expect(email.send()).rejects.toBeInstanceOf(ChannelUnavailableError);
   });
 
   it('the purge runs daily at a minute no other job uses', () => {
@@ -312,6 +308,15 @@ class UnavailablePushAdapter implements NotificationChannelAdapter {
   }
 }
 
+/** Email without `EMAIL_NOTIFICATIONS_SECRET` (P8-06): unavailable. */
+class UnavailableEmailAdapter implements NotificationChannelAdapter {
+  readonly channel = 'email' as const;
+  readonly available = false;
+  send(): Promise<void> {
+    return Promise.reject(new ChannelUnavailableError('email'));
+  }
+}
+
 class FakeAvailableAdapter implements NotificationChannelAdapter {
   readonly available = true;
   readonly sent: string[] = [];
@@ -339,7 +344,7 @@ function service(
   adapters: NotificationChannelAdapter[] = [
     new InAppChannelAdapter(),
     new UnavailablePushAdapter(),
-    new EmailChannelAdapter(),
+    new UnavailableEmailAdapter(),
   ],
   queue?: Partial<QueueProducer>,
 ) {
@@ -421,7 +426,7 @@ describe('NotificationService.notify', () => {
     });
     const enqueue = vi.fn(() => Promise.resolve({ id: 'j', name: 'n', queue: 'system' as const }));
     const push = new FakeAvailableAdapter('push');
-    const s = service(db, [new InAppChannelAdapter(), push, new EmailChannelAdapter()], {
+    const s = service(db, [new InAppChannelAdapter(), push, new UnavailableEmailAdapter()], {
       enqueue,
     } as Partial<QueueProducer>);
     const now = new Date('2026-12-04T20:00:00Z'); // 23:30 in Tehran
@@ -562,6 +567,7 @@ describe('response schemas mirror shared-types', () => {
       categories: resolvePreferences([]),
       quietHours: toQuietHours(null),
       timeZone: 'Asia/Tehran',
+      emailVerified: true,
     };
     expect(notificationPreferencesSchema.parse(prefs)).toEqual(prefs);
   });

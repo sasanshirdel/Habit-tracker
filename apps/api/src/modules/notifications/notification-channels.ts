@@ -5,8 +5,8 @@ import type { NotificationChannel } from '@habit/shared-types';
  * Channel adapters (backlog P8-04, ADR-0070). `NotificationService` records one delivery per
  * enabled channel; an `available` adapter other than in-app gets a `notifications.deliver` job
  * (deferred past quiet hours) that calls `send`. In-app is always available; Web Push (P8-05,
- * ADR-0071, `push-channel.adapter.ts`) when VAPID keys are configured; email is a disabled stub
- * until #74.
+ * ADR-0071, `push-channel.adapter.ts`) when VAPID keys are configured; email (P8-06, ADR-0072,
+ * `email-channel.adapter.ts`) when `EMAIL_NOTIFICATIONS_SECRET` is set and mail is handed on.
  */
 export interface NotificationMessage {
   id: string;
@@ -61,15 +61,5 @@ export class ChannelUnavailableError extends Error {
   constructor(readonly channel: NotificationChannel) {
     super(`Notification channel ${channel} is not available`);
     this.name = 'ChannelUnavailableError';
-  }
-}
-
-/** Email: a disabled stub until P8-06 (#74). */
-@Injectable()
-export class EmailChannelAdapter implements NotificationChannelAdapter {
-  readonly channel = 'email' as const;
-  readonly available = false;
-  send(): Promise<void> {
-    return Promise.reject(new ChannelUnavailableError('email'));
   }
 }

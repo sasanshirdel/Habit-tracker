@@ -16,12 +16,13 @@ const PERSONAL_LINK_PAGES = new Set([
   'resetPassword',
   'restoreAccount',
   'accountDeleted',
+  'unsubscribe',
 ]);
 
 /**
  * `<title>` of an auth page: "Sign in · Habit Tracker". The verification page (P2-04) and the
  * reset-password page (P2-05) are never indexed: they only make sense with a personal link; nor
- * are the restore and "account deleted" pages (P2-10).
+ * are the restore and "account deleted" pages (P2-10), nor the email unsubscribe page (P8-06).
  */
 export function authMetadata(
   page:
@@ -31,7 +32,8 @@ export function authMetadata(
     | 'forgotPassword'
     | 'resetPassword'
     | 'restoreAccount'
-    | 'accountDeleted',
+    | 'accountDeleted'
+    | 'unsubscribe',
 ) {
   return async function generateMetadata({ params }: AuthPageProps): Promise<Metadata> {
     const locale = parseLocale((await params).locale);

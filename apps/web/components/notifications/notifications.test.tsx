@@ -76,6 +76,7 @@ const PREFS: NotificationPreferences = {
   },
   quietHours: { enabled: false, start: '22:00', end: '07:00' },
   timeZone: 'Asia/Tehran',
+  emailVerified: false,
 };
 
 let unread = 0;
@@ -208,7 +209,7 @@ describe('NotificationsView', () => {
 });
 
 describe('NotificationPreferencesPanel', () => {
-  it('shows push as not available, email as coming soon, and saves an in-app toggle at once', async () => {
+  it('shows push and email as not available, and saves an in-app toggle at once', async () => {
     const user = userEvent.setup();
     http.put.mockImplementation(async () => ({
       ...PREFS,
@@ -222,8 +223,8 @@ describe('NotificationPreferencesPanel', () => {
       name: 'Push notifications for Weekly and monthly reviews',
     });
     expect(reportsPush.hasAttribute('disabled')).toBe(true);
-    expect(screen.getAllByText(en.settings.notifications.comingSoon)).toHaveLength(1);
-    expect(screen.getAllByText(en.settings.notifications.notAvailable)).toHaveLength(1);
+    expect(screen.getAllByText(en.settings.notifications.notAvailable)).toHaveLength(2);
+    expect(screen.queryByText(en.settings.notifications.emailUnverified)).toBeNull();
     // P8-05: without VAPID keys on the server the push section says so and offers no button.
     expect(await screen.findByText(en.settings.notifications.push.unavailable)).toBeTruthy();
     expect(
@@ -233,6 +234,35 @@ describe('NotificationPreferencesPanel', () => {
     expect(http.put).toHaveBeenCalledWith('/notification-preferences', {
       categories: { reports: { in_app: false, push: false, email: false } },
     });
+  });
+
+  it('P8-06: email configured but the address unverified → disabled with a note; verified → enabled', async () => {
+    const configured = {
+      ...PREFS,
+      channels: PREFS.channels.map((c) => (c.channel === 'email' ? { ...c, available: true } : c)),
+    };
+    http.get.mockImplementation(async (path: string) =>
+      path === '/notification-preferences' ? configured : { available: false, publicKey: null },
+    );
+    renderUi(<NotificationPreferencesPanel />);
+    const email = await screen.findByRole('checkbox', {
+      name: 'Email notifications for Weekly and monthly reviews',
+    });
+    expect(email.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText(en.settings.notifications.emailUnverified)).toBeTruthy();
+    expect(screen.getAllByText(en.settings.notifications.verifyFirst)).toHaveLength(1);
+    cleanup();
+    http.get.mockImplementation(async (path: string) =>
+      path === '/notification-preferences'
+        ? { ...configured, emailVerified: true }
+        : { available: false, publicKey: null },
+    );
+    renderUi(<NotificationPreferencesPanel />);
+    const verified = await screen.findByRole('checkbox', {
+      name: 'Email notifications for Weekly and monthly reviews',
+    });
+    expect(verified.hasAttribute('disabled')).toBe(false);
+    expect(screen.queryByText(en.settings.notifications.emailUnverified)).toBeNull();
   });
 
   it('refuses quiet hours that start and end at the same time', async () => {

@@ -9,6 +9,7 @@ import {
 import { z } from 'zod';
 import { logEnvSchema } from '../common/logging/log-settings.js';
 import { SAFE_MESSAGE } from '../common/logging/redact.js';
+import { emailNotificationsEnvShape } from './email-notifications-env.js';
 import { pushEnvProblems, pushEnvShape } from './push-env.js';
 
 /**
@@ -51,6 +52,9 @@ export const baseEnvSchema = logEnvSchema.extend({
   // wrapped so it never serialises), VAPID_SUBJECT — all three or none (none = push unavailable);
   // PUSH_TEST_ENDPOINT_ORIGIN (NODE_ENV=test only: a local fake push service).
   ...pushEnvShape,
+  // Email notifications (backlog P8-06, ADR-0072): EMAIL_NOTIFICATIONS_SECRET signs unsubscribe
+  // links (server-side only, wrapped so it never serialises). Unset = email channel unavailable.
+  ...emailNotificationsEnvShape,
 });
 
 export const envSchema = baseEnvSchema.extend({
@@ -117,6 +121,21 @@ export const mailEnvShape = {
   WEB_APP_URL: z
     .url({ protocol: /^https?$/ })
     .default('http://localhost:3000')
+    .refine((value) => {
+      const url = new URL(value);
+      return url.protocol === 'https:' || LOOPBACK_HOSTS.has(url.hostname);
+    }, 'must be an https URL (http only on localhost/127.0.0.1)')
+    .refine((value) => {
+      const url = new URL(value);
+      return url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
+    }, 'must be an origin only (no path, query, fragment or credentials)')
+    .transform((value) => new URL(value).origin),
+  // Public origin of the API (P8-06, ADR-0072): the RFC 8058 one-click `List-Unsubscribe` URL in
+  // notification emails is `<origin>/api/v1/notifications/unsubscribe?token=…`. Same rules as
+  // WEB_APP_URL (https, or http on loopback; origin only).
+  API_PUBLIC_URL: z
+    .url({ protocol: /^https?$/ })
+    .default('http://localhost:4000')
     .refine((value) => {
       const url = new URL(value);
       return url.protocol === 'https:' || LOOPBACK_HOSTS.has(url.hostname);

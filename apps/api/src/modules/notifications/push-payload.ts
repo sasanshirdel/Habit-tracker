@@ -36,7 +36,7 @@ export const PUSH_TEMPLATES: Record<PushLocale, Record<string, string>> = {
 const MAX_TEXT = 500;
 
 /** `{name}` placeholders; numbers in the locale's digits. Unknown placeholders are left empty. */
-function interpolate(
+export function interpolate(
   template: string,
   params: Record<string, string | number>,
   locale: PushLocale,

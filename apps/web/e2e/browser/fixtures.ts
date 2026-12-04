@@ -139,6 +139,8 @@ export interface OutboxEmail {
   text: string;
   html: string;
   date: string;
+  /** Extra headers (P8-06), e.g. `List-Unsubscribe`. */
+  headers?: Record<string, string>;
 }
 
 /** Emails to `address` so far, oldest first. */

@@ -158,6 +158,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/notifications/{notificationId}/read',
       '/notifications/read-all',
       '/notifications/unread-count',
+      '/notifications/unsubscribe',
       '/planner',
       '/planner/availability',
       '/planner/blocks',

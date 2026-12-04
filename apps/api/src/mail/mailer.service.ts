@@ -2,7 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { MailEnv } from '../config/env.js';
-import { MAIL_TRANSPORT, type EmailMessage, type MailTransport } from './mail.types.js';
+import {
+  ALLOWED_EXTRA_HEADERS,
+  MAIL_TRANSPORT,
+  PermanentMailError,
+  type EmailMessage,
+  type MailTransport,
+} from './mail.types.js';
 
 /**
  * Sends transactional email through the configured transport (backlog P2-04, ADR-0021). Runs in
@@ -34,7 +40,13 @@ export class Mailer {
   async send(message: EmailMessage, now = new Date()): Promise<string> {
     if (/[\r\n]/.test(message.to) || /[\r\n]/.test(message.subject)) {
       // Header injection guard; templates and the database never produce these.
-      throw new Error('mail: line breaks in recipient or subject');
+      throw new PermanentMailError('line breaks in recipient or subject');
+    }
+    for (const [name, value] of Object.entries(message.headers ?? {})) {
+      // P8-06: only known headers, never a line break (header injection).
+      if (!ALLOWED_EXTRA_HEADERS.has(name) || /[\r\n]/.test(value) || value.length > 2000) {
+        throw new PermanentMailError('header not allowed');
+      }
     }
     const messageId = `${randomUUID()}@${this.messageIdDomain}`;
     try {

@@ -182,6 +182,7 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       '/notifications/{notificationId}/read',
       '/notifications/read-all',
       '/notifications/unread-count',
+      '/notifications/unsubscribe',
       '/planner',
       '/planner/availability',
       '/planner/blocks',
@@ -434,6 +435,9 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       ['/notifications/{notificationId}', 'delete', 'dismissNotification'],
       ['/notification-preferences', 'get', 'getNotificationPreferences'],
       ['/notification-preferences', 'put', 'saveNotificationPreferences'],
+      // P8-06 (ADR-0072): public unsubscribe links of notification emails.
+      ['/notifications/unsubscribe', 'get', 'checkEmailUnsubscribe'],
+      ['/notifications/unsubscribe', 'post', 'emailUnsubscribe'],
       // P8-05 (ADR-0071): Web Push subscriptions.
       ['/push/public-key', 'get', 'getPushPublicKey'],
       ['/push/subscriptions', 'get', 'listPushSubscriptions'],
@@ -509,6 +513,8 @@ describe('OpenAPI document of the real app (AppModule)', () => {
       'ClientDescription',
       'CsrfFailedError',
       'DependencyStatus',
+      'EmailUnsubscribeInvalidError',
+      'EmailUnsubscribeResult',
       'EmailVerifiedResponse',
       'Experiment',
       'ExperimentConflictError',

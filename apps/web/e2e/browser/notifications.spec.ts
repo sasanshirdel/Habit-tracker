@@ -14,8 +14,8 @@ import { signUpAndSignIn } from './habits-helpers';
  *
  * English on a desktop: the bell's badge, the list (known keys rendered, an unknown key shown with
  * the generic title), mark read, read all, dismiss, the empty state, then the preferences matrix
- * (push available — the suite's API has ephemeral VAPID keys since P8-05 — and email "Coming
- * soon") and quiet hours. Persian RTL on a 360 px phone: Persian digits in
+ * (push available — the suite's API has ephemeral VAPID keys since P8-05 — and email disabled
+ * until the address is verified, P8-06) and quiet hours. Persian RTL on a 360 px phone: Persian digits in
  * the badge, 44 px targets and no sideways scroll on both pages.
  */
 test.use({ storageState: SIGNED_OUT, expectedConsoleErrors: [UNAUTHENTICATED_CONSOLE_ERROR] });
@@ -31,7 +31,8 @@ type NotificationMessages = {
   categories: Record<string, string>;
 };
 type SettingsMessages = {
-  comingSoon: string;
+  verifyFirst: string;
+  emailUnverified: string;
   quietEnabled: string;
   saveQuiet: string;
   saved: string;
@@ -211,7 +212,9 @@ test('/en: bell badge, list, mark read, read all, dismiss, then preferences and 
   await page.goto('/en/settings/notifications');
   const matrix = page.locator('[data-notification-matrix]');
   await expect(matrix).toBeVisible({ timeout: 20_000 });
-  await expect(matrix.getByText(ts.comingSoon)).toHaveCount(1);
+  // P8-06: email is available in the suite, but this fresh account's address is unverified.
+  await expect(matrix.getByText(ts.verifyFirst)).toHaveCount(1);
+  await expect(page.locator('[data-email-unverified]')).toHaveText(ts.emailUnverified);
   await expect(page.locator('[data-pref="reports.push"]')).toBeEnabled();
   await expect(page.locator('[data-pref="reports.email"]')).toBeDisabled();
   const reportsInApp = page.locator('[data-pref="reports.in_app"]');
