@@ -244,14 +244,14 @@ describe('NotificationPreferencesPanel', () => {
     http.get.mockImplementation(async (path: string) =>
       path === '/notification-preferences' ? configured : { available: false, publicKey: null },
     );
-    const { unmount } = renderUi(<NotificationPreferencesPanel />);
+    renderUi(<NotificationPreferencesPanel />);
     const email = await screen.findByRole('checkbox', {
       name: 'Email notifications for Weekly and monthly reviews',
     });
     expect(email.hasAttribute('disabled')).toBe(true);
     expect(screen.getByText(en.settings.notifications.emailUnverified)).toBeTruthy();
     expect(screen.getAllByText(en.settings.notifications.verifyFirst)).toHaveLength(1);
-    unmount();
+    cleanup();
     http.get.mockImplementation(async (path: string) =>
       path === '/notification-preferences'
         ? { ...configured, emailVerified: true }
