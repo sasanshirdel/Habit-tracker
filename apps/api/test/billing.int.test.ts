@@ -454,6 +454,7 @@ describe('plans and entitlements (whole API on PostgreSQL + Redis)', () => {
       subscriptionEvents: [],
       payments: [],
       paymentSubscriptions: [],
+      couponRedemptions: [],
     });
     // The catalog is not user data and never in the export.
     expect(JSON.stringify(exported)).not.toContain('habits.active.max');

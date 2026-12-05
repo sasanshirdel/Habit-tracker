@@ -109,13 +109,23 @@ describe('coupons (whole API, fake provider)', () => {
   /** Our `payments` row for a reservation, at the fake (what P9-08's checkout will do). */
   async function paymentFor(userId: string, key: string, amountMinor: number, createdAt?: Date) {
     const amount = money(amountMinor, 'USD');
-    const session = await gateway.createCheckout({
-      idempotencyKey: key,
-      amount,
-      purpose: 'initial',
-      reference: `ref-${randomUUID()}`,
-      returnUrl: 'https://app.example.invalid/billing/return',
-    });
+    // The fake numbers its references per process (`fake_pay_000001`, …); rows left by an
+    // earlier file in this run's database may already hold the next one, so skip past them.
+    let session: Awaited<ReturnType<PaymentGateway['createCheckout']>>;
+    do {
+      session = await gateway.createCheckout({
+        idempotencyKey: `${key}-fake-${randomUUID()}`,
+        amount,
+        purpose: 'initial',
+        reference: `ref-${randomUUID()}`,
+        returnUrl: 'https://app.example.invalid/billing/return',
+      });
+    } while (
+      await db.payment.findFirst({
+        where: { provider: 'fake', providerRef: session.providerRef },
+        select: { id: true },
+      })
+    );
     const row = await db.payment.create({
       data: {
         userId,
@@ -216,11 +226,14 @@ describe('coupons (whole API, fake provider)', () => {
           data: { active: p.active, placeholder: p.placeholder },
         });
       }
-      // Leave no reservation behind for later files' reconciliation runs.
+      // Leave no reservation behind for later files' reconciliation runs, and remove this file's
+      // users: their `fake` payments use the fake's per-process reference sequence
+      // (`fake_pay_000001`, …), which the next file's fake restarts — leftovers would collide.
       await db.couponRedemption.updateMany({
         where: { status: 'reserved' },
         data: { status: 'released', releasedAt: new Date(), releaseReason: 'canceled' },
       });
+      await db.user.deleteMany({ where: { email: { startsWith: 'coupons.' } } });
     }
     await app?.close();
     await db?.$disconnect();
