@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { defineJob } from '../../queue/job-definition.js';
 import { defineSchedule } from '../../queue/job-schedule.js';
+import { releaseExpiredCouponReservations } from './coupon.service.js';
 import { PaymentWebhookService, isForward } from './payment-webhooks.service.js';
 import { applySettlementIn, lockPaymentIn, sameAmount } from './payment-settlement.js';
 import { PAYMENT_REGISTRY } from './payments.providers.js';
@@ -23,7 +24,12 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
  *    counted as a mismatch. An amount mismatch is never treated as paid.
  * 3. **Retention** — terminal webhook rows (`processed`, `ignored`, `dead`) older than
  *    {@link RECONCILE_POLICY.webhookRetentionDays} are deleted (no separate purge job).
- * With `PAYMENTS_PROVIDER=none` everywhere the run returns before touching the database.
+ * 4. **Coupon reservations** (P9-09, ADR-0081) — reservations that never got a payment within
+ *    `COUPON_POLICY.reservationTtlMs`, or that sit behind a declined / canceled payment, are
+ *    released (their place goes back to the coupon). This step runs first and whatever the
+ *    provider configuration: it is one `UPDATE` pair and needs no provider.
+ * With `PAYMENTS_PROVIDER=none` everywhere the run returns after step 4 without touching
+ * anything else.
  * Logs one line of counts (the "reconciliation report"); never payloads.
  */
 export const RECONCILE_POLICY = {
@@ -78,7 +84,8 @@ export type ReconcileCounts = Record<
   | 'paymentsSettled'
   | 'mismatches'
   | 'errors'
-  | 'purged',
+  | 'purged'
+  | 'couponsReleased',
   number
 >;
 
@@ -103,8 +110,16 @@ export class PaymentsReconcileService {
       mismatches: 0,
       errors: 0,
       purged: 0,
+      couponsReleased: 0,
     };
-    if (!this.registry.config.anyEnabled) return counts; // `none`: a cheap no-op.
+    // 4. (first) Coupon reservations nobody paid for give their place back (ADR-0081).
+    counts.couponsReleased = await releaseExpiredCouponReservations(this.prisma, now);
+    if (!this.registry.config.anyEnabled) {
+      if (counts.couponsReleased > 0) {
+        this.logger.log({ msg: 'payments reconciliation', ...counts });
+      }
+      return counts; // `none`: nothing else to do.
+    }
     const providers = this.enabledProviders();
 
     // 1. Webhook retries.

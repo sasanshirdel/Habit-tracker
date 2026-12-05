@@ -6,7 +6,8 @@ import type { DatabaseTransaction } from '../../database/index.js';
  * The billing section (`billing`) of the user's data export (P9-01, ADR-0074, ADR-0025): every
  * plan assignment of the user with the plan key and version it pointed at, and (P9-03, ADR-0076)
  * the subscription lifecycle history (the internal idempotency key is not exported), and (P9-07,
- * ADR-0078) the user's payments, and (P9-06, ADR-0080) the user's provider subscriptions. The
+ * ADR-0078) the user's payments, and (P9-06, ADR-0080) the user's provider subscriptions, and
+ * (P9-09, ADR-0081) the user's coupon redemptions (not the coupons table, nor the idempotency key). The
  * plan catalog is
  * system data and not exported. Account deletion needs nothing here: the table cascades from
  * `users`.
@@ -25,6 +26,8 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
       excluded:
         'Lookup index of other provider ids (invoice, payment intent) of payments already exported in payments',
     },
+    // P9-09 (ADR-0081): the user's own coupon redemptions (the coupons table is system data).
+    coupon_redemptions: 'included',
     payment_webhook_events: {
       excluded:
         'Processing ledger of provider webhooks (ids, kinds, statuses, a body hash): the outcome is exported in payments and subscriptionEvents; purged after 90 days',
@@ -54,6 +57,11 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
     const subscriptions = await db.paymentSubscription.findMany({
       where: { userId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const redemptions = await db.couponRedemption.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      include: { coupon: { select: { code: true } } },
     });
     return {
       planAssignments: rows.map((r) => ({
@@ -109,6 +117,23 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
         currentPeriodEnd: s.currentPeriodEndsAt?.toISOString() ?? null,
         createdAt: s.createdAt.toISOString(),
         updatedAt: s.updatedAt.toISOString(),
+      })),
+      couponRedemptions: redemptions.map((r) => ({
+        id: r.id,
+        code: r.coupon.code,
+        status: r.status,
+        plan: r.planKey,
+        interval: r.interval,
+        currency: r.currency,
+        priceMinor: Number(r.priceMinor),
+        discountMinor: Number(r.discountMinor),
+        amountMinor: Number(r.amountMinor),
+        paymentId: r.paymentId,
+        reservedAt: r.createdAt.toISOString(),
+        expiresAt: r.expiresAt.toISOString(),
+        redeemedAt: r.redeemedAt?.toISOString() ?? null,
+        releasedAt: r.releasedAt?.toISOString() ?? null,
+        releaseReason: r.releaseReason,
       })),
     };
   }

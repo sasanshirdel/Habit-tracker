@@ -233,6 +233,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         payments: [],
         // P9-06 (ADR-0080): provider subscriptions (Stripe).
         paymentSubscriptions: [],
+        // P9-09 (ADR-0081): the user's own coupon redemptions (the coupons table is system data).
+        couponRedemptions: [],
       });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
       // P6-06 (ADR-0060): generated weekly and monthly reviews are part of the reviews section.
@@ -359,6 +361,10 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
      */
     const SYSTEM_TABLES: Readonly<Record<string, string>> = {
       _prisma_migrations: "Prisma's migration ledger (schema history, no user data).",
+      coupons:
+        'Coupon catalog (ADR-0081): codes, terms and limits authored by operators; system data, not exported (a user’s own redemptions are, in billing.couponRedemptions).',
+      coupon_audit_events:
+        'Append-only audit of operator actions on coupons (ADR-0081): operator name, action, terms; no user data, not exported.',
       ai_budget_counters:
         'Global AI spend per UTC month (ADR-0062): totals only, no per-user data, not exported.',
       plan_entitlements:

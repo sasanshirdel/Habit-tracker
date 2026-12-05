@@ -97,6 +97,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/auth/session',
       '/auth/verification/confirm',
       '/auth/verification/resend',
+      '/billing/coupons/validate',
       '/captures',
       '/captures/{captureId}',
       '/captures/{captureId}/convert',

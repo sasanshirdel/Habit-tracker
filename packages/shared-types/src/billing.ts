@@ -172,3 +172,44 @@ export interface AccountPlan {
   entitlements: PlanEntitlementView[];
   usage: { activeHabits: number; activeGoals: number };
 }
+
+/**
+ * Coupons (P9-09, ADR-0081). A coupon is either a percentage (`percentOff`, 1–99 while a 100%
+ * coupon awaits the owner, ROADMAP #71) or a fixed amount per currency, in integer minor units.
+ */
+export const COUPON_KINDS = ['percent', 'fixed'] as const;
+export type CouponKind = (typeof COUPON_KINDS)[number];
+export const COUPON_REDEMPTION_STATUSES = ['reserved', 'redeemed', 'released'] as const;
+export type CouponRedemptionStatus = (typeof COUPON_REDEMPTION_STATUSES)[number];
+/** Normalised codes: ASCII letters and digits, upper case (see `normalizeCouponCode`). */
+export const COUPON_CODE_PATTERN = /^[A-Z0-9]{4,32}$/;
+/**
+ * Discounts are rounded **down** to this many minor units, so the amount charged stays a whole
+ * multiple of it: whole Toman (10 rials) for IRR, one cent for USD.
+ */
+export const COUPON_ROUNDING_UNIT: Readonly<Record<PlanCurrency, number>> = { IRR: 10, USD: 1 };
+/**
+ * The smallest amount the provider of each currency accepts: Zarinpal 10,000 rials (IRR), Stripe
+ * 50 cents (USD). A discounted amount below it is raised to it (ADR-0081 §4; ROADMAP #71).
+ */
+export const PROVIDER_MINIMUM_MINOR: Readonly<Record<PlanCurrency, number>> = {
+  IRR: 10_000,
+  USD: 50,
+};
+
+/** `POST /billing/coupons/validate` — the price of a plan with a coupon (nothing reserved). */
+export interface CouponQuote {
+  /** The normalised code. */
+  code: string;
+  planKey: string;
+  interval: PlanPriceInterval;
+  currency: PlanCurrency;
+  /** The plan's offered price, integer minor units. */
+  priceMinor: number;
+  /** What the coupon takes off (after rounding and the provider minimum). */
+  discountMinor: number;
+  /** What would be charged: `priceMinor - discountMinor`. */
+  amountMinor: number;
+  /** True when the discount was reduced so the amount reaches the provider minimum. */
+  minimumApplied: boolean;
+}

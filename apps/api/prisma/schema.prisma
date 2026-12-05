@@ -220,6 +220,7 @@ model User {
   paymentWebhookEvents PaymentWebhookEvent[]
   paymentSubscriptions PaymentSubscription[]
   paymentRefAliases    PaymentRefAlias[]
+  couponRedemptions    CouponRedemption[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -2120,40 +2121,42 @@ model SubscriptionEvent {
 /// reconciliation job resolve a provider reference against. No card data, no raw payload.
 /// User FK cascade; exported in the `billing` section.
 model Payment {
-  id             String                @id @default(uuid(7)) @db.Uuid
-  userId         String                @map("user_id") @db.Uuid
-  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String                @id @default(uuid(7)) @db.Uuid
+  userId           String                @map("user_id") @db.Uuid
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Adapter id (`fake`; later `zarinpal`, `stripe`). CHECK `^[a-z][a-z0-9_-]{0,31}$`.
-  provider       String
+  provider         String
   /// The provider's opaque reference (authority, intent id…), unique per provider.
-  providerRef    String                @map("provider_ref")
+  providerRef      String                @map("provider_ref")
   /// `initial` | `renewal` | `recovery` (CHECK).
-  purpose        String
+  purpose          String
   /// The plan an `initial` payment activates (default `pro` when null).
-  planKey        String?               @map("plan_key")
+  planKey          String?               @map("plan_key")
   /// Integer minor units (whole rials for IRR, cents for USD).
-  amountMinor    BigInt                @map("amount_minor")
+  amountMinor      BigInt                @map("amount_minor")
   /// `IRR` | `USD` (CHECK).
-  currency       String
+  currency         String
   /// One of `PAYMENT_STATUSES` (CHECK). Moves forward only.
-  status         String                @default("pending")
-  refundedMinor  BigInt                @default(0) @map("refunded_minor")
+  status           String                @default("pending")
+  refundedMinor    BigInt                @default(0) @map("refunded_minor")
   /// The idempotency key sent to the provider when the checkout was created (unique, not exported).
-  idempotencyKey String                @unique @map("idempotency_key")
+  idempotencyKey   String                @unique @map("idempotency_key")
   /// The paid-through date the lifecycle gets on success (null = open-ended).
-  periodEndsAt   DateTime?             @map("period_ends_at") @db.Timestamptz(3)
-  failureCode    String?               @map("failure_code")
+  periodEndsAt     DateTime?             @map("period_ends_at") @db.Timestamptz(3)
+  failureCode      String?               @map("failure_code")
   /// Reconciliation of a pending payment: checks so far and when the next is due (null = stop).
-  checkAttempts  Int                   @default(0) @map("check_attempts")
-  nextCheckAt    DateTime?             @map("next_check_at") @db.Timestamptz(3)
-  settledAt      DateTime?             @map("settled_at") @db.Timestamptz(3)
-  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
-  webhookEvents  PaymentWebhookEvent[]
+  checkAttempts    Int                   @default(0) @map("check_attempts")
+  nextCheckAt      DateTime?             @map("next_check_at") @db.Timestamptz(3)
+  settledAt        DateTime?             @map("settled_at") @db.Timestamptz(3)
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  webhookEvents    PaymentWebhookEvent[]
   /// P9-06 (ADR-0080): other provider ids of this payment (Stripe invoice / payment intent).
-  refAliases     PaymentRefAlias[]
+  refAliases       PaymentRefAlias[]
   /// P9-06: the provider subscription this (initial) payment started.
-  subscriptions  PaymentSubscription[]
+  subscriptions    PaymentSubscription[]
+  /// P9-09 (ADR-0081): the coupon redemption this payment settles, if any.
+  couponRedemption CouponRedemption?
 
   @@unique([provider, providerRef])
   @@index([userId, createdAt])
@@ -2208,28 +2211,28 @@ model PaymentWebhookEvent {
 /// (`customer.subscription.*`), which name only the provider subscription, reach the right
 /// user. Direct user FK (cascade); exported in the `billing` section. No card data.
 model PaymentSubscription {
-  id               String    @id @default(uuid(7)) @db.Uuid
-  userId           String    @map("user_id") @db.Uuid
-  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String    @id @default(uuid(7)) @db.Uuid
+  userId              String    @map("user_id") @db.Uuid
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Adapter id (`stripe`). CHECK `^[a-z][a-z0-9_-]{0,31}$`.
-  provider         String
+  provider            String
   /// The provider's subscription id (`sub_…`), unique per provider.
-  subscriptionRef  String    @map("subscription_ref")
+  subscriptionRef     String    @map("subscription_ref")
   /// The provider's customer id (`cus_…`), for the hosted portal.
-  customerRef      String?   @map("customer_ref")
-  initialPaymentId String?   @map("initial_payment_id") @db.Uuid
-  initialPayment   Payment?  @relation(fields: [initialPaymentId], references: [id], onDelete: SetNull)
-  planKey          String?   @map("plan_key")
+  customerRef         String?   @map("customer_ref")
+  initialPaymentId    String?   @map("initial_payment_id") @db.Uuid
+  initialPayment      Payment?  @relation(fields: [initialPaymentId], references: [id], onDelete: SetNull)
+  planKey             String?   @map("plan_key")
   /// The recurring amount we sell (integer minor units); renewals must match it.
-  amountMinor      BigInt    @map("amount_minor")
-  currency         String
+  amountMinor         BigInt    @map("amount_minor")
+  currency            String
   /// `active` | `cancel_scheduled` | `ended` (CHECK).
-  status           String    @default("active")
+  status              String    @default("active")
   currentPeriodEndsAt DateTime? @map("current_period_end") @db.Timestamptz(3)
   /// `created` of the newest provider event applied (older subscription events are stale).
-  lastEventAt      DateTime? @map("last_event_at") @db.Timestamptz(3)
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lastEventAt         DateTime? @map("last_event_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([provider, subscriptionRef])
   @@index([userId])
@@ -2254,4 +2257,93 @@ model PaymentRefAlias {
   @@index([paymentId])
   @@index([userId])
   @@map("payment_ref_aliases")
+}
+
+/// A coupon (P9-09, ADR-0081): system data, not exported. `code` is normalised (upper-case ASCII
+/// letters and digits, `normalizeCouponCode`), so codes are unique case-insensitively. Either a
+/// percentage (`percentOff`) or a fixed amount per currency (`amountOffIrr` in rials, a multiple
+/// of 10; `amountOffUsd` in cents). Empty `planKeys` / `intervals` = any. `validFrom` /
+/// `validUntil` are inclusive UTC calendar days. `claimedCount` (reserved + redeemed places) is
+/// kept by triggers on `coupon_redemptions` and CHECKed against `maxRedemptions`. Terms are
+/// immutable and coupons are never deleted (trigger); deactivation is one-way.
+model Coupon {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  code           String             @unique
+  /// `percent` | `fixed` (CHECK).
+  kind           String
+  percentOff     Int?               @map("percent_off")
+  amountOffIrr   BigInt?            @map("amount_off_irr")
+  amountOffUsd   BigInt?            @map("amount_off_usd")
+  planKeys       String[]           @default([]) @map("plan_keys")
+  intervals      String[]           @default([])
+  validFrom      DateTime?          @map("valid_from") @db.Date
+  validUntil     DateTime?          @map("valid_until") @db.Date
+  maxRedemptions Int?               @map("max_redemptions")
+  perUserLimit   Int                @default(1) @map("per_user_limit")
+  firstTimeOnly  Boolean            @default(false) @map("first_time_only")
+  active         Boolean            @default(true)
+  claimedCount   Int                @default(0) @map("claimed_count")
+  description    String?
+  /// The operator who created it (the CLI's `--actor`), not a user FK.
+  createdBy      String             @map("created_by")
+  deactivatedAt  DateTime?          @map("deactivated_at") @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  redemptions    CouponRedemption[]
+  auditEvents    CouponAuditEvent[]
+
+  @@map("coupons")
+}
+
+/// One checkout's use of a coupon (P9-09, ADR-0081), keyed by the payment's idempotency key
+/// (unique: one coupon per payment, no stacking). `reserved` → `redeemed` (payment succeeded) or
+/// `released` (payment failed, reservation expired, checkout canceled). `userSlot` is unique per
+/// (coupon, user) while not released — partial unique index `coupon_redemptions_user_slot_key`
+/// (SQL only) — and ≤ the coupon's per-user limit (trigger). Amounts are a snapshot of the quote.
+/// Direct user FK, cascade; exported in the `billing` section.
+model CouponRedemption {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  couponId       String    @map("coupon_id") @db.Uuid
+  coupon         Coupon    @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  userId         String    @map("user_id") @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentId      String?   @unique @map("payment_id") @db.Uuid
+  payment        Payment?  @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  idempotencyKey String    @unique @map("idempotency_key")
+  /// `reserved` | `redeemed` | `released` (CHECK; forward only, trigger).
+  status         String    @default("reserved")
+  userSlot       Int       @map("user_slot")
+  planKey        String    @map("plan_key")
+  interval       String
+  currency       String
+  priceMinor     BigInt    @map("price_minor")
+  discountMinor  BigInt    @map("discount_minor")
+  amountMinor    BigInt    @map("amount_minor")
+  /// An unlinked reservation (no payment yet) is released after this instant.
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  redeemedAt     DateTime? @map("redeemed_at") @db.Timestamptz(3)
+  releasedAt     DateTime? @map("released_at") @db.Timestamptz(3)
+  /// `payment_failed` | `expired` | `canceled` when released (CHECK).
+  releaseReason  String?   @map("release_reason")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([couponId])
+  @@map("coupon_redemptions")
+}
+
+/// Append-only audit of admin actions on coupons (P9-09, ADR-0081): `created`, `deactivated`,
+/// with the operator named on the CLI. System data, not exported.
+model CouponAuditEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  couponId   String   @map("coupon_id") @db.Uuid
+  coupon     Coupon   @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  action     String
+  actor      String
+  details    Json     @default("{}")
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([couponId, occurredAt])
+  @@map("coupon_audit_events")
 }

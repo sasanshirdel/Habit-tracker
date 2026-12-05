@@ -1,6 +1,7 @@
 import type { PaymentPurpose, PaymentResult, PaymentStatus } from '@habit/payments';
 import type { SubscriptionEvent } from '@habit/shared-types';
 import type { DatabaseTransaction } from '../../database/index.js';
+import { settleCouponForPaymentIn } from './coupon.service.js';
 import { lifecycleInputForPayment } from './payments.providers.js';
 import type { SubscriptionLifecycleService } from './subscription-lifecycle.service.js';
 
@@ -13,7 +14,8 @@ import type { SubscriptionLifecycleService } from './subscription-lifecycle.serv
  * is forward (`isForward`), then call {@link applySettlementIn}: one update of the row and, when
  * the outcome changes state, the lifecycle event from `lifecycleInputForPayment` (event key
  * `pay:<provider>:<ref>:verify.<status>`, so a second settlement of the same payment is a
- * lifecycle replay and changes nothing, ADR-0076).
+ * lifecycle replay and changes nothing, ADR-0076) and, since P9-09 (ADR-0081), the coupon
+ * redemption of the payment (redeemed on success, released on failure).
  */
 export interface LockedPaymentRow {
   id: string;
@@ -70,6 +72,8 @@ export async function applySettlementIn(
       failureCode: remote.failureCode?.slice(0, 64) ?? null,
     },
   });
+  // P9-09 (ADR-0081): the coupon reserved for this payment is redeemed or released with it.
+  await settleCouponForPaymentIn(tx, row.id, status, now);
   const purpose = row.purpose as PaymentPurpose;
   const input = lifecycleInputForPayment(
     {

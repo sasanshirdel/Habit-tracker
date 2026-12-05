@@ -8,6 +8,7 @@ import {
   PLAN_PRICE_INTERVALS,
   type EntitlementKey,
 } from '@habit/shared-types';
+import { couponValidateSchema } from '@habit/shared-validation';
 import { component, errorEnvelopeWith } from '../../openapi/index.js';
 
 /**
@@ -128,5 +129,40 @@ export const entitlementForbiddenErrorSchema = component(
       '403 `ENTITLEMENT_LIMIT` (one more would pass your plan limit; existing items stay usable) ' +
       'or `ENTITLEMENT_REQUIRED` (your plan does not include the feature), with ' +
       '`details { key, limit, current }`; or `CSRF_FAILED`. Permanent: not retryable as is.',
+  },
+);
+
+/** `POST /billing/coupons/validate` body (P9-09, ADR-0081). */
+export const couponValidateBodySchema = couponValidateSchema.meta({
+  description:
+    'The code as typed (case, spaces, hyphens and Persian digits are normalised) and the offered plan price to apply it to.',
+});
+
+export const couponQuoteSchema = component(
+  z.strictObject({
+    code: z.string().meta({ description: 'The normalised code (upper-case letters and digits).' }),
+    planKey: z.string(),
+    interval: z.enum(PLAN_PRICE_INTERVALS),
+    currency: z.enum(PLAN_CURRENCIES),
+    priceMinor: z.int().min(0).meta({ description: 'The offered price, integer minor units.' }),
+    discountMinor: z.int().min(0).meta({ description: 'What the coupon takes off.' }),
+    amountMinor: z
+      .int()
+      .min(0)
+      .meta({ description: 'What would be charged: `priceMinor - discountMinor`.' }),
+    minimumApplied: z.boolean().meta({
+      description: 'True when the discount was reduced so the amount reaches the provider minimum.',
+    }),
+  }),
+  { id: 'CouponQuote', description: 'A plan price with a coupon applied (nothing reserved).' },
+);
+
+/** 422 `COUPON_INVALID` (P9-09): one answer for every coupon that cannot be used. */
+export const couponInvalidErrorSchema = component(
+  errorEnvelopeWith(z.literal('COUPON_INVALID'), z.unknown().optional()),
+  {
+    id: 'CouponInvalidError',
+    description:
+      '422 `COUPON_INVALID`: the coupon cannot be used. The same answer for an unknown code and for every other reason, so it never reveals whether a code exists.',
   },
 );

@@ -42,6 +42,13 @@ describe('rate-limit policies', () => {
         key: 'user-or-ip',
         onStoreFailure: 'deny',
       },
+      coupon: {
+        name: 'coupon',
+        limit: 10,
+        windowSeconds: 900,
+        key: 'user-or-ip',
+        onStoreFailure: 'deny',
+      },
     });
   });
 

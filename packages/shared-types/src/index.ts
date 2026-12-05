@@ -498,6 +498,11 @@ export {
   AI_PLANNING_LIMITS,
 } from './ai-planning.js';
 export {
+  COUPON_CODE_PATTERN,
+  COUPON_KINDS,
+  COUPON_REDEMPTION_STATUSES,
+  COUPON_ROUNDING_UNIT,
+  PROVIDER_MINIMUM_MINOR,
   DEFAULT_PLAN_KEY,
   ENTITLEMENT_DEFINITIONS,
   ENTITLEMENT_KEYS,
@@ -518,6 +523,9 @@ export type {
   AccountPlan,
   BooleanEntitlementKey,
   CatalogPlan,
+  CouponKind,
+  CouponQuote,
+  CouponRedemptionStatus,
   EntitlementErrorDetails,
   EntitlementKey,
   EntitlementKind,

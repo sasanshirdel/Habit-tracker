@@ -11,6 +11,7 @@ import {
 } from '@habit/payments';
 import type { SubscriptionEvent } from '@habit/shared-types';
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
+import { settleCouponForPaymentIn } from './coupon.service.js';
 import { PAYMENT_REGISTRY, lifecycleInputForPayment } from './payments.providers.js';
 import { SubscriptionTransitionError } from './subscription-lifecycle.js';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service.js';
@@ -405,6 +406,8 @@ export class PaymentWebhookService {
             target === 'declined' ? 'declined' : target === 'canceled' ? 'canceled' : null,
         },
       });
+      // P9-09 (ADR-0081): redeem or release the coupon reserved for this payment.
+      await settleCouponForPaymentIn(tx, payment.id, target, now, this.logger);
       changed = true;
     }
     const input = lifecycleInputForPayment(
