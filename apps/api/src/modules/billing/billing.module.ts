@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { BillingController } from './billing.controller.js';
 import { BillingDataExportContributor } from './billing-data-export.contributor.js';
+import { CouponService } from './coupon.service.js';
+import { CouponsController } from './coupons.controller.js';
 import { EntitlementService } from './entitlement.service.js';
 import { EntitlementGuard } from './requires-entitlement.js';
 import { LifecycleScanHandler, LifecycleScanService } from './lifecycle-scan.js';
@@ -21,11 +23,19 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
  * (`PAYMENT_REGISTRY`, default `none`); since P9-07 (ADR-0078), signed payment webhooks
  * (`POST /billing/webhooks/:provider`, 404 while `none`); since P9-05 (ADR-0079), the Zarinpal
  * adapter (sandbox by default) and the provider return callback (`GET /billing/callback/:provider`,
- * 404 while `none`). No checkout route yet (P9-08).
+ * 404 while `none`); since P9-09 (ADR-0081), coupons (`CouponService`, the server-side pricing
+ * and reservation the checkout will call, and `POST /billing/coupons/validate`). No checkout
+ * route yet (P9-08).
  */
 @Module({
-  controllers: [BillingController, PaymentWebhooksController, PaymentCallbackController],
+  controllers: [
+    BillingController,
+    PaymentWebhooksController,
+    PaymentCallbackController,
+    CouponsController,
+  ],
   providers: [
+    CouponService,
     PaymentWebhookService,
     PaymentCallbackService,
     PlanCatalogService,
@@ -36,6 +46,7 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
     ...paymentProviders,
   ],
   exports: [
+    CouponService,
     PlanCatalogService,
     EntitlementService,
     EntitlementGuard,

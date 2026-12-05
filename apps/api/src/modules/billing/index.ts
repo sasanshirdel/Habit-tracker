@@ -7,7 +7,8 @@
  * lifecycle state machine, `SubscriptionLifecycleService` and the hourly lifecycle scan. P9-04
  * (ADR-0077): the payment registry (`PAYMENT_REGISTRY`) over `@habit/payments`. P9-07 (ADR-0078):
  * signed webhooks, the `payments` / `payment_webhook_events` tables and the hourly reconciliation.
- * No real payment provider.
+ * P9-09 (ADR-0081): coupons — pricing, reservation keyed by the payment's idempotency key,
+ * redemption on settlement, admin functions with an audit log (used by the `coupons` CLI).
  */
 export { BillingDataExportContributor } from './billing-data-export.contributor.js';
 export { BillingJobsModule, BillingModule } from './billing.module.js';
@@ -89,3 +90,26 @@ export {
   outcomeOf,
   type PaymentReturnOutcome,
 } from './payment-callback.service.js';
+export {
+  COUPON_POLICY,
+  CouponService,
+  attachCouponPaymentIn,
+  couponInvalidError,
+  mapCouponDatabaseError,
+  offeredPriceIn,
+  releaseCouponReservationIn,
+  releaseExpiredCouponReservations,
+  reserveCouponIn,
+  settleCouponForPaymentIn,
+  type CouponReservation,
+  type CouponReserveInput,
+  type CouponTarget,
+} from './coupon.service.js';
+export { couponApplies, priceWithCoupon, withinValidity } from './coupon-pricing.js';
+export {
+  CouponAdminError,
+  createCoupon,
+  deactivateCoupon,
+  listCoupons,
+  type CouponCreateInput,
+} from './coupon-admin.js';

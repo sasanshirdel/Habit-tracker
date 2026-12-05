@@ -85,5 +85,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0078](0078-payment-webhooks-reconciliation.md)               | Payment webhooks: Stripe-Signature-compatible HMAC (300 s window), dedupe table, `payments` table, hourly reconciliation (retry, dead letter, pending re-verify); fake only | Accepted          |
 | [0079](0079-zarinpal-adapter.md)                              | Zarinpal adapter: REST v4 over `fetch`, sandbox default, production only with the owner's approval flag; explicit IRR/IRT; server-side return callback                      | Accepted          |
 | [0080](0080-stripe-adapter.md)                                | Stripe adapter: REST over `fetch` (pinned API version), test mode default, live only with the owner's flag; subscription webhooks, eligibility                              | Accepted          |
+| [0081](0081-coupons.md)                                       | Coupons: database-enforced limits (counter CHECK, per-user slot index), reserve → redeem with the payment's idempotency key, rounding and provider minimum, audited CLI     | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

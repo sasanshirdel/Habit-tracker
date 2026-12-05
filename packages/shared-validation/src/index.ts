@@ -437,6 +437,15 @@ export {
   type NotificationPreferencesSaveRequest,
 } from './notifications.js';
 export {
+  COUPON_CODE_RULE,
+  COUPON_CURRENCIES,
+  COUPON_PRICE_INTERVALS,
+  COUPON_VALIDATION_LIMITS,
+  couponValidateSchema,
+  normalizeCouponCode,
+  type CouponValidateRequest,
+} from './billing.js';
+export {
   PUSH_VALIDATION_LIMITS,
   pushSubscriptionSaveSchema,
   pushUnsubscribeSchema,

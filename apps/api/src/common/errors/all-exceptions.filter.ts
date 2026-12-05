@@ -62,6 +62,7 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   AI_INVALID_OUTPUT: 'The AI answer could not be used. Try again.',
   ENTITLEMENT_REQUIRED: 'Your plan does not include this feature.',
   ENTITLEMENT_LIMIT: 'Your plan limit for this is reached.',
+  COUPON_INVALID: 'This coupon cannot be used.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

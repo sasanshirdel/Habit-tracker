@@ -74,6 +74,19 @@ export const RATE_LIMIT_CLASSES = {
     key: 'user-or-ip',
     onStoreFailure: 'deny',
   },
+  /**
+   * Coupon attempts (P9-09, ADR-0081): checking a code (`POST /billing/coupons/validate`) and,
+   * with #84, a checkout that carries a code. Per user; strict enough that guessing codes is
+   * useless (10 per 15 minutes) and fails closed, since serving without a limit is the
+   * enumeration risk.
+   */
+  coupon: {
+    name: 'coupon',
+    limit: 10,
+    windowSeconds: 900,
+    key: 'user-or-ip',
+    onStoreFailure: 'deny',
+  },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type RateLimitClassName = keyof typeof RATE_LIMIT_CLASSES;

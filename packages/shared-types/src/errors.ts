@@ -74,6 +74,9 @@ export const API_ERROR_CODES = [
   // P9-02 (ADR-0075): the user's plan does not include a feature, or a count limit is reached.
   'ENTITLEMENT_REQUIRED',
   'ENTITLEMENT_LIMIT',
+  // P9-09 (ADR-0081): one answer for every coupon that cannot be used (unknown, expired,
+  // inactive, used up, not for this plan…), so the API never reveals whether a code exists.
+  'COUPON_INVALID',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
