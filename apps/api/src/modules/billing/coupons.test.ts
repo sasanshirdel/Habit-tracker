@@ -253,6 +253,7 @@ describe('parseCouponCommand', () => {
 
   it('parses list and deactivate, and refuses bad input', () => {
     expect(parseCouponCommand(['list'])).toEqual({ command: 'list' });
+    expect(parseCouponCommand(['--', 'list'])).toEqual({ command: 'list' });
     expect(parseCouponCommand(['deactivate', '--actor', 'a', '--code', 'X1Y2'])).toEqual({
       command: 'deactivate',
       actor: 'a',

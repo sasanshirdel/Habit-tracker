@@ -62,7 +62,8 @@ const list = (value: string | undefined): string[] =>
 
 /** Parses the CLI arguments (pure; unit-tested). */
 export function parseCouponCommand(argv: readonly string[]): CouponCommand {
-  const [command, ...rest] = argv;
+  // `pnpm … coupons -- create …` may pass the `--` separator through.
+  const [command, ...rest] = argv[0] === '--' ? argv.slice(1) : argv;
   const opts = new Map<string, string>();
   const switches = new Set<string>();
   for (let i = 0; i < rest.length; i += 1) {
