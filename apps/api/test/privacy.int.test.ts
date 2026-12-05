@@ -231,6 +231,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         planAssignments: [],
         subscriptionEvents: [],
         payments: [],
+        // P9-06 (ADR-0080): provider subscriptions (Stripe).
+        paymentSubscriptions: [],
       });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
       // P6-06 (ADR-0060): generated weekly and monthly reviews are part of the reviews section.

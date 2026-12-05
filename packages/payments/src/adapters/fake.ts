@@ -11,6 +11,7 @@ import type {
   CreateCheckoutInput,
   CreateSubscriptionInput,
   GetPaymentStatusInput,
+  GetSubscriptionInput,
   PaymentAdapter,
   PaymentPurpose,
   PaymentResult,
@@ -297,6 +298,27 @@ export class FakePaymentAdapter implements PaymentAdapter {
       this.subscriptions.set(input.providerRef, canceled);
       return canceled;
     });
+  }
+
+  getSubscription(input: GetSubscriptionInput): Promise<ProviderSubscription> {
+    try {
+      requireCapability(this.capabilities, 'recurring', this.id);
+      const existing = this.subscriptions.get(input.providerRef);
+      if (!existing) throw new PaymentError('PAYMENT_NOT_FOUND', { provider: this.id });
+      return Promise.resolve(existing);
+    } catch (error) {
+      return Promise.reject(error as Error);
+    }
+  }
+
+  /** The fake has no hosted portal (`customer_portal` is not declared). */
+  createPortalSession(): Promise<never> {
+    return Promise.reject(
+      new PaymentError('CAPABILITY_NOT_SUPPORTED', {
+        provider: this.id,
+        details: { capability: 'customer_portal' },
+      }),
+    );
   }
 
   parseWebhook(request: WebhookRequest): Promise<PaymentWebhookEvent> {

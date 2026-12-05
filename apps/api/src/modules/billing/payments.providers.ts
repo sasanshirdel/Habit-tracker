@@ -18,7 +18,7 @@ import type { LifecycleEventInput } from './subscription-lifecycle.service.js';
  * `PaymentGateway` (`forCurrency`, `byProvider`); never construct an adapter. With the default
  * `PAYMENTS_PROVIDER=none` every gateway answers `PAYMENT_PROVIDER_UNAVAILABLE`. Used by the
  * webhook route and the reconciliation (P9-07, ADR-0078) and the provider return callback
- * (P9-05, ADR-0079: Zarinpal); checkout endpoints are P9-08.
+ * (P9-05, ADR-0079: Zarinpal; P9-06, ADR-0080: Stripe); checkout endpoints are P9-08.
  */
 export const PAYMENT_REGISTRY = Symbol('PAYMENT_REGISTRY');
 
@@ -36,6 +36,19 @@ export function paymentsConfigFromEnv(config: ConfigService<BaseEnv, true>): Pay
     }),
     PAYMENTS_ZARINPAL_CURRENCY: config.get('PAYMENTS_ZARINPAL_CURRENCY', { infer: true }),
     PAYMENTS_ZARINPAL_TIMEOUT_MS: config.get('PAYMENTS_ZARINPAL_TIMEOUT_MS', { infer: true }),
+    PAYMENTS_STRIPE_SECRET_KEY: config.get('PAYMENTS_STRIPE_SECRET_KEY', { infer: true }),
+    PAYMENTS_STRIPE_WEBHOOK_SECRET: config.get('PAYMENTS_STRIPE_WEBHOOK_SECRET', { infer: true }),
+    PAYMENTS_STRIPE_PRICE_PRO_MONTHLY: config.get('PAYMENTS_STRIPE_PRICE_PRO_MONTHLY', {
+      infer: true,
+    }),
+    PAYMENTS_STRIPE_PRICE_PRO_YEARLY: config.get('PAYMENTS_STRIPE_PRICE_PRO_YEARLY', {
+      infer: true,
+    }),
+    PAYMENTS_STRIPE_MODE: config.get('PAYMENTS_STRIPE_MODE', { infer: true }),
+    PAYMENTS_STRIPE_PRODUCTION_APPROVED: config.get('PAYMENTS_STRIPE_PRODUCTION_APPROVED', {
+      infer: true,
+    }),
+    PAYMENTS_STRIPE_TIMEOUT_MS: config.get('PAYMENTS_STRIPE_TIMEOUT_MS', { infer: true }),
   });
 }
 

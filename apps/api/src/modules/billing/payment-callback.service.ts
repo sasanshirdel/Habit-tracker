@@ -15,8 +15,10 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
 
 /**
  * Provider return callback (backlog P9-05, ADR-0079 §3) — where a redirect gateway sends the
- * browser back after its hosted page. Today only **Zarinpal**:
- * `GET /billing/callback/zarinpal?Authority=…&Status=OK|NOK`.
+ * browser back after its hosted page: **Zarinpal**
+ * (`GET /billing/callback/zarinpal?Authority=…&Status=OK|NOK`) and, since P9-06 (ADR-0080),
+ * **Stripe** Checkout (`GET /billing/callback/stripe?session_id=cs_…`, server-side session
+ * retrieve).
  *
  * The query is **never trusted**: `Status` is ignored and `Authority` only identifies our
  * `payments` row. The outcome always comes from a fresh server-side `verifyReturn` (Zarinpal
@@ -34,11 +36,16 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
  */
 export type PaymentReturnOutcome = 'succeeded' | 'pending' | 'failed';
 
-/** The query parameter that carries the provider reference, per redirect provider. */
-const RETURN_REF_PARAM: Readonly<Record<string, string>> = Object.freeze({
-  zarinpal: 'Authority',
-});
-const REF_PATTERN = /^[A-Za-z0-9]{8,64}$/;
+/**
+ * The query parameter that carries the provider reference, and its shape, per redirect provider:
+ * Zarinpal's `Authority`; Stripe's `session_id` (P9-06, ADR-0080: our `success_url` carries
+ * Stripe's `{CHECKOUT_SESSION_ID}` template).
+ */
+const RETURN_REF: Readonly<Record<string, { readonly param: string; readonly pattern: RegExp }>> =
+  Object.freeze({
+    zarinpal: { param: 'Authority', pattern: /^[A-Za-z0-9]{8,64}$/ },
+    stripe: { param: 'session_id', pattern: /^cs_(?:test|live)_[A-Za-z0-9]{1,250}$/ },
+  });
 
 export function outcomeOf(status: string): PaymentReturnOutcome {
   if (status === 'succeeded' || status === 'partially_refunded') return 'succeeded';
@@ -62,7 +69,7 @@ export class PaymentCallbackService {
    * With `PAYMENTS_PROVIDER=none` (production today) this is always `null`.
    */
   returnGateway(provider: string): PaymentGateway | null {
-    if (!Object.hasOwn(RETURN_REF_PARAM, provider)) return null;
+    if (!Object.hasOwn(RETURN_REF, provider)) return null;
     const configured =
       provider === this.registry.config.provider ||
       Object.values(this.registry.config.routes).includes(provider as never);
@@ -74,9 +81,11 @@ export class PaymentCallbackService {
 
   /** The provider reference from the return query, or `null` when absent or malformed. */
   refFrom(provider: string, query: Readonly<Record<string, unknown>>): string | null {
-    const name = RETURN_REF_PARAM[provider];
-    const value = name === undefined ? undefined : query[name];
-    return typeof value === 'string' && REF_PATTERN.test(value) ? value : null;
+    const spec = Object.hasOwn(RETURN_REF, provider) ? RETURN_REF[provider] : undefined;
+    const value = spec === undefined ? undefined : query[spec.param];
+    return spec !== undefined && typeof value === 'string' && spec.pattern.test(value)
+      ? value
+      : null;
   }
 
   async handleReturn(
@@ -106,7 +115,7 @@ export class PaymentCallbackService {
         idempotencyKey: `return:${row.id}:${now.getTime()}`,
         providerRef,
         expectedAmount: money(Number(row.amountMinor), row.currency),
-        returnParams: { [RETURN_REF_PARAM[provider]!]: providerRef },
+        returnParams: { [RETURN_REF[provider]!.param]: providerRef },
       });
     } catch (error) {
       if (isPaymentError(error) && error.details?.reason === 'amount_mismatch') {

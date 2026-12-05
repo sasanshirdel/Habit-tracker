@@ -118,8 +118,39 @@ export interface CreateSubscriptionInput {
 }
 
 export interface ProviderSubscription extends PaymentReference {
+  /**
+   * `pending`: not paid yet (a checkout is open); `active`: renewing; `canceled`: will not renew
+   * (canceled at period end, or already ended — see {@link endedAt}).
+   */
   readonly status: 'pending' | 'active' | 'canceled';
   readonly redirectUrl: string | null;
+  /**
+   * P9-06 (ADR-0077 amendment), optional: the provider's paid-through date (ISO 8601) when it
+   * reports one (Stripe: the subscription item's `current_period_end`).
+   */
+  readonly currentPeriodEnd?: string | null;
+  /** P9-06, optional: when the provider subscription ended for good (ISO 8601), if it has. */
+  readonly endedAt?: string | null;
+}
+
+/** P9-06 (ADR-0077 amendment): look up a provider subscription (needs `recurring`). */
+export interface GetSubscriptionInput {
+  readonly providerRef: string;
+}
+
+/** P9-06 (ADR-0077 amendment): a provider-hosted billing portal session (`customer_portal`). */
+export interface CreatePortalSessionInput {
+  readonly idempotencyKey: string;
+  /** The provider's customer reference (Stripe `cus_…`), from our subscription mapping. */
+  readonly customerRef: string;
+  /** Where the portal sends the browser back. */
+  readonly returnUrl: string;
+}
+
+export interface PortalSession {
+  readonly provider: string;
+  /** Short-lived hosted page; never logged or stored. */
+  readonly url: string;
 }
 
 export interface CancelSubscriptionInput {
@@ -142,6 +173,11 @@ export const PAYMENT_WEBHOOK_KINDS = [
   'subscription.renewed',
   'subscription.renewal_failed',
   'subscription.canceled',
+  // P9-06 (ADR-0077 amendment, Stripe): a scheduled cancel undone, a subscription that ended for
+  // good, and a verified event we deliberately do not act on (stored as `ignored`).
+  'subscription.resumed',
+  'subscription.ended',
+  'event.ignored',
 ] as const;
 export type PaymentWebhookKind = (typeof PAYMENT_WEBHOOK_KINDS)[number];
 
@@ -153,6 +189,24 @@ export interface PaymentWebhookEvent extends PaymentReference {
   readonly purpose: PaymentPurpose;
   readonly amount: Money | null;
   readonly occurredAt: string;
+  /**
+   * P9-06 (ADR-0077 amendment) — optional context a subscription provider (Stripe) sends, so an
+   * event that does not name the payment we created can still be tied to it:
+   * - `subscriptionRef` / `customerRef`: the provider subscription / customer (`sub_…`,
+   *   `cus_…`); renewals and subscription-level events are resolved through our mapping;
+   * - `paymentKey`: our own idempotency key echoed back from provider metadata (resolves the
+   *   initial payment even before the checkout-completed event has been processed);
+   * - `relatedRefs`: other provider ids of the same payment (invoice, payment intent) that later
+   *   events may use instead of `providerRef`;
+   * - `periodEnd`: the paid-through date the event reports (ISO 8601).
+   */
+  readonly subscriptionRef?: string | null;
+  readonly customerRef?: string | null;
+  readonly paymentKey?: string | null;
+  readonly relatedRefs?: readonly string[];
+  readonly periodEnd?: string | null;
+  /** P9-06: why an `event.ignored` was ignored (a short code, e.g. `unhandled_type`). */
+  readonly ignoredReason?: string;
 }
 
 /**
@@ -198,6 +252,10 @@ export interface PaymentAdapter {
   createSubscription(input: CreateSubscriptionInput): Promise<ProviderSubscription>;
   /** Only called when the profile has `recurring`. */
   cancelSubscription(input: CancelSubscriptionInput): Promise<ProviderSubscription>;
+  /** P9-06: only called when the profile has `recurring`. */
+  getSubscription(input: GetSubscriptionInput): Promise<ProviderSubscription>;
+  /** P9-06: only called when the profile has `customer_portal`. */
+  createPortalSession(input: CreatePortalSessionInput): Promise<PortalSession>;
   /**
    * Checks a webhook's signature (and its timestamp window) over the **raw** body and headers,
    * without reading the body. Adapters without `webhooks` answer `{ ok: false, reason:

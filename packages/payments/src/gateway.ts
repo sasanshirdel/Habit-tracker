@@ -4,8 +4,10 @@ import { assertMoney } from './money.js';
 import type {
   CancelSubscriptionInput,
   CreateCheckoutInput,
+  CreatePortalSessionInput,
   CreateSubscriptionInput,
   GetPaymentStatusInput,
+  GetSubscriptionInput,
   PaymentAdapter,
   PaymentGateway,
   RefundInput,
@@ -191,6 +193,29 @@ export function createPaymentGateway(
           requireCapability(caps, 'recurring', adapter.id);
         },
         () => adapter.cancelSubscription(input),
+      ),
+
+    getSubscription: (input: GetSubscriptionInput) =>
+      call(
+        'getSubscription',
+        undefined,
+        () => {
+          requireRef(input.providerRef);
+          requireCapability(caps, 'recurring', adapter.id);
+        },
+        () => adapter.getSubscription(input),
+      ),
+
+    createPortalSession: (input: CreatePortalSessionInput) =>
+      call(
+        'createPortalSession',
+        undefined,
+        () => {
+          requireKey(input.idempotencyKey);
+          requireRef(input.customerRef);
+          requireCapability(caps, 'customer_portal', adapter.id);
+        },
+        () => adapter.createPortalSession(input),
       ),
 
     // Never throws: a disabled or webhook-less adapter is simply `unsupported`.

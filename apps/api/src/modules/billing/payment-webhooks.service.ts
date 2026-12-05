@@ -33,6 +33,23 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
  *    `failed` with a retry time; `billing.payments-reconcile` retries them with backoff and
  *    dead-letters them after {@link WEBHOOK_RETRY_POLICY.maxAttempts}.
  *
+ * Subscription providers (P9-06, ADR-0080 §5 — Stripe) add, all inside the same transaction:
+ * - **resolution** beyond `(provider, provider_ref)`: the event's `related_refs` (in
+ *   `payments.provider_ref` or `payment_ref_aliases`), then — for an initial payment — our own
+ *   idempotency key echoed back in provider metadata (`payment_key`);
+ * - a **subscription mapping** (`payment_subscriptions`) written when an initial payment with a
+ *   provider subscription succeeds; a **renewal** event that names only the subscription gets
+ *   its own `payments` row (purpose `renewal`) if its amount and currency equal the mapping's;
+ * - **subscription-level** events (`subscription.canceled` / `.resumed` / `.ended`) that match
+ *   no payment are applied to the mapping's user, unless older than the newest event already
+ *   applied (`stale_event`: Stripe does not deliver in order);
+ * - **state-aware lifecycle**: a renewal paid while `past_due` is a `recover`; a failed renewal,
+ *   a cancel, resume or end that the current state makes meaningless is recorded and ignored
+ *   (`lifecycle_<reason>`), while "no subscription yet" is retried (the activation may still be
+ *   on its way);
+ * - verified events of kind `event.ignored` are stored as `ignored` (with the adapter's reason)
+ *   and never processed.
+ *
  * Never logs bodies or headers: ids, kinds, statuses and codes only.
  */
 export const WEBHOOK_RETRY_POLICY = {
@@ -47,7 +64,7 @@ export function webhookRetryDelayMs(attempts: number): number {
   return Math.min(WEBHOOK_RETRY_POLICY.baseDelayMs * 4 ** (n - 1), WEBHOOK_RETRY_POLICY.maxDelayMs);
 }
 
-export type WebhookRejectReason = 'not_found' | 'unauthorized' | 'invalid_payload';
+export type WebhookRejectReason = 'not_found' | 'unauthorized' | 'invalid_payload' | 'unavailable';
 
 /** A webhook we refuse before writing anything. Carries a reason code only. */
 export class WebhookRejected extends Error {
@@ -100,6 +117,7 @@ interface LockedPayment {
 interface LockedEvent {
   id: string;
   provider: string;
+  provider_event_id: string;
   provider_ref: string;
   kind: string;
   purpose: string;
@@ -107,6 +125,70 @@ interface LockedEvent {
   currency: string | null;
   status: string;
   attempts: number;
+  subscription_ref: string | null;
+  customer_ref: string | null;
+  payment_key: string | null;
+  related_refs: string[];
+  period_ends_at: Date | null;
+  occurred_at: Date;
+}
+
+interface LockedSubscription {
+  id: string;
+  user_id: string;
+  status: string;
+  plan_key: string | null;
+  amount_minor: bigint;
+  currency: string;
+  last_event_at: Date | null;
+}
+
+/** Kinds that concern the provider subscription rather than one payment (P9-06). */
+const SUBSCRIPTION_KINDS: ReadonlySet<string> = new Set([
+  'subscription.canceled',
+  'subscription.resumed',
+  'subscription.ended',
+]);
+
+/** Kinds that move money for one payment (a renewal row may be created for them, P9-06). */
+const PAYMENT_KINDS: ReadonlySet<string> = new Set([
+  'payment.succeeded',
+  'payment.declined',
+  'payment.pending',
+  'payment.canceled',
+  'payment.refunded',
+  'subscription.renewed',
+  'subscription.renewal_failed',
+]);
+
+const REF_TEXT = /^[A-Za-z0-9._:-]{1,256}$/;
+const PAYMENT_KEY_TEXT = /^[A-Za-z0-9._:-]{8,128}$/;
+
+/** The optional subscription-provider context of an event, validated for storage (P9-06). */
+function eventContext(event: PaymentWebhookEvent): {
+  subscriptionRef: string | null;
+  customerRef: string | null;
+  paymentKey: string | null;
+  relatedRefs: string[];
+  periodEndsAt: Date | null;
+} {
+  const ref = (value: string | null | undefined) =>
+    typeof value === 'string' && REF_TEXT.test(value) ? value : null;
+  const periodEnd = event.periodEnd ? new Date(event.periodEnd) : null;
+  return {
+    subscriptionRef: ref(event.subscriptionRef),
+    customerRef: ref(event.customerRef),
+    paymentKey:
+      typeof event.paymentKey === 'string' && PAYMENT_KEY_TEXT.test(event.paymentKey)
+        ? event.paymentKey
+        : null,
+    relatedRefs: [
+      ...new Set(
+        (event.relatedRefs ?? []).filter((r) => REF_TEXT.test(r) && r !== event.providerRef),
+      ),
+    ].slice(0, 8),
+    periodEndsAt: periodEnd && !Number.isNaN(periodEnd.getTime()) ? periodEnd : null,
+  };
 }
 
 /** A processing step that should not commit: rolled back, then recorded on the event row. */
@@ -156,6 +238,12 @@ export class PaymentWebhookService {
       if (isPaymentError(error) && error.code === 'WEBHOOK_INVALID_PAYLOAD') {
         throw new WebhookRejected('invalid_payload');
       }
+      if (isPaymentError(error) && error.code === 'PAYMENT_PROVIDER_UNAVAILABLE') {
+        // The signature was fine but a lookup the adapter needs failed (P9-06: Stripe refund →
+        // invoice). Nothing stored; the provider retries the delivery.
+        this.logger.warn({ msg: 'payment webhook deferred', provider, code: error.code });
+        throw new WebhookRejected('unavailable');
+      }
       // Signature failures and anything unexpected while verifying: one answer, no detail.
       this.logger.warn({
         msg: 'payment webhook rejected',
@@ -176,22 +264,36 @@ export class PaymentWebhookService {
       throw new WebhookRejected('invalid_payload');
     }
 
+    const ctx = eventContext(event);
+    // A verified event the adapter deliberately does not act on (P9-06): stored as `ignored`.
+    const ignored = event.kind === 'event.ignored';
+    const ignoredReason = ignored
+      ? (event.ignoredReason ?? 'ignored').replace(/[^a-z0-9_.]/g, '_').slice(0, 64)
+      : null;
     const inserted = await this.prisma.$queryRaw<{ id: string }[]>`
       INSERT INTO payment_webhook_events (
         id, provider, provider_event_id, provider_ref, kind, purpose, amount_minor, currency,
-        payload_sha256, status, occurred_at, received_at, next_attempt_at
+        payload_sha256, status, error_code, occurred_at, received_at, processed_at,
+        next_attempt_at, subscription_ref, customer_ref, payment_key, related_refs, period_ends_at
       ) VALUES (
         ${randomUUID()}::uuid, ${provider}, ${event.eventId}, ${event.providerRef}, ${event.kind},
         ${event.purpose}, ${event.amount ? BigInt(event.amount.amountMinor) : null},
         ${event.amount?.currency ?? null},
-        ${createHash('sha256').update(rawBody, 'utf8').digest('hex')}, 'received',
-        ${occurredAt}, ${now}, ${now}
+        ${createHash('sha256').update(rawBody, 'utf8').digest('hex')},
+        ${ignored ? 'ignored' : 'received'}, ${ignoredReason},
+        ${occurredAt}, ${now}, ${ignored ? now : null}, ${ignored ? null : now},
+        ${ctx.subscriptionRef}, ${ctx.customerRef}, ${ctx.paymentKey},
+        ${ctx.relatedRefs}::text[], ${ctx.periodEndsAt}
       )
       ON CONFLICT (provider, provider_event_id) DO NOTHING
       RETURNING id`;
     if (inserted.length === 0) {
       this.logger.log({ msg: 'payment webhook duplicate', provider, kind: event.kind });
       return 'duplicate';
+    }
+    if (ignored) {
+      this.logger.log({ msg: 'payment webhook ignored', provider, code: ignoredReason });
+      return 'ignored';
     }
     const outcome = await this.process(inserted[0]!.id, now);
     return outcome === 'skipped' ? 'duplicate' : outcome;
@@ -206,7 +308,9 @@ export class PaymentWebhookService {
     try {
       const outcome = await this.prisma.$transaction(async (tx) => {
         const rows = await tx.$queryRaw<LockedEvent[]>`
-          SELECT id, provider, provider_ref, kind, purpose, amount_minor, currency, status, attempts
+          SELECT id, provider, provider_event_id, provider_ref, kind, purpose, amount_minor,
+                 currency, status, attempts, subscription_ref, customer_ref, payment_key,
+                 related_refs, period_ends_at, occurred_at
           FROM payment_webhook_events WHERE id = ${eventId}::uuid FOR UPDATE`;
         const row = rows[0];
         if (!row || (row.status !== 'received' && row.status !== 'failed')) return 'skipped';
@@ -251,16 +355,19 @@ export class PaymentWebhookService {
     attempts: number,
     now: Date,
   ): Promise<WebhookProcessOutcome> {
-    const payments = await tx.$queryRaw<LockedPayment[]>`
-      SELECT id, user_id, status, purpose, plan_key, amount_minor, currency, period_ends_at
-      FROM payments WHERE provider = ${row.provider} AND provider_ref = ${row.provider_ref}
-      FOR UPDATE`;
-    const payment = payments[0];
+    let payment = await this.resolvePayment(tx, row);
+    if (!payment && SUBSCRIPTION_KINDS.has(row.kind)) {
+      return this.applySubscriptionEvent(tx, row, attempts, now);
+    }
+    if (!payment && row.purpose !== 'initial' && PAYMENT_KINDS.has(row.kind)) {
+      payment = await this.renewalPayment(tx, row, now);
+    }
     if (!payment) {
       // A reference we never created: possibly our own row is not committed yet (race with the
       // checkout) — retry, then dead-letter (a mismatch the reconciliation report counts).
       throw new ProcessFailure('unknown_reference', false);
     }
+    await this.recordAliases(tx, row, payment);
     if (
       row.amount_minor !== null &&
       (row.amount_minor !== payment.amount_minor || row.currency !== payment.currency)
@@ -269,6 +376,15 @@ export class PaymentWebhookService {
       throw new ProcessFailure('amount_mismatch', true);
     }
     const kind = row.kind as PaymentWebhookKind;
+    if (
+      kind === 'payment.succeeded' &&
+      payment.purpose === 'initial' &&
+      row.subscription_ref !== null
+    ) {
+      // The mapping is written whichever event about the first payment is processed first —
+      // also when the payment was already settled (by the return callback or another event).
+      await this.upsertSubscription(tx, row, payment, now);
+    }
     const current = payment.status as PaymentStatus;
     const target = STATUS_OF_KIND[kind];
     const purpose = (payment.purpose as PaymentPurpose) ?? (row.purpose as PaymentPurpose);
@@ -293,10 +409,11 @@ export class PaymentWebhookService {
     }
     const input = lifecycleInputForPayment(
       { source: 'webhook', kind, purpose, provider: row.provider, ref: row.provider_ref },
-      lifecyclePeriodEnd(kind, purpose, payment.period_ends_at),
+      lifecyclePeriodEnd(kind, purpose, payment.period_ends_at ?? row.period_ends_at),
     );
+    let noop: string | null = null;
     if (input !== null) {
-      await this.lifecycle.applyIn(tx, {
+      noop = await this.applyLifecycle(tx, {
         userId: payment.user_id,
         event: input.event as SubscriptionEvent,
         eventKey: input.eventKey,
@@ -306,9 +423,258 @@ export class PaymentWebhookService {
         now,
       });
     }
-    const status = changed || input !== null ? 'processed' : 'ignored';
-    await this.finish(tx, row.id, payment, status, attempts, now, null);
+    const status = changed || (input !== null && noop === null) ? 'processed' : 'ignored';
+    await this.finish(tx, row.id, payment, status, attempts, now, noop);
     return status;
+  }
+
+  /**
+   * Applies a provider-driven lifecycle event; returns `null` when applied, or a code when the
+   * current state makes it meaningless (P9-06, state-aware): a renewal paid while `past_due` is
+   * a `recover`; `payment_failed` outside `active`, and a cancel / resume / expire the state
+   * does not allow, are no-ops. "No subscription yet" is rethrown (retried: the activation may
+   * still arrive out of order).
+   */
+  private async applyLifecycle(
+    tx: DatabaseTransaction,
+    input: Parameters<SubscriptionLifecycleService['applyIn']>[1],
+  ): Promise<string | null> {
+    try {
+      await this.lifecycle.applyIn(tx, input);
+      return null;
+    } catch (error) {
+      if (!(error instanceof SubscriptionTransitionError)) throw error;
+      if (
+        error.reason === 'invalid_transition' &&
+        input.event === 'renew' &&
+        error.from === 'past_due'
+      ) {
+        await this.lifecycle.applyIn(tx, { ...input, event: 'recover' });
+        return null;
+      }
+      const tolerated: readonly SubscriptionEvent[] = [
+        'payment_failed',
+        'cancel',
+        'resume',
+        'expire',
+      ];
+      if (
+        tolerated.includes(input.event) &&
+        (error.reason === 'invalid_transition' || error.reason === 'period_over')
+      ) {
+        return `lifecycle_${error.reason}`;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * The payment an event names (P9-06): by its reference or a related one (`payments` or
+   * `payment_ref_aliases`), then — for an initial payment — by our idempotency key echoed back
+   * in provider metadata. Locked `FOR UPDATE`.
+   */
+  private async resolvePayment(
+    tx: DatabaseTransaction,
+    row: LockedEvent,
+  ): Promise<LockedPayment | undefined> {
+    const refs = [row.provider_ref, ...(row.related_refs ?? [])];
+    const direct = await tx.$queryRaw<LockedPayment[]>`
+      SELECT id, user_id, status, purpose, plan_key, amount_minor, currency, period_ends_at
+      FROM payments WHERE provider = ${row.provider} AND provider_ref = ANY(${refs}::text[])
+      ORDER BY (provider_ref = ${row.provider_ref}) DESC, created_at ASC
+      LIMIT 1 FOR UPDATE`;
+    if (direct[0]) return direct[0];
+    const aliased = await tx.$queryRaw<LockedPayment[]>`
+      SELECT p.id, p.user_id, p.status, p.purpose, p.plan_key, p.amount_minor, p.currency,
+             p.period_ends_at
+      FROM payment_ref_aliases a JOIN payments p ON p.id = a.payment_id
+      WHERE a.provider = ${row.provider} AND a.ref = ANY(${refs}::text[])
+      ORDER BY a.created_at ASC LIMIT 1 FOR UPDATE OF p`;
+    if (aliased[0]) return aliased[0];
+    if (
+      row.payment_key !== null &&
+      row.purpose === 'initial' &&
+      !SUBSCRIPTION_KINDS.has(row.kind)
+    ) {
+      const byKey = await tx.$queryRaw<LockedPayment[]>`
+        SELECT id, user_id, status, purpose, plan_key, amount_minor, currency, period_ends_at
+        FROM payments WHERE provider = ${row.provider} AND idempotency_key = ${row.payment_key}
+        FOR UPDATE`;
+      return byKey[0];
+    }
+    return undefined;
+  }
+
+  /** Remembers the event's other ids for this payment (first writer wins; never re-pointed). */
+  private async recordAliases(
+    tx: DatabaseTransaction,
+    row: LockedEvent,
+    payment: LockedPayment,
+  ): Promise<void> {
+    const refs = [row.provider_ref, ...(row.related_refs ?? [])];
+    for (const ref of new Set(refs)) {
+      await tx.$executeRaw`
+        INSERT INTO payment_ref_aliases (id, payment_id, user_id, provider, ref, created_at)
+        SELECT ${randomUUID()}::uuid, ${payment.id}::uuid, ${payment.user_id}::uuid,
+               ${row.provider}, ${ref}, now()
+        WHERE NOT EXISTS (
+          SELECT 1 FROM payments WHERE provider = ${row.provider} AND provider_ref = ${ref}
+        )
+        ON CONFLICT (provider, ref) DO NOTHING`;
+    }
+  }
+
+  private async lockSubscription(
+    tx: DatabaseTransaction,
+    provider: string,
+    subscriptionRef: string,
+  ): Promise<LockedSubscription | undefined> {
+    const rows = await tx.$queryRaw<LockedSubscription[]>`
+      SELECT id, user_id, status, plan_key, amount_minor, currency, last_event_at
+      FROM payment_subscriptions WHERE provider = ${provider} AND subscription_ref = ${subscriptionRef}
+      FOR UPDATE`;
+    return rows[0];
+  }
+
+  /**
+   * The subscription mapping for an initial payment (created, or completed with the customer
+   * and period). A mapping that belongs to another user is never re-pointed: dead letter.
+   */
+  private async upsertSubscription(
+    tx: DatabaseTransaction,
+    row: LockedEvent,
+    payment: LockedPayment,
+    now: Date,
+  ): Promise<LockedSubscription> {
+    const subscriptionRef = row.subscription_ref as string;
+    const rows = await tx.$queryRaw<LockedSubscription[]>`
+      INSERT INTO payment_subscriptions (
+        id, user_id, provider, subscription_ref, customer_ref, initial_payment_id, plan_key,
+        amount_minor, currency, status, current_period_end, created_at, updated_at
+      ) VALUES (
+        ${randomUUID()}::uuid, ${payment.user_id}::uuid, ${row.provider}, ${subscriptionRef},
+        ${row.customer_ref}, ${payment.id}::uuid, ${payment.plan_key}, ${payment.amount_minor},
+        ${payment.currency}, 'active', ${row.period_ends_at ?? payment.period_ends_at}, ${now}, ${now}
+      )
+      ON CONFLICT (provider, subscription_ref) DO UPDATE SET
+        customer_ref = COALESCE(payment_subscriptions.customer_ref, EXCLUDED.customer_ref),
+        initial_payment_id = COALESCE(payment_subscriptions.initial_payment_id, EXCLUDED.initial_payment_id),
+        current_period_end = COALESCE(payment_subscriptions.current_period_end, EXCLUDED.current_period_end),
+        updated_at = EXCLUDED.updated_at
+      WHERE payment_subscriptions.user_id = EXCLUDED.user_id
+      RETURNING id, user_id, status, plan_key, amount_minor, currency, last_event_at`;
+    if (!rows[0]) throw new ProcessFailure('subscription_owner_mismatch', true);
+    return rows[0];
+  }
+
+  /**
+   * A renewal (or a failed renewal) that names only the provider subscription: a new
+   * `payments` row (purpose from the event) for the mapping's user — only when the amount and
+   * currency are exactly the recurring ones we sell (else dead letter, never paid).
+   */
+  private async renewalPayment(
+    tx: DatabaseTransaction,
+    row: LockedEvent,
+    now: Date,
+  ): Promise<LockedPayment | undefined> {
+    if (row.subscription_ref === null || row.amount_minor === null) return undefined;
+    const subscription = await this.lockSubscription(tx, row.provider, row.subscription_ref);
+    if (!subscription) return undefined;
+    if (row.amount_minor !== subscription.amount_minor || row.currency !== subscription.currency) {
+      throw new ProcessFailure('amount_mismatch', true);
+    }
+    const id = randomUUID();
+    await tx.$executeRaw`
+      INSERT INTO payments (
+        id, user_id, provider, provider_ref, purpose, plan_key, amount_minor, currency, status,
+        idempotency_key, period_ends_at, created_at, updated_at
+      ) VALUES (
+        ${id}::uuid, ${subscription.user_id}::uuid, ${row.provider}, ${row.provider_ref},
+        ${row.purpose}, ${subscription.plan_key}, ${subscription.amount_minor},
+        ${subscription.currency}, 'pending', ${`webhook:${row.id}`}, ${row.period_ends_at},
+        ${now}, ${now}
+      )`;
+    const rows = await tx.$queryRaw<LockedPayment[]>`
+      SELECT id, user_id, status, purpose, plan_key, amount_minor, currency, period_ends_at
+      FROM payments WHERE id = ${id}::uuid FOR UPDATE`;
+    return rows[0];
+  }
+
+  /**
+   * `subscription.canceled` / `.resumed` / `.ended` for a provider subscription (P9-06): the
+   * mapping's user gets `cancel` / `resume` / `expire` (event key from the provider event id, so
+   * a later cancel after a resume is a new event), unless a newer event was already applied.
+   */
+  private async applySubscriptionEvent(
+    tx: DatabaseTransaction,
+    row: LockedEvent,
+    attempts: number,
+    now: Date,
+  ): Promise<WebhookProcessOutcome> {
+    if (row.subscription_ref === null) throw new ProcessFailure('unknown_reference', false);
+    let subscription = await this.lockSubscription(tx, row.provider, row.subscription_ref);
+    if (!subscription && row.payment_key !== null) {
+      // Out of order: the subscription event came before the checkout's. Our key in the
+      // subscription metadata still names the initial payment.
+      const initial = await tx.$queryRaw<LockedPayment[]>`
+        SELECT id, user_id, status, purpose, plan_key, amount_minor, currency, period_ends_at
+        FROM payments WHERE provider = ${row.provider} AND idempotency_key = ${row.payment_key}
+        FOR UPDATE`;
+      if (initial[0]) subscription = await this.upsertSubscription(tx, row, initial[0], now);
+    }
+    if (!subscription) throw new ProcessFailure('unknown_reference', false);
+    const done = async (status: 'processed' | 'ignored', code: string | null) => {
+      await tx.paymentWebhookEvent.update({
+        where: { id: row.id },
+        data: {
+          status,
+          attempts,
+          errorCode: code,
+          userId: subscription.user_id,
+          processedAt: now,
+          nextAttemptAt: null,
+        },
+      });
+      return status;
+    };
+    if (
+      subscription.last_event_at !== null &&
+      row.occurred_at.getTime() < subscription.last_event_at.getTime()
+    ) {
+      return done('ignored', 'stale_event');
+    }
+    if (subscription.status === 'ended' && row.kind !== 'subscription.ended') {
+      return done('ignored', 'subscription_ended');
+    }
+    const status =
+      row.kind === 'subscription.ended'
+        ? 'ended'
+        : row.kind === 'subscription.canceled'
+          ? 'cancel_scheduled'
+          : 'active';
+    await tx.$executeRaw`
+      UPDATE payment_subscriptions SET
+        status = ${status},
+        current_period_end = COALESCE(${row.period_ends_at}, current_period_end),
+        last_event_at = ${row.occurred_at},
+        updated_at = ${now}
+      WHERE id = ${subscription.id}::uuid`;
+    const input = lifecycleInputForPayment({
+      source: 'webhook',
+      kind: row.kind as PaymentWebhookKind,
+      purpose: row.purpose as PaymentPurpose,
+      provider: row.provider,
+      ref: row.provider_event_id,
+    });
+    if (input === null) return done('ignored', null);
+    const noop = await this.applyLifecycle(tx, {
+      userId: subscription.user_id,
+      event: input.event as SubscriptionEvent,
+      eventKey: input.eventKey,
+      source: input.source,
+      now,
+    });
+    return done(noop === null ? 'processed' : 'ignored', noop);
   }
 
   private async finish(
