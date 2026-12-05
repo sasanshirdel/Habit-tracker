@@ -8,6 +8,15 @@ import {
   type ZarinpalMode,
   type ZarinpalWireCurrency,
 } from './adapters/zarinpal.js';
+import {
+  STRIPE_DEFAULT_TIMEOUT_MS,
+  STRIPE_PRICE_ID_PATTERN,
+  STRIPE_SECRET_KEY_PATTERN,
+  STRIPE_WEBHOOK_SECRET_PATTERN,
+  StripePaymentAdapter,
+  type StripeMode,
+  type StripePrices,
+} from './adapters/stripe.js';
 import { createPaymentGateway, type PaymentGatewayDeps } from './gateway.js';
 import { PAYMENT_CURRENCIES, type PaymentCurrency } from './money.js';
 import { MIN_WEBHOOK_SECRET_LENGTH } from './webhook-signature.js';
@@ -39,10 +48,24 @@ import type { PaymentAdapter, PaymentGateway } from './types.js';
  *   - `PAYMENTS_ZARINPAL_TIMEOUT_MS` — per HTTP call, 1000–30000 (default 10000);
  *   - `PAYMENTS_PROVIDER_USD=zarinpal` is refused (Zarinpal charges IRR only).
  *
+ * - `stripe` (P9-06, ADR-0080; USD only — route it with `PAYMENTS_PROVIDER_USD=stripe`):
+ *   - `PAYMENTS_STRIPE_SECRET_KEY` — **required**; `sk_test_…` / `rk_test_…` in test mode,
+ *     `sk_live_…` / `rk_live_…` in live mode; validated here, kept off the enumerable config and
+ *     never logged or echoed;
+ *   - `PAYMENTS_STRIPE_WEBHOOK_SECRET` — **required**; one or more `whsec_…` endpoint secrets,
+ *     comma-separated (old and new while rotating; all verify); never logged;
+ *   - `PAYMENTS_STRIPE_PRICE_PRO_MONTHLY`, `PAYMENTS_STRIPE_PRICE_PRO_YEARLY` — `price_…` ids
+ *     of the USD prices (optional; a subscription for an unconfigured interval is refused);
+ *   - `PAYMENTS_STRIPE_MODE` — `test` (default) or `live`. **Live mode, or a live key, refuses
+ *     to boot unless `PAYMENTS_STRIPE_PRODUCTION_APPROVED=true`**, which the owner sets only
+ *     after the eligibility checklist (ADR-0080 §6). Test mode refuses `NODE_ENV=production`;
+ *   - `PAYMENTS_STRIPE_TIMEOUT_MS` — per HTTP call, 1000–30000 (default 10000);
+ *   - `PAYMENTS_PROVIDER_IRR=stripe` is refused (Stripe is the USD provider).
+ *
  * Adding a real provider = one adapter + one id in {@link PAYMENT_PROVIDER_IDS} + its factory in
  * {@link PAYMENT_ADAPTERS}, behind the owner decision and a security review.
  */
-export const PAYMENT_PROVIDER_IDS = ['none', 'fake', 'zarinpal'] as const;
+export const PAYMENT_PROVIDER_IDS = ['none', 'fake', 'zarinpal', 'stripe'] as const;
 export type PaymentProviderId = (typeof PAYMENT_PROVIDER_IDS)[number];
 
 const emptyToUndefined = (value: unknown) =>
@@ -71,6 +94,21 @@ export const paymentsEnvShape = {
     emptyToUndefined,
     z.coerce.number().int().min(1_000).max(30_000).optional(),
   ),
+  // Stripe (P9-06, ADR-0080). Keys and secrets are plain strings here and validated in
+  // `resolvePaymentsConfig`, so no schema error can ever echo them.
+  PAYMENTS_STRIPE_SECRET_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  PAYMENTS_STRIPE_WEBHOOK_SECRET: z.preprocess(emptyToUndefined, z.string().optional()),
+  PAYMENTS_STRIPE_PRICE_PRO_MONTHLY: z.preprocess(emptyToUndefined, z.string().optional()),
+  PAYMENTS_STRIPE_PRICE_PRO_YEARLY: z.preprocess(emptyToUndefined, z.string().optional()),
+  PAYMENTS_STRIPE_MODE: z.preprocess(emptyToUndefined, z.enum(['test', 'live']).optional()),
+  PAYMENTS_STRIPE_PRODUCTION_APPROVED: z.preprocess(
+    emptyToUndefined,
+    z.enum(['true', 'false']).optional(),
+  ),
+  PAYMENTS_STRIPE_TIMEOUT_MS: z.preprocess(
+    emptyToUndefined,
+    z.coerce.number().int().min(1_000).max(30_000).optional(),
+  ),
 };
 
 export const paymentsEnvSchema = z.object(paymentsEnvShape);
@@ -87,6 +125,20 @@ export interface PaymentsConfig {
   readonly fakeWebhookSecret?: string;
   /** Zarinpal settings, set only when `zarinpal` is configured (merchant id non-enumerable). */
   readonly zarinpal?: ZarinpalSettings;
+  /** Stripe settings, set only when `stripe` is configured (key and secrets non-enumerable). */
+  readonly stripe?: StripeSettings;
+}
+
+export interface StripeSettings {
+  readonly mode: StripeMode;
+  readonly timeoutMs: number;
+  readonly prices: StripePrices;
+  /** `PAYMENTS_STRIPE_PRODUCTION_APPROVED=true` (always true in live mode). */
+  readonly productionApproved: boolean;
+  /** Non-enumerable: never serialised or logged. */
+  readonly secretKey: string;
+  /** Non-enumerable: never serialised or logged. */
+  readonly webhookSecrets: readonly string[];
 }
 
 export interface ZarinpalSettings {
@@ -140,7 +192,77 @@ export function resolvePaymentsConfig(
       enumerable: true,
     });
   }
+  if (used.has('stripe')) {
+    Object.defineProperty(config, 'stripe', { value: resolveStripe(env), enumerable: true });
+  }
   return Object.freeze(config);
+}
+
+/** Stripe's startup rules (ADR-0080 §3). Messages name settings only, never values. */
+function resolveStripe(env: PaymentsEnv & { readonly NODE_ENV: string }): StripeSettings {
+  if (env.PAYMENTS_PROVIDER_IRR === 'stripe') {
+    throw new PaymentsConfigError(
+      'PAYMENTS_PROVIDER_IRR=stripe is not allowed: Stripe is the USD provider (IRR goes through Zarinpal).',
+    );
+  }
+  const key = env.PAYMENTS_STRIPE_SECRET_KEY;
+  const keyMode = typeof key === 'string' ? STRIPE_SECRET_KEY_PATTERN.exec(key)?.[1] : undefined;
+  if (typeof key !== 'string' || keyMode === undefined) {
+    throw new PaymentsConfigError(
+      'PAYMENTS_STRIPE_SECRET_KEY must be set to a Stripe secret key (sk_test_… in test mode) when stripe is configured.',
+    );
+  }
+  const mode: StripeMode = env.PAYMENTS_STRIPE_MODE ?? 'test';
+  const productionApproved = env.PAYMENTS_STRIPE_PRODUCTION_APPROVED === 'true';
+  if ((mode === 'live' || keyMode === 'live') && !productionApproved) {
+    throw new PaymentsConfigError(
+      'Stripe live mode (PAYMENTS_STRIPE_MODE=live or a live key) needs PAYMENTS_STRIPE_PRODUCTION_APPROVED=true, which only the owner sets after the eligibility checklist (ADR-0080). Refusing to start.',
+    );
+  }
+  if (keyMode !== mode) {
+    throw new PaymentsConfigError(
+      `PAYMENTS_STRIPE_SECRET_KEY must be a ${mode} key (sk_${mode}_… or rk_${mode}_…) when PAYMENTS_STRIPE_MODE=${mode}.`,
+    );
+  }
+  if (mode === 'test' && env.NODE_ENV === 'production') {
+    throw new PaymentsConfigError(
+      'PAYMENTS_STRIPE_MODE=test is not allowed with NODE_ENV=production: test payments would grant real entitlements.',
+    );
+  }
+  const secrets = (env.PAYMENTS_STRIPE_WEBHOOK_SECRET ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  if (secrets.length === 0 || !secrets.every((s) => STRIPE_WEBHOOK_SECRET_PATTERN.test(s))) {
+    throw new PaymentsConfigError(
+      'PAYMENTS_STRIPE_WEBHOOK_SECRET must list one or more whsec_… signing secrets (comma-separated while rotating) when stripe is configured.',
+    );
+  }
+  const prices: { month?: string; year?: string } = {};
+  for (const [interval, value] of [
+    ['month', env.PAYMENTS_STRIPE_PRICE_PRO_MONTHLY],
+    ['year', env.PAYMENTS_STRIPE_PRICE_PRO_YEARLY],
+  ] as const) {
+    if (value === undefined) continue;
+    if (!STRIPE_PRICE_ID_PATTERN.test(value)) {
+      throw new PaymentsConfigError(
+        `PAYMENTS_STRIPE_PRICE_PRO_${interval === 'month' ? 'MONTHLY' : 'YEARLY'} must be a Stripe price id (price_…).`,
+      );
+    }
+    prices[interval] = value;
+  }
+  const settings = {
+    mode,
+    timeoutMs: env.PAYMENTS_STRIPE_TIMEOUT_MS ?? STRIPE_DEFAULT_TIMEOUT_MS,
+    prices: Object.freeze(prices),
+    productionApproved,
+  };
+  Object.defineProperty(settings, 'secretKey', { value: key, enumerable: false });
+  Object.defineProperty(settings, 'webhookSecrets', {
+    value: Object.freeze(secrets),
+    enumerable: false,
+  });
+  return Object.freeze(settings) as StripeSettings;
 }
 
 /** Zarinpal's startup rules (ADR-0079 §5). Messages name settings only, never values. */
@@ -195,6 +317,17 @@ export const PAYMENT_ADAPTERS: Readonly<Record<PaymentProviderId, PaymentAdapter
         merchantId: settings.merchantId,
         mode: settings.mode,
         currency: settings.currency,
+        timeoutMs: settings.timeoutMs,
+      });
+    },
+    stripe: (config) => {
+      const settings = config.stripe;
+      if (!settings) throw new PaymentsConfigError('stripe is not configured.');
+      return new StripePaymentAdapter({
+        secretKey: settings.secretKey,
+        mode: settings.mode,
+        webhookSecrets: settings.webhookSecrets,
+        prices: settings.prices,
         timeoutMs: settings.timeoutMs,
       });
     },

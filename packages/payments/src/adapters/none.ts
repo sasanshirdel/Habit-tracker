@@ -28,6 +28,8 @@ export class NonePaymentAdapter implements PaymentAdapter {
   refund = () => this.unavailable<never>();
   createSubscription = () => this.unavailable<never>();
   cancelSubscription = () => this.unavailable<never>();
+  getSubscription = () => this.unavailable<never>();
+  createPortalSession = () => this.unavailable<never>();
   parseWebhook = () => this.unavailable<never>();
   verifyWebhook = (): WebhookVerification => ({ ok: false, reason: 'unsupported' });
 }

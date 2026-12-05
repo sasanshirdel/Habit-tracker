@@ -61,7 +61,12 @@ export const baseEnvSchema = logEnvSchema.extend({
   // `fake` is refused unless NODE_ENV is development or test. Zarinpal (P9-05, ADR-0079):
   // PAYMENTS_ZARINPAL_MERCHANT_ID (required, never logged), PAYMENTS_ZARINPAL_MODE (sandbox
   // default; production refuses to boot without PAYMENTS_ZARINPAL_PRODUCTION_APPROVED=true),
-  // PAYMENTS_ZARINPAL_CURRENCY (IRR|IRT), PAYMENTS_ZARINPAL_TIMEOUT_MS.
+  // PAYMENTS_ZARINPAL_CURRENCY (IRR|IRT), PAYMENTS_ZARINPAL_TIMEOUT_MS. Stripe (P9-06, ADR-0080):
+  // PAYMENTS_STRIPE_SECRET_KEY (sk_test_ in test mode; never logged or echoed),
+  // PAYMENTS_STRIPE_WEBHOOK_SECRET (whsec_, comma-separated while rotating),
+  // PAYMENTS_STRIPE_PRICE_PRO_MONTHLY / _YEARLY, PAYMENTS_STRIPE_MODE (test default; live or a
+  // live key refuses to boot without PAYMENTS_STRIPE_PRODUCTION_APPROVED=true),
+  // PAYMENTS_STRIPE_TIMEOUT_MS.
   ...paymentsEnvShape,
 });
 

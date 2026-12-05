@@ -20,7 +20,9 @@ const FORWARDED_HEADERS = /^(content-type|[a-z0-9-]*-signature|[a-z0-9-]*-timest
  *   `PAYMENTS_PROVIDER=none` (production today) the route does nothing; Zarinpal (redirect-only)
  *   will answer 404 here too.
  * - Bad signature / replayed timestamp → 401 `UNAUTHENTICATED`, unparseable event → 400
- *   `BAD_REQUEST`; fixed messages, nothing written, nothing echoed.
+ *   `BAD_REQUEST`; fixed messages, nothing written, nothing echoed. A verified event whose
+ *   adapter needs a provider lookup that failed (P9-06: a Stripe refund's invoice) → 503
+ *   `SERVICE_UNAVAILABLE`, nothing written — the provider retries.
  * - 200 `{ received: true }` for a processed, ignored, failed (retried later) or duplicate event:
  *   once the signature is verified and the event is stored, the provider must stop resending.
  * - `@ApiExclude()`: machine-to-machine, not part of the client API documentation.
@@ -49,6 +51,15 @@ export class PaymentWebhooksController {
         if (error.reason === 'not_found') throw notFound();
         if (error.reason === 'invalid_payload') {
           throw new ApiException(HttpStatus.BAD_REQUEST, 'BAD_REQUEST', 'Webhook rejected.');
+        }
+        if (error.reason === 'unavailable') {
+          // Verified, but a provider lookup it needs failed (P9-06): nothing stored, the
+          // provider retries the delivery.
+          throw new ApiException(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            'SERVICE_UNAVAILABLE',
+            'Webhook deferred.',
+          );
         }
         throw new ApiException(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Webhook rejected.');
       }

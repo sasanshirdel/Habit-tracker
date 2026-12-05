@@ -13,6 +13,8 @@ import type { PaymentPurpose, PaymentStatus, PaymentWebhookKind } from './types.
  * | renewal failed / declined on renewal | renewal  | `payment_failed` |
  * | refunded (full)                      | any      | `refund`         |
  * | provider subscription canceled       | any      | `cancel`         |
+ * | provider subscription resumed (P9-06)| any      | `resume`         |
+ * | provider subscription ended (P9-06)  | any      | `expire`         |
  * | pending, canceled checkout, declined initial/recovery, partial refund | — | none |
  *
  * A declined *initial* checkout creates nothing (there is no subscription yet); a partial refund
@@ -25,6 +27,8 @@ export const PAYMENT_LIFECYCLE_EVENTS = [
   'payment_failed',
   'refund',
   'cancel',
+  'resume',
+  'expire',
 ] as const;
 export type PaymentLifecycleEvent = (typeof PAYMENT_LIFECYCLE_EVENTS)[number];
 
@@ -62,6 +66,10 @@ export function lifecycleEventFor(outcome: PaymentOutcome): PaymentLifecycleEven
       return 'refund';
     case 'subscription.canceled':
       return 'cancel';
+    case 'subscription.resumed':
+      return 'resume';
+    case 'subscription.ended':
+      return 'expire';
     default:
       return null;
   }

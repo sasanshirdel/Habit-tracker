@@ -232,6 +232,72 @@ describe('payments settings (P9-04, ADR-0077)', () => {
     }
   });
 
+  it('stripe (P9-06, ADR-0080): test mode by default, live only with the owner flag, secrets never echoed', () => {
+    // Assembled at run time: no Stripe-shaped secret literal in the repository.
+    const key = ['sk', 'test', 'EnvTestKeyNotARealSecretValue'].join('_');
+    const liveKey = ['sk', 'live', 'EnvTestKeyNotARealSecretValue'].join('_');
+    const whsec = ['whsec', 'EnvTestSigningSecretNotRealAbcd'].join('_');
+    const stripe = {
+      PAYMENTS_PROVIDER_USD: 'stripe',
+      PAYMENTS_STRIPE_SECRET_KEY: key,
+      PAYMENTS_STRIPE_WEBHOOK_SECRET: whsec,
+    };
+    for (const validate of [validateEnv, validateWorkerEnv]) {
+      const env = validate({ ...required, NODE_ENV: 'test', ...stripe });
+      expect(env.PAYMENTS_PROVIDER_USD).toBe('stripe');
+      expect(env.PAYMENTS_STRIPE_MODE).toBeUndefined();
+      let message = '';
+      try {
+        validate({
+          ...required,
+          NODE_ENV: 'production',
+          ...stripe,
+          PAYMENTS_STRIPE_MODE: 'live',
+          PAYMENTS_STRIPE_SECRET_KEY: liveKey,
+        });
+      } catch (e) {
+        expect(e).toBeInstanceOf(EnvValidationError);
+        message = (e as Error).message;
+      }
+      expect(message).toMatch(/PAYMENTS_STRIPE_PRODUCTION_APPROVED=true/);
+      expect(message).not.toContain(liveKey);
+      expect(message).not.toContain(whsec);
+      // A live key alone (mode left at test) refuses too.
+      expect(() =>
+        validate({ ...required, NODE_ENV: 'test', ...stripe, PAYMENTS_STRIPE_SECRET_KEY: liveKey }),
+      ).toThrow(/PAYMENTS_STRIPE_PRODUCTION_APPROVED=true/);
+      expect(() => validate({ ...required, NODE_ENV: 'production', ...stripe })).toThrow(
+        /PAYMENTS_STRIPE_MODE=test is not allowed with NODE_ENV=production/,
+      );
+      expect(
+        validate({
+          ...required,
+          NODE_ENV: 'production',
+          ...stripe,
+          PAYMENTS_STRIPE_MODE: 'live',
+          PAYMENTS_STRIPE_SECRET_KEY: liveKey,
+          PAYMENTS_STRIPE_PRODUCTION_APPROVED: 'true',
+        }).PAYMENTS_STRIPE_MODE,
+      ).toBe('live');
+      expect(() =>
+        validate({ ...required, NODE_ENV: 'test', PAYMENTS_PROVIDER_USD: 'stripe' }),
+      ).toThrow(/PAYMENTS_STRIPE_SECRET_KEY must be set/);
+      let keyMessage = '';
+      try {
+        validate({
+          ...required,
+          NODE_ENV: 'test',
+          ...stripe,
+          PAYMENTS_STRIPE_SECRET_KEY: `${key}!`,
+        });
+      } catch (e) {
+        keyMessage = (e as Error).message;
+      }
+      expect(keyMessage).toMatch(/PAYMENTS_STRIPE_SECRET_KEY/);
+      expect(keyMessage).not.toContain(key);
+    }
+  });
+
   it('the API has the web app origin for payment return redirects (P9-05)', () => {
     expect(validateEnv(required).WEB_APP_URL).toBe('http://localhost:3000');
     expect(validateEnv({ ...required, WEB_APP_URL: 'https://app.example/' }).WEB_APP_URL).toBe(

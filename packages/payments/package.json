@@ -2,7 +2,7 @@
   "name": "@habit/payments",
   "version": "0.0.0",
   "private": true,
-  "description": "Server-only, provider-agnostic payment layer: adapter interface, explicit capability model, registry, money type, conformance kit, the in-memory fake adapter (ADR-0077) and the Zarinpal adapter over the built-in fetch (ADR-0079). No vendor SDK.",
+  "description": "Server-only, provider-agnostic payment layer: adapter interface, explicit capability model, registry, money type, conformance kit, the in-memory fake adapter (ADR-0077) and the Zarinpal (ADR-0079) and Stripe (ADR-0080) adapters over the built-in fetch. No vendor SDK.",
   "type": "module",
   "exports": {
     ".": {

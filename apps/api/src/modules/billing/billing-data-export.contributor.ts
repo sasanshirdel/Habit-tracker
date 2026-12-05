@@ -6,7 +6,8 @@ import type { DatabaseTransaction } from '../../database/index.js';
  * The billing section (`billing`) of the user's data export (P9-01, ADR-0074, ADR-0025): every
  * plan assignment of the user with the plan key and version it pointed at, and (P9-03, ADR-0076)
  * the subscription lifecycle history (the internal idempotency key is not exported), and (P9-07,
- * ADR-0078) the user's payments. The plan catalog is
+ * ADR-0078) the user's payments, and (P9-06, ADR-0080) the user's provider subscriptions. The
+ * plan catalog is
  * system data and not exported. Account deletion needs nothing here: the table cascades from
  * `users`.
  */
@@ -18,6 +19,12 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
     subscription_events: 'included',
     // P9-07 (ADR-0078): the user's payments (no idempotency key, no card data — there is none).
     payments: 'included',
+    // P9-06 (ADR-0080): provider subscriptions (Stripe sub_/cus_ ids, status, period end).
+    payment_subscriptions: 'included',
+    payment_ref_aliases: {
+      excluded:
+        'Lookup index of other provider ids (invoice, payment intent) of payments already exported in payments',
+    },
     payment_webhook_events: {
       excluded:
         'Processing ledger of provider webhooks (ids, kinds, statuses, a body hash): the outcome is exported in payments and subscriptionEvents; purged after 90 days',
@@ -41,6 +48,10 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
       orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
     });
     const payments = await db.payment.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const subscriptions = await db.paymentSubscription.findMany({
       where: { userId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
@@ -84,6 +95,20 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
         settledAt: p.settledAt?.toISOString() ?? null,
         createdAt: p.createdAt.toISOString(),
         updatedAt: p.updatedAt.toISOString(),
+      })),
+      paymentSubscriptions: subscriptions.map((s) => ({
+        id: s.id,
+        provider: s.provider,
+        subscriptionRef: s.subscriptionRef,
+        customerRef: s.customerRef,
+        initialPaymentId: s.initialPaymentId,
+        plan: s.planKey,
+        amountMinor: Number(s.amountMinor),
+        currency: s.currency,
+        status: s.status,
+        currentPeriodEnd: s.currentPeriodEnd?.toISOString() ?? null,
+        createdAt: s.createdAt.toISOString(),
+        updatedAt: s.updatedAt.toISOString(),
       })),
     };
   }

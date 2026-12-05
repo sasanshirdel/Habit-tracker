@@ -181,6 +181,14 @@ export class ZarinpalPaymentAdapter implements PaymentAdapter {
     return this.unsupported('recurring');
   }
 
+  getSubscription(): Promise<ProviderSubscription> {
+    return this.unsupported('recurring');
+  }
+
+  createPortalSession(): Promise<never> {
+    return this.unsupported('customer_portal');
+  }
+
   verifyWebhook(): WebhookVerification {
     return { ok: false, reason: 'unsupported' };
   }

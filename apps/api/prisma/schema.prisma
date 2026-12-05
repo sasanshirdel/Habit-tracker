@@ -218,6 +218,8 @@ model User {
   subscriptionEvents   SubscriptionEvent[]
   payments             Payment[]
   paymentWebhookEvents PaymentWebhookEvent[]
+  paymentSubscriptions PaymentSubscription[]
+  paymentRefAliases    PaymentRefAlias[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -2148,6 +2150,10 @@ model Payment {
   createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt      DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
   webhookEvents  PaymentWebhookEvent[]
+  /// P9-06 (ADR-0080): other provider ids of this payment (Stripe invoice / payment intent).
+  refAliases     PaymentRefAlias[]
+  /// P9-06: the provider subscription this (initial) payment started.
+  subscriptions  PaymentSubscription[]
 
   @@unique([provider, providerRef])
   @@index([userId, createdAt])
@@ -2181,10 +2187,71 @@ model PaymentWebhookEvent {
   occurredAt      DateTime  @map("occurred_at") @db.Timestamptz(3)
   receivedAt      DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
   processedAt     DateTime? @map("processed_at") @db.Timestamptz(3)
+  /// P9-06 (ADR-0080): context a subscription provider sends — the provider subscription and
+  /// customer ids, our idempotency key echoed back from provider metadata, other provider ids of
+  /// the same payment, and the paid-through date the event reports. No PII, no payload.
+  subscriptionRef String?   @map("subscription_ref")
+  customerRef     String?   @map("customer_ref")
+  paymentKey      String?   @map("payment_key")
+  relatedRefs     String[]  @default([]) @map("related_refs")
+  periodEndsAt    DateTime? @map("period_ends_at") @db.Timestamptz(3)
 
   @@unique([provider, providerEventId])
   @@index([userId])
   @@index([paymentId])
   @@index([receivedAt])
   @@map("payment_webhook_events")
+}
+
+/// A provider-side subscription (P9-06, ADR-0080; Stripe `sub_…`) mapped to the user and the
+/// initial payment that started it — how renewals (`invoice.paid`) and subscription events
+/// (`customer.subscription.*`), which name only the provider subscription, reach the right
+/// user. Direct user FK (cascade); exported in the `billing` section. No card data.
+model PaymentSubscription {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Adapter id (`stripe`). CHECK `^[a-z][a-z0-9_-]{0,31}$`.
+  provider         String
+  /// The provider's subscription id (`sub_…`), unique per provider.
+  subscriptionRef  String    @map("subscription_ref")
+  /// The provider's customer id (`cus_…`), for the hosted portal.
+  customerRef      String?   @map("customer_ref")
+  initialPaymentId String?   @map("initial_payment_id") @db.Uuid
+  initialPayment   Payment?  @relation(fields: [initialPaymentId], references: [id], onDelete: SetNull)
+  planKey          String?   @map("plan_key")
+  /// The recurring amount we sell (integer minor units); renewals must match it.
+  amountMinor      BigInt    @map("amount_minor")
+  currency         String
+  /// `active` | `cancel_scheduled` | `ended` (CHECK).
+  status           String    @default("active")
+  currentPeriodEnd DateTime? @map("current_period_end") @db.Timestamptz(3)
+  /// `created` of the newest provider event applied (older subscription events are stale).
+  lastEventAt      DateTime? @map("last_event_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([provider, subscriptionRef])
+  @@index([userId])
+  @@index([initialPaymentId])
+  @@map("payment_subscriptions")
+}
+
+/// Another provider id of a `payments` row (P9-06, ADR-0080): Stripe names the same payment by
+/// its checkout session, invoice and payment intent ids in different events. Unique per
+/// provider. Not exported (a lookup index of `payments`, which is exported).
+model PaymentRefAlias {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  paymentId String   @map("payment_id") @db.Uuid
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider  String
+  ref       String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([provider, ref])
+  @@index([paymentId])
+  @@index([userId])
+  @@map("payment_ref_aliases")
 }

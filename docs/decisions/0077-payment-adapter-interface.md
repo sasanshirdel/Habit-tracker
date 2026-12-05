@@ -1,7 +1,8 @@
 # ADR-0077: Payment adapter interface with an explicit capability model; no real provider
 
 - **Status:** Accepted (webhook signing of the fake amended by ADR-0078; `getPaymentStatus` input
-  and the conformance kit amended by ADR-0079)
+  and the conformance kit amended by ADR-0079; subscription lookup, portal sessions and webhook
+  event context amended by ADR-0080)
 - **Date:** 2026-12-05
 - **Backlog:** P9-04 (#80). Builds on P9-01 (#77, ADR-0074: prices in integer minor units),
   P9-02 (#78, ADR-0075) and P9-03 (#79, ADR-0076: lifecycle events with `event_key`). Feeds P9-05
@@ -165,3 +166,22 @@ kind)` gives the lifecycle `event_key` (≤ 198 chars, `pay:<provider>:<ref>:<ki
   and its "no card data" case now also checks a verified result (masked PAN, card hash).
 - The first real adapter, `zarinpal`, is registered (`PAYMENT_PROVIDER_IDS`), so the package now
   contains network code (the built-in `fetch`, no SDK); the `none` default is unchanged.
+
+## Amendment (P9-06, ADR-0080, 2026-12-05)
+
+- Two methods on **every** adapter (the capability decides, as §3 requires — no optional
+  methods): `getSubscription({ providerRef })` (needs `recurring`) and
+  `createPortalSession({ idempotencyKey, customerRef, returnUrl })` → `{ provider, url }` (needs
+  `customer_portal`). The gateway checks the capability (and the key / reference) first; `none`
+  answers `PAYMENT_PROVIDER_UNAVAILABLE`, the fake looks its subscriptions up and has no portal,
+  Zarinpal refuses both.
+- `ProviderSubscription` gains optional `currentPeriodEnd` and `endedAt` (ISO 8601).
+- `PaymentWebhookEvent` gains optional context a subscription provider sends: `subscriptionRef`,
+  `customerRef`, `paymentKey` (our idempotency key echoed back from provider metadata),
+  `relatedRefs` (other provider ids of the same payment), `periodEnd`, and `ignoredReason`.
+- `PAYMENT_WEBHOOK_KINDS` gains `subscription.resumed` (→ lifecycle `resume`),
+  `subscription.ended` (→ `expire`) and `event.ignored` (a verified event the adapter deliberately
+  does not act on; stored as `ignored`, never processed). `PAYMENT_LIFECYCLE_EVENTS` gains
+  `resume` and `expire`.
+- The second real adapter, `stripe`, is registered (`PAYMENT_PROVIDER_IDS`); the `none` default is
+  unchanged.

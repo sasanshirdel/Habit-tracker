@@ -158,7 +158,7 @@ describe('config and registry', () => {
   });
 
   it('rejects unknown provider ids and treats blank as unset', () => {
-    expect(() => parse({ PAYMENTS_PROVIDER: 'stripe' })).toThrow();
+    expect(() => parse({ PAYMENTS_PROVIDER: 'paypal' })).toThrow();
     expect(parse({ PAYMENTS_PROVIDER: ' ' }).PAYMENTS_PROVIDER).toBeUndefined();
   });
 
@@ -377,7 +377,7 @@ describe('lifecycle mapping (P9-03)', () => {
     );
     expect(paymentEventKey('p', 'a/b c', 'k')).toBe('pay:p:a_b_c:k');
     expect(paymentEventKey('p'.repeat(100), 'r'.repeat(100), 'k'.repeat(100)).length).toBe(198);
-    expect(PAYMENT_LIFECYCLE_EVENTS).toHaveLength(6);
+    expect(PAYMENT_LIFECYCLE_EVENTS).toHaveLength(8);
   });
 });
 

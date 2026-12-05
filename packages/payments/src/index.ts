@@ -53,6 +53,7 @@ export type {
   PaymentRegistry,
   PaymentsConfig,
   PaymentsEnv,
+  StripeSettings,
   ZarinpalSettings,
 } from './config.js';
 // Zarinpal (P9-05, ADR-0079): constants and the error-code reader; the adapter class stays
@@ -75,6 +76,31 @@ export type {
   ZarinpalMockStatus,
   ZarinpalSandboxMock,
 } from './adapters/zarinpal-sandbox-mock.js';
+// Stripe (P9-06, ADR-0080): constants and the pure event mapper; the adapter class stays internal
+// like every adapter. The test mock is a `fetch` stand-in (plus a Stripe-like event signer) for
+// tests only.
+export {
+  formEncode as stripeFormEncode,
+  parseStripeEvent,
+  STRIPE_API_BASE,
+  STRIPE_API_VERSION,
+  STRIPE_CAPABILITIES,
+  STRIPE_PRICE_ID_PATTERN,
+  STRIPE_SECRET_KEY_PATTERN,
+  STRIPE_SESSION_ID_PATTERN,
+  STRIPE_SIGNATURE_HEADER,
+  STRIPE_WEBHOOK_SECRET_PATTERN,
+} from './adapters/stripe.js';
+export type { ParsedStripeEvent, StripeMode, StripePrices } from './adapters/stripe.js';
+export { createStripeTestMock, parseStripeForm } from './adapters/stripe-test-mock.js';
+export type {
+  StripeMockCall,
+  StripeMockEventOptions,
+  StripeMockFault,
+  StripeMockOutcome,
+  StripeMockOptions,
+  StripeTestMock,
+} from './adapters/stripe-test-mock.js';
 export { paymentAdapterConformance } from './conformance.js';
 export {
   computeWebhookSignature,

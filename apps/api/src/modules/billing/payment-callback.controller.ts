@@ -9,7 +9,7 @@ import { PaymentCallbackService } from './payment-callback.service.js';
 
 /**
  * `GET /api/v1/billing/callback/:provider` (backlog P9-05, ADR-0079 §3) — the URL a redirect
- * gateway sends the **browser** back to (Zarinpal: `?Authority=…&Status=OK|NOK`). Security
+ * gateway sends the **browser** back to (Zarinpal: `?Authority=…&Status=OK|NOK`; Stripe since P9-06: `?session_id=cs_…`). Security
  * review (route-guards allow-list, SECURITY.md "Payment return callback"):
  * - `@Public()`: the payer may come back on another device or with an expired session, and the
  *   outcome never depends on who asks — it is a server-side verify of a payment we created.
