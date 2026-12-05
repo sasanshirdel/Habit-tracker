@@ -2225,7 +2225,7 @@ model PaymentSubscription {
   currency         String
   /// `active` | `cancel_scheduled` | `ended` (CHECK).
   status           String    @default("active")
-  currentPeriodEnd DateTime? @map("current_period_end") @db.Timestamptz(3)
+  currentPeriodEndsAt DateTime? @map("current_period_end") @db.Timestamptz(3)
   /// `created` of the newest provider event applied (older subscription events are stale).
   lastEventAt      DateTime? @map("last_event_at") @db.Timestamptz(3)
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

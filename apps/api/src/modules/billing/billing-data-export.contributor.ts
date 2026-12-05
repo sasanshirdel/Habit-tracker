@@ -106,7 +106,7 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
         amountMinor: Number(s.amountMinor),
         currency: s.currency,
         status: s.status,
-        currentPeriodEnd: s.currentPeriodEnd?.toISOString() ?? null,
+        currentPeriodEnd: s.currentPeriodEndsAt?.toISOString() ?? null,
         createdAt: s.createdAt.toISOString(),
         updatedAt: s.updatedAt.toISOString(),
       })),
