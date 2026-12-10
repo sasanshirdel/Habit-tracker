@@ -111,7 +111,7 @@ export function operatorContext(): OperatorContext {
       user = 'unknown';
     }
   }
-  let host: string | null = null;
+  let host: string | null;
   try {
     host = hostname() || null;
   } catch {
