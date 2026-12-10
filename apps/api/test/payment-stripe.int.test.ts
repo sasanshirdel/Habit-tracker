@@ -497,13 +497,13 @@ describe('Stripe adapter: subscribe → webhooks → pro → renew → cancel �
       http().get(`/api/v1/billing/callback/stripe${q}`).set('X-Forwarded-For', freshIp());
     // Not paid yet: pending, nothing granted.
     expect((await cb(`?session_id=${sessionId}`).expect(303)).headers.location).toBe(
-      `${WEB}/settings?payment=pending`,
+      `${WEB}/settings/billing?payment=pending`,
     );
     expect(await planOf(me)).toBe('free');
     await cb('?session_id=not-a-session').expect(303);
     pay(sessionId);
     expect((await cb(`?session_id=${sessionId}`).expect(303)).headers.location).toBe(
-      `${WEB}/settings?payment=succeeded`,
+      `${WEB}/settings/billing?payment=succeeded`,
     );
     expect(await planOf(me)).toBe('pro');
     // The webhook that follows is stale news; still exactly one activation.

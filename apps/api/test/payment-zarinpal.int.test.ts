@@ -186,7 +186,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
     zarinpal.pay(session.providerRef); // the payer completes at the (mock) bank
 
     const res = await callback(`?Authority=${session.providerRef}&Status=OK`).expect(303);
-    expect(outcome(res)).toBe(`${WEB}/settings?payment=succeeded`);
+    expect(outcome(res)).toBe(`${WEB}/settings/billing?payment=succeeded`);
     expect(res.headers['cache-control']).toBe('no-store');
 
     const payment = await paymentOf(row.id);
@@ -225,7 +225,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
       callback(`?Authority=${session.providerRef}&Status=OK`).expect(303),
       callback(`?Authority=${session.providerRef}&Status=OK`).expect(303),
     ]);
-    for (const r of results) expect(outcome(r)).toBe(`${WEB}/settings?payment=succeeded`);
+    for (const r of results) expect(outcome(r)).toBe(`${WEB}/settings/billing?payment=succeeded`);
     expect((await paymentOf(row.id)).status).toBe('succeeded');
     expect(await historyOf(me.id)).toHaveLength(1);
   });
@@ -235,7 +235,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
     const forged = await purchase(forger);
     zarinpal.fail(forged.session.providerRef);
     const res = await callback(`?Authority=${forged.session.providerRef}&Status=OK`).expect(303);
-    expect(outcome(res)).toBe(`${WEB}/settings?payment=failed`);
+    expect(outcome(res)).toBe(`${WEB}/settings/billing?payment=failed`);
     expect(await paymentOf(forged.row.id)).toMatchObject({
       status: 'declined',
       failureCode: 'payment_failed',
@@ -247,7 +247,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
     const paid = await purchase(payer);
     zarinpal.pay(paid.session.providerRef);
     const ok = await callback(`?Authority=${paid.session.providerRef}&Status=NOK`).expect(303);
-    expect(outcome(ok)).toBe(`${WEB}/settings?payment=succeeded`);
+    expect(outcome(ok)).toBe(`${WEB}/settings/billing?payment=succeeded`);
     expect(await planOf(payer)).toBe('pro');
   });
 
@@ -255,7 +255,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
     const me = await signedUp('pending');
     const { session, row } = await purchase(me);
     const res = await callback(`?Authority=${session.providerRef}&Status=OK`).expect(303);
-    expect(outcome(res)).toBe(`${WEB}/settings?payment=pending`);
+    expect(outcome(res)).toBe(`${WEB}/settings/billing?payment=pending`);
     expect(await paymentOf(row.id)).toMatchObject({ status: 'pending', checkAttempts: 0 });
 
     const before = zarinpal.calls.length;
@@ -266,7 +266,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
       `?Authority=${session.providerRef}&Authority=x&Status=OK`,
     ]) {
       const r = await callback(query).expect(303);
-      expect(outcome(r)).toBe(`${WEB}/settings?payment=failed`);
+      expect(outcome(r)).toBe(`${WEB}/settings/billing?payment=failed`);
     }
     expect(zarinpal.calls.length).toBe(before);
     expect(await planOf(me)).toBe('free');
@@ -278,7 +278,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
     const { session, row } = await purchase(me, { rowAmount: PRICE + 1 });
     zarinpal.pay(session.providerRef);
     const res = await callback(`?Authority=${session.providerRef}&Status=OK`).expect(303);
-    expect(outcome(res)).toBe(`${WEB}/settings?payment=failed`);
+    expect(outcome(res)).toBe(`${WEB}/settings/billing?payment=failed`);
     const payment = await paymentOf(row.id);
     expect(payment).toMatchObject({
       status: 'pending',
@@ -304,7 +304,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
     zarinpal.pay(session.providerRef);
     zarinpal.fault('timeout');
     const res = await callback(`?Authority=${session.providerRef}&Status=OK`).expect(303);
-    expect(outcome(res)).toBe(`${WEB}/settings?payment=pending`);
+    expect(outcome(res)).toBe(`${WEB}/settings/billing?payment=pending`);
     expect(await paymentOf(row.id)).toMatchObject({ status: 'pending', checkAttempts: 0 });
 
     // Still down at the first reconciliation: a check is counted, with backoff.
@@ -332,7 +332,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
     ]);
     // The payer's late return is a no-op.
     const late = await callback(`?Authority=${session.providerRef}&Status=OK`).expect(303);
-    expect(outcome(late)).toBe(`${WEB}/settings?payment=succeeded`);
+    expect(outcome(late)).toBe(`${WEB}/settings/billing?payment=succeeded`);
     expect(await historyOf(me.id)).toHaveLength(1);
   });
 
