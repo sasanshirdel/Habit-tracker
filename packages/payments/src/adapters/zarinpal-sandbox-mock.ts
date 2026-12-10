@@ -60,6 +60,9 @@ export function createZarinpalSandboxMock(
   const nextFailure = new Map<string, number>();
   let fault: ZarinpalMockFault = null;
   let seq = 0;
+  // A random per-mock prefix keeps authorities unique across mocks that share one database
+  // (integration files run against the same throwaway database).
+  const instance = String(Math.floor(Math.random() * 1e12)).padStart(12, '0');
 
   const json = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), {
@@ -116,7 +119,7 @@ export function createZarinpalSandboxMock(
         return error(-9, 'Validation error');
       }
       seq += 1;
-      const authority = `S${String(seq).padStart(35, '0')}`;
+      const authority = `S${instance}${String(seq).padStart(23, '0')}`;
       const metadata = (body.metadata ?? {}) as { order_id?: unknown };
       const orderId = typeof metadata.order_id === 'string' ? metadata.order_id : null;
       const payment: ZarinpalMockPayment = {
