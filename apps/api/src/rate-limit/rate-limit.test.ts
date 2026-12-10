@@ -49,6 +49,13 @@ describe('rate-limit policies', () => {
         key: 'user-or-ip',
         onStoreFailure: 'deny',
       },
+      'admin-auth': {
+        name: 'admin-auth',
+        limit: 5,
+        windowSeconds: 900,
+        key: 'ip',
+        onStoreFailure: 'deny',
+      },
     });
   });
 

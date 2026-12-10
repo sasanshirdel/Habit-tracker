@@ -85,6 +85,10 @@ export const API_ERROR_CODES = [
   'PRICE_NOT_OFFERED',
   'PAYMENT_UNAVAILABLE',
   'PAYMENT_PROVIDER_ERROR',
+  // P10-01 (ADR-0083): an admin session that has not completed multi-factor authentication
+  // reached an admin route that needs it (every admin route except sign-in, sign-out, the session
+  // read and — with P10-03 — the MFA steps).
+  'ADMIN_MFA_REQUIRED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

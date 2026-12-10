@@ -16,6 +16,7 @@ import { Reflector } from '@nestjs/core';
 import type { RateLimitErrorDetails } from '@habit/shared-types';
 import {
   SESSION_RESOLVER,
+  adminRouteAccess,
   checkRequestOrigin,
   isUnsafeMethod,
   routeAuthPolicy,
@@ -220,6 +221,11 @@ export class RateLimitGuard implements CanActivate {
     if (!policies.some((p) => p.key === 'user-or-ip')) return undefined;
     const fromContext = currentRequestContext()?.userId;
     if (!this.sessions) return fromContext;
+    // Admin routes (P10-01, ADR-0083) never look up a customer session: their budgets are keyed by
+    // client address, so a customer cookie neither spends nor shields an admin budget.
+    if (adminRouteAccess(this.reflector, context.getHandler(), context.getClass()) !== null) {
+      return undefined;
+    }
     const auth = routeAuthPolicy(this.reflector, context.getHandler(), context.getClass());
     if (auth === 'public') return fromContext;
     if (isUnsafeMethod(req.method) && checkRequestOrigin(req, this.trustedOrigins)) {

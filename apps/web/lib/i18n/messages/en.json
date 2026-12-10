@@ -340,6 +340,7 @@
     "PRICE_NOT_OFFERED": "This price isn't available. Pick another plan or billing period.",
     "PAYMENT_UNAVAILABLE": "Payments aren't available right now. Please try again later.",
     "PAYMENT_PROVIDER_ERROR": "The payment service didn't respond. Nothing was charged; please try again.",
+    "ADMIN_MFA_REQUIRED": "Finish signing in with your second factor first.",
     "AI_UNAVAILABLE": "AI isn't available right now. Try again later.",
     "AI_CONTENT_BLOCKED": "The AI couldn't help with that request.",
     "AI_DISABLED": "The AI coach is off. Turn it on in Settings → AI coach first.",

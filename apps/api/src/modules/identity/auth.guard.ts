@@ -1,19 +1,24 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   HttpStatus,
+  Inject,
   Injectable,
   Logger,
+  Optional,
   type CanActivate,
   type ExecutionContext,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import {
+  ADMIN_AUTHENTICATOR,
+  adminRouteAccess,
   attachPrincipal,
   checkRequestOrigin,
   isUnsafeMethod,
   requiresVerifiedEmail,
   routeAuthPolicy,
+  type AdminAuthenticator,
 } from '../../common/auth/index.js';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { setRequestUserId } from '../../common/request/request-context.js';
@@ -44,6 +49,13 @@ const CSRF_HEADER_LOWER = CSRF_HEADER.toLowerCase();
  *
  * Logs (info) only the rejection reason and method — never cookies, tokens or origins (the access
  * line of the same request carries the route and status).
+ *
+ * **Admin routes** (`/api/v1/admin/*`, P10-01, ADR-0083) are a separate identity domain: this
+ * guard never applies the customer session, the customer CSRF token or `@Public()` to them. It
+ * hands them to the admin module's {@link ADMIN_AUTHENTICATOR} (admin origins, the
+ * `__Host-admin_session` cookie, its own CSRF token and MFA level) and, when none is registered,
+ * answers 401 — an admin route is never reachable by accident. One guard decides both domains, so
+ * the order of global guards cannot open a gap.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -54,6 +66,9 @@ export class AuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly sessions: RequestSessionResolver,
     config: ConfigService<Env, true>,
+    @Optional()
+    @Inject(ADMIN_AUTHENTICATOR)
+    private readonly admin?: AdminAuthenticator,
   ) {
     this.trustedOrigins = new Set(config.get('CORS_ORIGINS', { infer: true }));
   }
@@ -63,6 +78,14 @@ export class AuthGuard implements CanActivate {
     const http = context.switchToHttp();
     const req = http.getRequest<IncomingMessage>();
     const res = http.getResponse<ServerResponse>();
+    const adminAccess = adminRouteAccess(this.reflector, context.getHandler(), context.getClass());
+    if (adminAccess !== null) {
+      if (!this.admin) {
+        throw new ApiException(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Not signed in.');
+      }
+      await this.admin.authenticate(req, res, adminAccess);
+      return true;
+    }
     const policy = routeAuthPolicy(this.reflector, context.getHandler(), context.getClass());
     const unsafe = isUnsafeMethod(req.method);
 

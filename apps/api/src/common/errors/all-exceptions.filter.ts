@@ -68,6 +68,7 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   PRICE_NOT_OFFERED: 'This plan price is not on sale.',
   PAYMENT_UNAVAILABLE: 'Payments are not available right now.',
   PAYMENT_PROVIDER_ERROR: 'The payment provider failed. Nothing was charged.',
+  ADMIN_MFA_REQUIRED: 'Complete multi-factor authentication first.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

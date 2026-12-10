@@ -1,0 +1,29 @@
+// Public surface of the administrative identity module (backlog P10-01, ADR-0083).
+export { AdminModule } from './admin.module.js';
+export { AdminController } from './admin-controller.decorator.js';
+export { ADMIN_LOGIN_THROTTLE, AdminAuthService } from './admin-auth.service.js';
+export { AdminRequestAuthenticator } from './admin-authenticator.js';
+export {
+  ADMIN_CSRF_TOKEN_LENGTH,
+  adminCsrfTokenFor,
+  adminCsrfTokenMatches,
+  readAdminSessionCookie,
+} from './admin-session-cookie.js';
+export {
+  ADMIN_ENDED_SESSION_RETENTION_MS,
+  ADMIN_MFA_PENDING_LIFETIME_MS,
+  ADMIN_SESSION_COOKIE_NAME,
+  ADMIN_SESSION_MAX_LIFETIME_MS,
+  adminSessionHardEnd,
+  adminSessionPolicyFrom,
+  adminTouchIntervalMs,
+  evaluateAdminSession,
+  type AdminSessionPolicy,
+  type AdminSessionRow,
+  type AdminSessionVerdict,
+} from './admin-session.policy.js';
+export {
+  ADMIN_SESSION_POLICY,
+  AdminSessionService,
+  type ActiveAdminSession,
+} from './admin-session.service.js';

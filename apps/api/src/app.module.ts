@@ -4,6 +4,7 @@ import { validateEnv } from './config/env.js';
 import { DataExportModule } from './data-export/index.js';
 import { DatabaseModule } from './database/index.js';
 import { HealthModule } from './health/health.module.js';
+import { AdminModule } from './modules/admin/index.js';
 import { AiModule } from './modules/ai/index.js';
 import { AnalyticsModule } from './modules/analytics/index.js';
 import { BillingModule } from './modules/billing/index.js';
@@ -42,6 +43,9 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     // Global registry feature modules contribute their part of the user's data export to (P2-10).
     DataExportModule,
     IdentityModule,
+    // P10-01 (ADR-0083): the separate administrative identity (admin sessions, `/api/v1/admin/*`).
+    // Provides the admin authenticator the identity module's global AuthGuard calls on admin routes.
+    AdminModule,
     HabitsModule,
     GoalsModule,
     TasksModule,

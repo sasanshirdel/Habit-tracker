@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiException } from '../../common/errors/api-exception.js';
 import type { Env } from '../../config/env.js';
@@ -52,6 +52,9 @@ export interface LoginThrottleStore {
 }
 
 export const LOGIN_THROTTLE_STORE = Symbol('LOGIN_THROTTLE_STORE');
+
+/** Optional key namespace of a {@link LoginThrottle} (default `email`, the customer domain). */
+export const LOGIN_THROTTLE_NAMESPACE = Symbol('LOGIN_THROTTLE_NAMESPACE');
 
 /** Upper bound for one Redis round-trip (same as the rate-limit store). */
 export const LOGIN_THROTTLE_TIMEOUT_MS = 250;
@@ -198,22 +201,32 @@ export class LoginThrottle {
   private readonly logger = new Logger('LoginThrottle');
   private readonly outage = new OutageLogger(this.logger, 'Login throttle store');
 
-  constructor(@Inject(LOGIN_THROTTLE_STORE) private readonly store: LoginThrottleStore) {}
+  /**
+   * `namespace` separates identity domains that share the store: customer sign-in uses `email`,
+   * admin sign-in (P10-01, ADR-0083) `admin-email`, so a lockout in one domain never locks the
+   * other and the counters of the same address are independent.
+   */
+  constructor(
+    @Inject(LOGIN_THROTTLE_STORE) private readonly store: LoginThrottleStore,
+    @Optional() @Inject(LOGIN_THROTTLE_NAMESPACE) private readonly namespace: string = 'email',
+  ) {}
 
   /** Throws {@link LoginLockedError} while the address is locked. */
   async assertNotLocked(email: string): Promise<void> {
-    const ms = await this.guard(() => this.store.lockedForMs(keyFor(email)));
+    const ms = await this.guard(() => this.store.lockedForMs(keyFor(email, this.namespace)));
     if (ms > 0) throw new LoginLockedError(Math.max(1, Math.ceil(ms / 1000)));
   }
 
   async recordFailure(email: string): Promise<void> {
-    const { lockMs } = await this.guard(() => this.store.recordFailure(keyFor(email)));
+    const { lockMs } = await this.guard(() =>
+      this.store.recordFailure(keyFor(email, this.namespace)),
+    );
     // No address or key in the line: the request id ties it to the access log.
     if (lockMs > 0) this.logger.warn({ msg: 'sign-in locked', lockSeconds: lockMs / 1000 });
   }
 
   async recordSuccess(email: string): Promise<void> {
-    await this.guard(() => this.store.reset(keyFor(email)));
+    await this.guard(() => this.store.reset(keyFor(email, this.namespace)));
   }
 
   private async guard<T>(op: () => Promise<T>): Promise<T> {
@@ -233,6 +246,6 @@ export class LoginThrottle {
 }
 
 /** Counter key for a normalised address: truncated SHA-256, never the address itself. */
-export function keyFor(email: string): string {
-  return createHash('sha256').update(`email:${email}`).digest('hex').slice(0, 32);
+export function keyFor(email: string, namespace = 'email'): string {
+  return createHash('sha256').update(`${namespace}:${email}`).digest('hex').slice(0, 32);
 }
