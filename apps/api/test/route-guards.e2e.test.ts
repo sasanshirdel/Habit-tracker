@@ -92,6 +92,14 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'POST /admin/auth/login': 'public',
   'GET /admin/auth/session': 'session',
   'POST /admin/auth/logout': 'optional',
+  // P10-03 (ADR-0084): the MFA steps a password-only session needs. Enrolment from a
+  // password-only session is refused once the identity has a confirmed factor (service check).
+  'GET /admin/mfa': 'session',
+  'POST /admin/mfa/totp/enrolment': 'session',
+  'POST /admin/mfa/totp/enrolment/confirm': 'session',
+  'POST /admin/mfa/verify': 'session',
+  'POST /admin/mfa/recovery-codes': 'mfa',
+  'DELETE /admin/mfa/totp': 'mfa',
 };
 
 /**
