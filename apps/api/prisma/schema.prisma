@@ -2347,3 +2347,80 @@ model CouponAuditEvent {
   @@index([couponId, occurredAt])
   @@map("coupon_audit_events")
 }
+
+// --- Administrative identity (P10-01, ADR-0005, ADR-0083) --------------------------------------
+// A separate identity domain: no relation to `User`, no flag on `User`, its own sessions and
+// cookie. Same email may exist in both domains as unrelated principals. No seed, migration or env
+// var ever creates an admin (SECURITY.md §2); P10-02's operator CLI creates the first Owner.
+
+/// Initial admin roles (PRD §4.3). Stored from P10-01, enforced by P10-04's permission guard.
+enum AdminRole {
+  owner
+  super_admin
+  billing_admin
+  support_admin
+  content_admin
+  read_only_analyst
+
+  @@map("admin_role")
+}
+
+/// `pending`: created, enrolment (password + MFA, P10-02/P10-03) not finished — cannot sign in.
+/// `active`: may sign in. `disabled`: may not sign in; its sessions stop working at once.
+enum AdminIdentityStatus {
+  pending
+  active
+  disabled
+
+  @@map("admin_identity_status")
+}
+
+/// Why an admin session ended before its expiry.
+enum AdminSessionRevocationReason {
+  sign_out
+  /// A new sign-in from the same browser replaced it (session fixation defence).
+  rotated
+
+  @@map("admin_session_revocation_reason")
+}
+
+/// A staff/owner identity (ADR-0005). Holds no customer data and is not exported (system data).
+model AdminIdentity {
+  id           String              @id @default(uuid(7)) @db.Uuid
+  /// Unique case-insensitively (citext) among admins; unrelated to `users.email`.
+  email        String              @unique @db.Citext
+  role         AdminRole
+  status       AdminIdentityStatus @default(pending)
+  /// Argon2id PHC string only (CHECK); NULL until enrolment sets it. `active` requires one (CHECK).
+  passwordHash String?             @map("password_hash")
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions AdminSession[]
+
+  @@map("admin_identities")
+}
+
+/// An admin browser session (ADR-0083): like `UserSession`, only the SHA-256 of the 256-bit
+/// cookie token is stored. Short lifetimes come from configuration and are re-checked on every
+/// request (idle from `last_used_at`, absolute from `created_at` and `expires_at`).
+model AdminSession {
+  id            String                        @id @default(uuid(7)) @db.Uuid
+  adminId       String                        @map("admin_identity_id") @db.Uuid
+  tokenHash     Bytes                         @unique @map("token_hash") @db.ByteA
+  createdAt     DateTime                      @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt    DateTime                      @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  /// Absolute expiry fixed at sign-in (a shorter configured lifetime still applies).
+  expiresAt     DateTime                      @map("expires_at") @db.Timestamptz(3)
+  /// Set when the session completes MFA (P10-03). NULL: password only — such a session reaches
+  /// only `@AdminBeforeMfa()` routes and ends 5 minutes after sign-in.
+  mfaVerifiedAt DateTime?                     @map("mfa_verified_at") @db.Timestamptz(3)
+  revokedAt     DateTime?                     @map("revoked_at") @db.Timestamptz(3)
+  revokedReason AdminSessionRevocationReason? @map("revoked_reason")
+
+  admin AdminIdentity @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
