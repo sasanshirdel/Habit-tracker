@@ -88,5 +88,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0081](0081-coupons.md)                                       | Coupons: database-enforced limits (counter CHECK, per-user slot index), reserve → redeem with the payment's idempotency key, rounding and provider minimum, audited CLI     | Accepted          |
 | [0082](0082-checkout-billing-api.md)                          | Checkout and billing API: server-priced, idempotent, one open checkout per user, pure purchase policy, cancel / resume / portal                                             | Accepted          |
 | [0083](0083-admin-identity-foundation.md)                     | Admin identity foundation: separate tables, `__Host-admin_session` (Strict), `/api/v1/admin/*` via the one global guard (fail closed), short timeouts, MFA seam             | Accepted          |
+| [0084](0084-admin-mfa-totp-recovery-codes.md)                 | Admin MFA: TOTP (RFC 6238, step replay guard, AES-256-GCM secret) and single-use recovery codes, session rotation on completion; WebAuthn deferred                          | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

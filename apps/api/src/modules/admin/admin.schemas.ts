@@ -14,7 +14,7 @@ export const adminLoginBodySchema = z.strictObject({
 export type AdminLoginInput = z.output<typeof adminLoginBodySchema>;
 
 export interface AdminLoginResponse {
-  /** Always `true` until P10-03: the session must still complete MFA. */
+  /** Always `true`: a new session must still complete MFA (`/admin/mfa`, P10-03). */
   readonly mfaRequired: boolean;
   /** Hard end of the new session (ISO 8601, UTC). */
   readonly expiresAt: string;
