@@ -87,6 +87,19 @@ export const RATE_LIMIT_CLASSES = {
     key: 'user-or-ip',
     onStoreFailure: 'deny',
   },
+  /**
+   * Admin credential endpoints (P10-01, ADR-0083): admin sign-in now, MFA verification with
+   * P10-03. Per client address, a budget of its own (customer sign-in traffic never spends it),
+   * stricter than `auth` (5 per 15 minutes); a progressive per-address lockout of the admin
+   * address comes on top. Fails closed.
+   */
+  'admin-auth': {
+    name: 'admin-auth',
+    limit: 5,
+    windowSeconds: 900,
+    key: 'ip',
+    onStoreFailure: 'deny',
+  },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type RateLimitClassName = keyof typeof RATE_LIMIT_CLASSES;

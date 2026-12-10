@@ -138,7 +138,50 @@ export const envSchema = baseEnvSchema.extend({
   // `<origin>/api/v1/billing/callback/<provider>` as the return URL. Same rules as for the
   // worker's unsubscribe links (https, or http on loopback; origin only).
   API_PUBLIC_URL: apiPublicUrlSchema,
+  // Administrative identity (P10-01, ADR-0083). Origins of the admin app (`apps/admin`, its own
+  // origin — P10-06): the CORS allow-list **and** CSRF trust list of `/api/v1/admin/*` only. Must
+  // not share an origin with CORS_ORIGINS (checked at start-up), so the customer web app can never
+  // call the admin API from a browser and the admin app never the customer API. Empty (default):
+  // no browser origin may call the admin API.
+  ADMIN_CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.url())),
+  // Admin session lifetimes (ADR-0083): ends after this many minutes without a request (idle) and
+  // this many minutes after sign-in at the latest (absolute). Short by design; the bounds are
+  // enforced here and the 12-hour ceiling also by a database CHECK. Idle ≤ absolute.
+  ADMIN_SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
+  ADMIN_SESSION_ABSOLUTE_TIMEOUT_MINUTES: z.coerce.number().int().min(30).max(720).default(480),
 });
+
+/** Cross-field rules of the admin settings (P10-01), reported by variable name only. */
+export function adminEnvProblems(
+  env: Pick<
+    Env,
+    | 'CORS_ORIGINS'
+    | 'ADMIN_CORS_ORIGINS'
+    | 'ADMIN_SESSION_IDLE_TIMEOUT_MINUTES'
+    | 'ADMIN_SESSION_ABSOLUTE_TIMEOUT_MINUTES'
+  >,
+): string[] {
+  const problems: string[] = [];
+  const customer = new Set(env.CORS_ORIGINS.map((o) => new URL(o).origin));
+  if (env.ADMIN_CORS_ORIGINS.some((o) => customer.has(new URL(o).origin))) {
+    problems.push('ADMIN_CORS_ORIGINS: must not contain an origin of CORS_ORIGINS');
+  }
+  if (env.ADMIN_SESSION_IDLE_TIMEOUT_MINUTES > env.ADMIN_SESSION_ABSOLUTE_TIMEOUT_MINUTES) {
+    problems.push(
+      'ADMIN_SESSION_IDLE_TIMEOUT_MINUTES: must not exceed ADMIN_SESSION_ABSOLUTE_TIMEOUT_MINUTES',
+    );
+  }
+  return problems;
+}
 
 /** Whether the API serves its OpenAPI document (see `API_DOCS_ENABLED`). */
 export function apiDocsEnabled(env: Pick<Env, 'API_DOCS_ENABLED' | 'NODE_ENV'>): boolean {
@@ -268,7 +311,14 @@ export function validateBaseEnv(raw: Record<string, unknown>): BaseEnv {
 
 /** Validates the HTTP API's environment (used by `ConfigModule` in `AppModule`). */
 export function validateEnv(raw: Record<string, unknown>): Env {
-  return checkAi(validateWith(envSchema, raw));
+  const env = checkAi(validateWith(envSchema, raw));
+  const admin = adminEnvProblems(env);
+  if (admin.length > 0) {
+    throw new EnvValidationError(
+      `Invalid environment configuration:\n${admin.map((p) => `  - ${p}`).join('\n')}`,
+    );
+  }
+  return env;
 }
 
 /** Validates the worker's environment (used by `ConfigModule` in `WorkerModule`). */

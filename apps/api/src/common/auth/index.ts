@@ -24,3 +24,20 @@ export {
   isUnsafeMethod,
   type OriginRejection,
 } from '../security/request-origin.js';
+// Administrative identity domain (backlog P10-01, ADR-0083): admin route markers and principal.
+export {
+  ADMIN_ACCESS_METADATA,
+  ADMIN_AUTHENTICATOR,
+  ADMIN_ROUTE_METADATA,
+  AdminBeforeMfa,
+  AdminPublic,
+  AdminRouteMarker,
+  CurrentAdmin,
+  adminPrincipalOf,
+  adminRouteAccess,
+  attachAdminPrincipal,
+  isAdminController,
+  type AdminAccess,
+  type AdminAuthenticator,
+  type AdminPrincipal,
+} from './admin.metadata.js';

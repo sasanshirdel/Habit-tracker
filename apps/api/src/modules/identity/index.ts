@@ -103,7 +103,10 @@ export {
 } from './verification-resend-throttle.js';
 export {
   LOGIN_LOCKOUT_POLICY,
+  LOGIN_THROTTLE_NAMESPACE,
   LOGIN_THROTTLE_STORE,
+  LoginLockedError,
+  LoginThrottle,
   MemoryLoginThrottleStore,
   type LoginThrottleStore,
 } from './login-throttle.js';

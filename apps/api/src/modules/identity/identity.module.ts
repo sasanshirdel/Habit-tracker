@@ -84,7 +84,10 @@ import {
     IdentityDataExportContributor,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [SessionService, SESSION_RESOLVER],
+  // PasswordHasher (one process-wide Argon2id concurrency limit) and the login-throttle store are
+  // shared with the admin identity domain (P10-01, ADR-0083), which keeps its own tables, cookie,
+  // sessions and throttle namespace.
+  exports: [SessionService, SESSION_RESOLVER, PasswordHasher, LOGIN_THROTTLE_STORE],
 })
 export class IdentityModule {}
 

@@ -107,11 +107,35 @@ export function corsOptions(origins: readonly string[]): CorsOptions {
  * even credentials/methods, so foreign pages learn nothing and the browser blocks the response.
  * Same-origin and non-browser clients (no `Origin`) are unaffected.
  */
-export function corsDelegate(origins: readonly string[]): CorsOptionsDelegate<IncomingMessage> {
+export function corsDelegate(
+  origins: readonly string[],
+  admin?: { readonly pathPrefix: string; readonly origins: readonly string[] },
+): CorsOptionsDelegate<IncomingMessage> {
   const allowed = new Set(origins);
   const options = corsOptions(origins);
+  const adminAllowed = new Set(admin?.origins ?? []);
+  const adminOptions = corsOptions(admin?.origins ?? []);
   return (req, callback) => {
     const origin = req.headers.origin;
+    // P10-01 (ADR-0083): the admin API answers only the admin origins, every other path only the
+    // customer origins — neither app can read the other domain's responses from a browser.
+    if (admin && isUnderPath(req.url, admin.pathPrefix)) {
+      callback(
+        null,
+        typeof origin === 'string' && adminAllowed.has(origin) ? adminOptions : { origin: false },
+      );
+      return;
+    }
     callback(null, typeof origin === 'string' && allowed.has(origin) ? options : { origin: false });
   };
+}
+
+/**
+ * Whether a request URL (path + query) is `prefix` itself or below it. Case-insensitive, like
+ * Express routing, so `/API/V1/ADMIN/…` cannot reach an admin handler with the customer CORS rules.
+ */
+export function isUnderPath(url: string | undefined, prefix: string): boolean {
+  const path = ((url ?? '').split('?')[0] ?? '').toLowerCase();
+  const p = prefix.toLowerCase();
+  return path === p || path.startsWith(`${p}/`);
 }

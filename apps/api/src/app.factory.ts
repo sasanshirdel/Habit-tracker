@@ -18,6 +18,8 @@ export const JSON_BODY_LIMIT = '100kb';
 /** Payment webhook routes (P9-07, ADR-0078): raw body kept for signatures, ≤ 64 KiB. */
 export const WEBHOOK_PATH_PREFIX = 'billing/webhooks';
 export const WEBHOOK_BODY_LIMIT_BYTES = 64 * 1024;
+/** Admin API (P10-01, ADR-0083): `/api/v1/admin/*`, CORS from `ADMIN_CORS_ORIGINS` only. */
+export const ADMIN_PATH_PREFIX = 'admin';
 
 /**
  * Applies the global HTTP conventions (backlog P1-05) to an app. Shared by `createApp` and by
@@ -25,7 +27,8 @@ export const WEBHOOK_BODY_LIMIT_BYTES = 64 * 1024;
  * 1. security headers (P1-08) on every response, including errors, 404s and 429s;
  * 2. request id (so every later step, including body-parse errors and 404s, has one);
  * 3. access log (P1-07): one structured line per request, inside the request context;
- * 4. CORS (P1-08): exact allow-list from `CORS_ORIGINS`;
+ * 4. CORS (P1-08): exact allow-list from `CORS_ORIGINS`; under `/api/v1/admin` from
+ *    `ADMIN_CORS_ORIGINS` instead (P10-01);
  * 5. JSON body parser (registered after them — Nest's built-in parser is disabled for this),
  *    except under `/api/v1/billing/webhooks/`, where the raw body is captured instead (P9-07);
  * 6. global exception filter → `{ error: { code, message, details?, requestId } }`;
@@ -45,7 +48,12 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(securityHeadersMiddleware);
   app.use(requestIdMiddleware);
   app.use(accessLogMiddleware);
-  app.enableCors(corsDelegate(config.get('CORS_ORIGINS', { infer: true })));
+  app.enableCors(
+    corsDelegate(config.get('CORS_ORIGINS', { infer: true }), {
+      pathPrefix: `/${API_PREFIX}/${ADMIN_PATH_PREFIX}`,
+      origins: config.get('ADMIN_CORS_ORIGINS', { infer: true }),
+    }),
+  );
   app.use(`/${API_PREFIX}/${WEBHOOK_PATH_PREFIX}`, rawBodyMiddleware(WEBHOOK_BODY_LIMIT_BYTES));
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
   app.useGlobalFilters(new AllExceptionsFilter(app.get(HttpAdapterHost)));
