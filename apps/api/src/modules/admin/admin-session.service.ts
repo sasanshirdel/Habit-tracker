@@ -114,6 +114,49 @@ export class AdminSessionService {
   }
 
   /**
+   * Completes MFA for an open session (backlog P10-03, ADR-0084): the old token is revoked as
+   * `rotated` and a **new** token is issued for a session with `mfa_verified_at` set (privilege
+   * change → new identifier, against session fixation). The new session keeps the sign-in time and
+   * stored hard end, so completing MFA never extends the absolute lifetime. Returns the new token
+   * and the cookie's hard end, or `null` when the session is no longer open (signed out, rotated or
+   * expired meanwhile).
+   */
+  async upgradeToMfa(
+    sessionId: string,
+    now = new Date(),
+  ): Promise<{ token: string; expiresAt: Date } | null> {
+    const { token, hash } = issueSecretToken();
+    const upgraded = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.adminSession.findUnique({
+        where: { id: sessionId },
+        select: { adminId: true, createdAt: true, expiresAt: true, revokedAt: true },
+      });
+      if (!row || row.revokedAt !== null) return null;
+      const { count } = await tx.adminSession.updateMany({
+        where: { id: sessionId, revokedAt: null },
+        data: { revokedAt: now, revokedReason: 'rotated' },
+      });
+      if (count !== 1) return null;
+      await tx.adminSession.create({
+        data: {
+          adminId: row.adminId,
+          tokenHash: hash,
+          createdAt: row.createdAt,
+          lastUsedAt: now,
+          expiresAt: row.expiresAt,
+          mfaVerifiedAt: now,
+        },
+        select: { id: true },
+      });
+      return row;
+    });
+    if (!upgraded) return null;
+    const hard = adminSessionHardEnd({ ...upgraded, mfaVerifiedAt: now }, this.policy);
+    if (hard.at.getTime() <= now.getTime()) return null;
+    return { token, expiresAt: hard.at };
+  }
+
+  /**
    * Ends the session a presented token belongs to, if it is still open (sign-out, rotation).
    * Unknown or malformed tokens do nothing. Returns whether one was ended.
    */

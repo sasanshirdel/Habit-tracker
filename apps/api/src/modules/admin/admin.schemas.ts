@@ -30,3 +30,42 @@ export interface AdminSessionResponse {
   readonly idleExpiresAt: string;
   readonly csrfToken: string;
 }
+
+/** `POST /admin/mfa/totp/enrolment/confirm` (P10-03, ADR-0084). */
+export const adminTotpConfirmBodySchema = z.strictObject({
+  code: z.string().min(1).max(16),
+});
+export type AdminTotpConfirmInput = z.output<typeof adminTotpConfirmBodySchema>;
+
+/** `POST /admin/mfa/verify` (P10-03, ADR-0084): a TOTP code or a recovery code. */
+export const adminMfaVerifyBodySchema = z.strictObject({
+  method: z.enum(['totp', 'recovery_code']),
+  code: z.string().min(1).max(64),
+});
+export type AdminMfaVerifyInput = z.output<typeof adminMfaVerifyBodySchema>;
+
+export interface AdminMfaStatusResponse {
+  readonly totp: { readonly enrolled: boolean; readonly pending: boolean };
+  readonly recoveryCodesRemaining: number;
+  readonly enrolmentRequired: boolean;
+}
+
+export interface AdminTotpEnrolmentResponse {
+  /** Base32 secret (shown once, for manual entry). */
+  readonly secret: string;
+  /** `otpauth://totp/…` provisioning URI (for a QR code). */
+  readonly otpauthUri: string;
+}
+
+/** A session that just completed MFA: new cookie, new CSRF token. */
+export interface AdminMfaCompletedResponse {
+  readonly mfaVerified: true;
+  readonly expiresAt: string;
+  readonly csrfToken: string;
+  /** Recovery codes, only when this step issued them (shown once). */
+  readonly recoveryCodes?: readonly string[];
+}
+
+export interface AdminRecoveryCodesResponse {
+  readonly recoveryCodes: readonly string[];
+}

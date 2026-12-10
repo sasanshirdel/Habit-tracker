@@ -1,4 +1,5 @@
-// Public surface of the administrative identity module (backlog P10-01, ADR-0083).
+// Public surface of the administrative identity module (backlog P10-01, ADR-0083; MFA P10-03,
+// ADR-0084).
 export { AdminModule } from './admin.module.js';
 export { AdminController } from './admin-controller.decorator.js';
 export { ADMIN_LOGIN_THROTTLE, AdminAuthService } from './admin-auth.service.js';
@@ -27,3 +28,10 @@ export {
   AdminSessionService,
   type ActiveAdminSession,
 } from './admin-session.service.js';
+export {
+  ADMIN_MFA_THROTTLE,
+  AdminMfaInvalidCodeError,
+  AdminMfaService,
+  type AdminMfaMethod,
+  type AdminMfaStatus,
+} from './admin-mfa.service.js';

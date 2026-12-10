@@ -88,14 +88,26 @@ export const RATE_LIMIT_CLASSES = {
     onStoreFailure: 'deny',
   },
   /**
-   * Admin credential endpoints (P10-01, ADR-0083): admin sign-in now, MFA verification with
-   * P10-03. Per client address, a budget of its own (customer sign-in traffic never spends it),
+   * Admin credential endpoints (P10-01, ADR-0083): admin sign-in (MFA steps have their own
+   * `admin-mfa` class, P10-03). Per client address, a budget of its own (customer sign-in traffic never spends it),
    * stricter than `auth` (5 per 15 minutes); a progressive per-address lockout of the admin
    * address comes on top. Fails closed.
    */
   'admin-auth': {
     name: 'admin-auth',
     limit: 5,
+    windowSeconds: 900,
+    key: 'ip',
+    onStoreFailure: 'deny',
+  },
+  /**
+   * Admin MFA steps (P10-03, ADR-0084): TOTP enrolment and confirmation, MFA verification and
+   * recovery-code regeneration. Per client address, own budget (10 per 15 minutes); the
+   * per-admin progressive lockout (5 failed codes → locked) comes on top. Fails closed.
+   */
+  'admin-mfa': {
+    name: 'admin-mfa',
+    limit: 10,
     windowSeconds: 900,
     key: 'ip',
     onStoreFailure: 'deny',

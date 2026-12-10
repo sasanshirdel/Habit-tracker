@@ -2396,7 +2396,9 @@ model AdminIdentity {
   createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  sessions AdminSession[]
+  sessions      AdminSession[]
+  mfaFactors    AdminMfaFactor[]
+  recoveryCodes AdminRecoveryCode[]
 
   @@map("admin_identities")
 }
@@ -2423,4 +2425,44 @@ model AdminSession {
   @@index([adminId])
   @@index([expiresAt])
   @@map("admin_sessions")
+}
+
+/// Kind of an admin second factor (P10-03, ADR-0084). WebAuthn/passkeys are a recorded follow-up.
+enum AdminMfaFactorKind {
+  totp
+
+  @@map("admin_mfa_factor_kind")
+}
+
+/// An admin's second factor (P10-03, ADR-0084). TOTP: the shared secret only as AES-256-GCM
+/// ciphertext (`ADMIN_MFA_ENCRYPTION_KEY`, AAD = admin id), the last accepted RFC 6238 step for
+/// replay protection. Usable only once `confirmed_at` is set. One factor per kind per admin.
+model AdminMfaFactor {
+  id                   String             @id @default(uuid(7)) @db.Uuid
+  adminId              String             @map("admin_identity_id") @db.Uuid
+  kind                 AdminMfaFactorKind
+  totpSecretCiphertext Bytes?             @map("totp_secret_ciphertext") @db.ByteA
+  totpLastStep         BigInt?            @map("totp_last_step")
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  confirmedAt          DateTime?          @map("confirmed_at") @db.Timestamptz(3)
+  lastUsedAt           DateTime?          @map("last_used_at") @db.Timestamptz(3)
+
+  admin AdminIdentity @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@unique([adminId, kind])
+  @@map("admin_mfa_factors")
+}
+
+/// A single-use admin recovery code (P10-03, ADR-0084): only the SHA-256 of an 80-bit random code.
+model AdminRecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  adminId   String    @map("admin_identity_id") @db.Uuid
+  codeHash  Bytes     @unique @map("code_hash") @db.ByteA
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+
+  admin AdminIdentity @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("admin_recovery_codes")
 }

@@ -10,6 +10,7 @@ import { paymentsEnvShape, PaymentsConfigError, resolvePaymentsConfig } from '@h
 import { z } from 'zod';
 import { logEnvSchema } from '../common/logging/log-settings.js';
 import { SAFE_MESSAGE } from '../common/logging/redact.js';
+import { adminMfaEnvShape } from './admin-mfa-env.js';
 import { emailNotificationsEnvShape } from './email-notifications-env.js';
 import { pushEnvProblems, pushEnvShape } from './push-env.js';
 
@@ -138,6 +139,9 @@ export const envSchema = baseEnvSchema.extend({
   // `<origin>/api/v1/billing/callback/<provider>` as the return URL. Same rules as for the
   // worker's unsubscribe links (https, or http on loopback; origin only).
   API_PUBLIC_URL: apiPublicUrlSchema,
+  // Admin MFA (P10-03, ADR-0084): ADMIN_MFA_ENCRYPTION_KEY (base64 of 32 bytes, server-side only,
+  // wrapped so it never serialises) encrypts admin TOTP secrets. Unset = TOTP unavailable.
+  ...adminMfaEnvShape,
   // Administrative identity (P10-01, ADR-0083). Origins of the admin app (`apps/admin`, its own
   // origin — P10-06): the CORS allow-list **and** CSRF trust list of `/api/v1/admin/*` only. Must
   // not share an origin with CORS_ORIGINS (checked at start-up), so the customer web app can never
