@@ -41,3 +41,17 @@ export const couponValidateSchema = z.strictObject({
   currency: z.enum(PLAN_CURRENCIES),
 });
 export type CouponValidateRequest = z.output<typeof couponValidateSchema>;
+
+/**
+ * `POST /billing/checkout` (backlog P9-08, ADR-0082). `checkoutKey` is a fresh UUID per checkout
+ * attempt (the client makes one per press of "Pay"); the server derives the payment's
+ * idempotency key from it and the user. The amount is never sent: the server prices it.
+ */
+export const checkoutStartSchema = z.strictObject({
+  planKey: z.string().regex(/^[a-z][a-z0-9_]{1,31}$/),
+  interval: z.enum(PLAN_PRICE_INTERVALS),
+  currency: z.enum(PLAN_CURRENCIES),
+  couponCode: z.string().min(1).max(COUPON_VALIDATION_LIMITS.codeInputMaxLength).optional(),
+  checkoutKey: z.uuid(),
+});
+export type CheckoutStartRequest = z.output<typeof checkoutStartSchema>;

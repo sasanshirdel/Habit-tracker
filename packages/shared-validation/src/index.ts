@@ -441,8 +441,10 @@ export {
   COUPON_CURRENCIES,
   COUPON_PRICE_INTERVALS,
   COUPON_VALIDATION_LIMITS,
+  checkoutStartSchema,
   couponValidateSchema,
   normalizeCouponCode,
+  type CheckoutStartRequest,
   type CouponValidateRequest,
 } from './billing.js';
 export {

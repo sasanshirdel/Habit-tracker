@@ -77,6 +77,14 @@ export const API_ERROR_CODES = [
   // P9-09 (ADR-0081): one answer for every coupon that cannot be used (unknown, expired,
   // inactive, used up, not for this plan…), so the API never reveals whether a code exists.
   'COUPON_INVALID',
+  // P9-08 (ADR-0082): checkout. Refused for the current subscription (`details.reason`), another
+  // checkout of the user is still open, the price is not on sale, no provider takes the
+  // currency, or the provider failed (nothing charged).
+  'CHECKOUT_NOT_ALLOWED',
+  'CHECKOUT_IN_PROGRESS',
+  'PRICE_NOT_OFFERED',
+  'PAYMENT_UNAVAILABLE',
+  'PAYMENT_PROVIDER_ERROR',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
