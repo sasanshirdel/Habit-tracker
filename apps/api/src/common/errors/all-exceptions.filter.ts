@@ -73,6 +73,7 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   ADMIN_MFA_ALREADY_ENROLLED: 'This second factor is already enrolled.',
   ADMIN_MFA_LAST_FACTOR: 'The last second factor cannot be removed.',
   ADMIN_MFA_ENROLMENT_REQUIRED: 'Enrol a second factor first.',
+  ADMIN_ENROLMENT_INVALID_TOKEN: 'The enrolment token is invalid or has expired.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

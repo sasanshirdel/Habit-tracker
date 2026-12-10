@@ -25,6 +25,7 @@
     "openapi:export": "node dist/openapi/export.js",
     "push:vapid-keys": "node dist/push/generate-vapid-keys.js",
     "coupons": "node dist/modules/billing/coupons.cli.js",
+    "admin:bootstrap-owner": "node dist/modules/admin/bootstrap-owner.cli.js",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "prisma:format": "prisma format",

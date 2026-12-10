@@ -2396,9 +2396,10 @@ model AdminIdentity {
   createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  sessions      AdminSession[]
-  mfaFactors    AdminMfaFactor[]
-  recoveryCodes AdminRecoveryCode[]
+  sessions        AdminSession[]
+  mfaFactors      AdminMfaFactor[]
+  recoveryCodes   AdminRecoveryCode[]
+  enrolmentTokens AdminEnrolmentToken[]
 
   @@map("admin_identities")
 }
@@ -2465,4 +2466,48 @@ model AdminRecoveryCode {
 
   @@index([adminId])
   @@map("admin_recovery_codes")
+}
+
+/// A single-use enrolment token for a `pending` admin identity (P10-02, ADR-0085): created by the
+/// operator CLI (`admin:bootstrap-owner`), printed once to the operator's terminal and stored only
+/// as the SHA-256 of a 256-bit random token. It expires at most 30 minutes after creation (CHECK)
+/// and is spent (`used_at`) when enrolment — password, TOTP factor, recovery codes — completes and
+/// activates the identity.
+model AdminEnrolmentToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  adminId   String    @map("admin_identity_id") @db.Uuid
+  tokenHash Bytes     @unique @map("token_hash") @db.ByteA
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+
+  admin AdminIdentity @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("admin_enrolment_tokens")
+}
+
+/// Append-only audit trail of the admin domain (P10-02, ADR-0085): the minimal record P10-05's
+/// admin audit log extends. Rows are never updated or deleted (trigger). `actor_type` `operator`
+/// (shell / CLI, `actor_label` = OS user), `admin` (`actor_admin_id`) or `system`. No foreign
+/// keys, so a record outlives the identities it names. Holds no secret, token, password or code.
+/// System data, not exported.
+model AdminAuditEvent {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  /// Dotted name, e.g. `admin.owner.bootstrap` (CHECK).
+  action        String
+  /// `success` | `refused` (CHECK).
+  outcome       String
+  /// `operator` | `admin` | `system` (CHECK).
+  actorType     String   @map("actor_type")
+  actorAdminId  String?  @map("actor_admin_id") @db.Uuid
+  actorLabel    String?  @map("actor_label")
+  targetAdminId String?  @map("target_admin_id") @db.Uuid
+  host          String?
+  details       Json     @default("{}")
+  occurredAt    DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([action, occurredAt])
+  @@index([targetAdminId, occurredAt])
+  @@map("admin_audit_events")
 }
