@@ -20,8 +20,8 @@ import { PaymentCallbackService } from './payment-callback.service.js';
  *   `failed` with nothing written.
  * - **404 `NOT_FOUND`** unless the provider is configured, enabled and `redirect_verify` (always
  *   404 with `PAYMENTS_PROVIDER=none`).
- * - Answers **303** to `WEB_APP_URL/settings?payment=succeeded|pending|failed` (the billing UI is
- *   P9-08, #84), `Cache-Control: no-store`, nothing echoed. Rate-limit class `default`.
+ * - Answers **303** to `WEB_APP_URL/settings/billing?payment=succeeded|pending|failed` (the
+ *   billing settings, P9-08), `Cache-Control: no-store`, nothing echoed. Rate-limit class `default`.
  * - `@ApiExclude()`: a browser redirect target, not part of the JSON client API.
  */
 @Public()
@@ -49,7 +49,7 @@ export class PaymentCallbackController {
     const ref = this.callbacks.refFrom(provider, req.query ?? {});
     const outcome = ref === null ? 'failed' : await this.callbacks.handleReturn(provider, ref);
     res.writeHead(HttpStatus.SEE_OTHER, {
-      Location: `${this.webAppUrl}/settings?payment=${outcome}`,
+      Location: `${this.webAppUrl}/settings/billing?payment=${outcome}`,
       'Cache-Control': 'no-store',
     });
     res.end();

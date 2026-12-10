@@ -86,6 +86,20 @@ const webAppUrlSchema = z
   }, 'must be an origin only (no path, query, fragment or credentials)')
   .transform((value) => new URL(value).origin);
 
+/** Public origin of the API: https, or http on loopback; origin only (P8-06, P9-08). */
+const apiPublicUrlSchema = z
+  .url({ protocol: /^https?$/ })
+  .default('http://localhost:4000')
+  .refine((value) => {
+    const url = new URL(value);
+    return url.protocol === 'https:' || LOOPBACK_HOSTS.has(url.hostname);
+  }, 'must be an https URL (http only on localhost/127.0.0.1)')
+  .refine((value) => {
+    const url = new URL(value);
+    return url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
+  }, 'must be an origin only (no path, query, fragment or credentials)')
+  .transform((value) => new URL(value).origin);
+
 export const envSchema = baseEnvSchema.extend({
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   CORS_ORIGINS: z
@@ -118,8 +132,12 @@ export const envSchema = baseEnvSchema.extend({
   API_DOCS_ENABLED: z.stringbool().optional(),
   // Origin of the web app (same rules as the worker's WEB_APP_URL). Since P9-05 (ADR-0079) the
   // API redirects the browser there after a payment provider's return callback
-  // (`GET /billing/callback/:provider` → `<origin>/settings?payment=<outcome>`).
+  // (`GET /billing/callback/:provider` → `<origin>/settings/billing?payment=<outcome>`, P9-08).
   WEB_APP_URL: webAppUrlSchema,
+  // Public origin of the API (P9-08, ADR-0082): the checkout gives payment providers
+  // `<origin>/api/v1/billing/callback/<provider>` as the return URL. Same rules as for the
+  // worker's unsubscribe links (https, or http on loopback; origin only).
+  API_PUBLIC_URL: apiPublicUrlSchema,
 });
 
 /** Whether the API serves its OpenAPI document (see `API_DOCS_ENABLED`). */
@@ -153,18 +171,7 @@ export const mailEnvShape = {
   // Public origin of the API (P8-06, ADR-0072): the RFC 8058 one-click `List-Unsubscribe` URL in
   // notification emails is `<origin>/api/v1/notifications/unsubscribe?token=…`. Same rules as
   // WEB_APP_URL (https, or http on loopback; origin only).
-  API_PUBLIC_URL: z
-    .url({ protocol: /^https?$/ })
-    .default('http://localhost:4000')
-    .refine((value) => {
-      const url = new URL(value);
-      return url.protocol === 'https:' || LOOPBACK_HOSTS.has(url.hostname);
-    }, 'must be an https URL (http only on localhost/127.0.0.1)')
-    .refine((value) => {
-      const url = new URL(value);
-      return url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
-    }, 'must be an origin only (no path, query, fragment or credentials)')
-    .transform((value) => new URL(value).origin),
+  API_PUBLIC_URL: apiPublicUrlSchema,
 };
 
 export const mailEnvSchema = z.object(mailEnvShape);
