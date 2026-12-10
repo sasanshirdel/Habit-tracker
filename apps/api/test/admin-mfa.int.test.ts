@@ -215,7 +215,7 @@ describe('admin MFA (real PostgreSQL + Redis)', () => {
         csrfToken: adminCsrfTokenFor(after.token),
         recoveryCodes: expect.any(Array),
       });
-      expect(ok.headers['set-cookie'][0]).toMatch(
+      expect((ok.headers['set-cookie'] as unknown as string[])[0]).toMatch(
         /^__Host-admin_session=[A-Za-z0-9_-]{43}; Path=\/; Max-Age=\d+; HttpOnly; Secure; SameSite=Strict$/,
       );
       // An MFA-complete session lives longer than the 5-minute password-only window.
