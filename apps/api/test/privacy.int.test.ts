@@ -361,6 +361,10 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
      */
     const SYSTEM_TABLES: Readonly<Record<string, string>> = {
       _prisma_migrations: "Prisma's migration ledger (schema history, no user data).",
+      admin_identities:
+        'Staff/owner identities (ADR-0005, ADR-0083): a separate identity domain with no link to users; system data, not exported, untouched by account deletion.',
+      admin_sessions:
+        'Admin browser sessions (ADR-0083): hashed tokens of admin identities only; system data, not exported.',
       coupons:
         'Coupon catalog (ADR-0081): codes, terms and limits authored by operators; system data, not exported (a user’s own redemptions are, in billing.couponRedemptions).',
       coupon_audit_events:

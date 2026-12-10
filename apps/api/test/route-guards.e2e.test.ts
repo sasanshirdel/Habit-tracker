@@ -22,6 +22,8 @@ import { configureApp } from '../src/app.factory.js';
 import {
   CurrentUser,
   Public,
+  adminRouteAccess,
+  type AdminAccess,
   RequireVerifiedEmail,
   routeAuthPolicy,
   type RequestPrincipal,
@@ -81,6 +83,18 @@ const PUBLIC_ROUTES: Record<string, Exclude<RouteAuthPolicy, 'required'>> = {
 };
 
 /**
+ * The reviewed list of **admin** routes (P10-01, ADR-0083) and what each requires. Admin routes are
+ * a separate identity domain: the customer session and `@Public()` never apply to them. Every
+ * admin route needs an MFA-complete admin session (`mfa`) unless listed here with a weaker level —
+ * change a level only together with a security review (ADR-0083).
+ */
+const ADMIN_ROUTES: Record<string, AdminAccess> = {
+  'POST /admin/auth/login': 'public',
+  'GET /admin/auth/session': 'session',
+  'POST /admin/auth/logout': 'optional',
+};
+
+/**
  * The reviewed list of routes that honour an operation id (`@Idempotent()`, P8-03, ADR-0069):
  * exactly the writes the offline queue replays. Every other write refuses one (400), so sign-in,
  * account, billing and admin writes can never be replayed through sync.
@@ -107,6 +121,8 @@ interface RouteInfo {
   method: string;
   path: string;
   policy: RouteAuthPolicy;
+  /** Admin access level, or `null` for a customer/platform route (P10-01). */
+  admin: AdminAccess | null;
   idempotent: boolean;
 }
 
@@ -141,6 +157,7 @@ function listRoutes(app: INestApplication): RouteInfo[] {
             method: method ?? '?',
             path,
             policy: routeAuthPolicy(reflector, handler, controller),
+            admin: adminRouteAccess(reflector, handler, controller),
             idempotent: isIdempotentRoute(reflector, handler),
           });
         }
@@ -215,9 +232,44 @@ describe('route inventory: deny by default (AppModule)', () => {
 
   it('marks exactly the reviewed routes as public', () => {
     const marked = Object.fromEntries(
-      routes.filter((r) => r.policy !== 'required').map((r) => [r.key, r.policy]),
+      routes
+        .filter((r) => r.admin === null && r.policy !== 'required')
+        .map((r) => [r.key, r.policy]),
     );
     expect(marked).toEqual(PUBLIC_ROUTES);
+  });
+
+  it('admin routes (P10-01): exactly the reviewed ones, all under /admin, with their levels', () => {
+    const admin = routes.filter((r) => r.admin !== null);
+    expect(Object.fromEntries(admin.map((r) => [r.key, r.admin]))).toEqual(ADMIN_ROUTES);
+    for (const r of routes) {
+      expect({ route: r.key, admin: r.admin !== null }).toEqual({
+        route: r.key,
+        admin: /^\/admin(\/|$)/.test(r.path),
+      });
+    }
+    // No admin route is customer-public by accident, and none replays operation ids.
+    expect(admin.filter((r) => r.policy !== 'required' || r.idempotent)).toEqual([]);
+  });
+
+  it('admin routes answer 401 without an admin session, also to a live customer session', async () => {
+    const guarded = routes.filter((r) => r.admin === 'mfa' || r.admin === 'session');
+    expect(guarded.length).toBeGreaterThan(0);
+    for (const route of guarded) {
+      const path = `/api/v1${route.path.replace(/:[A-Za-z0-9_]+/g, '0190a000-0000-7000-8000-00000000abcd')}`;
+      const method = route.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
+      for (const cookie of [undefined, `__Host-session=${LIVE}`]) {
+        let req = request(app.getHttpServer())[method](path);
+        if (cookie) req = req.set('Cookie', cookie).set('X-CSRF-Token', csrfTokenFor(LIVE));
+        const res = await req;
+        expect({
+          route: route.key,
+          cookie,
+          status: res.status,
+          code: res.body?.error?.code,
+        }).toEqual({ route: route.key, cookie, status: 401, code: 'UNAUTHENTICATED' });
+      }
+    }
   });
 
   it('honours operation ids on exactly the reviewed routes (P8-03)', () => {
@@ -227,7 +279,7 @@ describe('route inventory: deny by default (AppModule)', () => {
   });
 
   it('answers 401 UNAUTHENTICATED on every other route without a session', async () => {
-    const protectedRoutes = routes.filter((r) => r.policy === 'required');
+    const protectedRoutes = routes.filter((r) => r.admin === null && r.policy === 'required');
     expect(protectedRoutes.length).toBeGreaterThan(0);
     for (const route of protectedRoutes) {
       const path = `/api/v1${route.path.replace(/:[A-Za-z0-9_]+/g, '0190a000-0000-7000-8000-00000000abcd')}`;
@@ -439,6 +491,28 @@ describe('authorization matrix (test routes, stubbed sessions)', () => {
       .set('Cookie', COOKIE.live!)
       .expect(200);
     expect(live.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('never takes an admin cookie as a customer session (P10-01)', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/matrix/protected')
+      .set('Cookie', `__Host-admin_session=${LIVE}`)
+      .expect(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+    expect(lookups).toBe(0);
+  });
+
+  it('gives the customer origin no CORS access to the admin API (P10-01)', async () => {
+    const res = await request(app.getHttpServer())
+      .options('/api/v1/admin/auth/login')
+      .set('Origin', TRUSTED)
+      .set('Access-Control-Request-Method', 'POST');
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+    const upper = await request(app.getHttpServer())
+      .options('/API/V1/ADMIN/auth/session')
+      .set('Origin', TRUSTED)
+      .set('Access-Control-Request-Method', 'GET');
+    expect(upper.headers['access-control-allow-origin']).toBeUndefined();
   });
 
   it('lets allowed origins send the CSRF header cross-origin (CORS preflight)', async () => {
