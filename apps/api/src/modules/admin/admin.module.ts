@@ -6,12 +6,15 @@ import { LOGIN_THROTTLE_STORE, LoginThrottle, type LoginThrottleStore } from '..
 import { AdminAuthController } from './admin-auth.controller.js';
 import { ADMIN_LOGIN_THROTTLE, AdminAuthService } from './admin-auth.service.js';
 import { AdminRequestAuthenticator } from './admin-authenticator.js';
+import { AdminMfaController } from './admin-mfa.controller.js';
+import { ADMIN_MFA_THROTTLE, AdminMfaService } from './admin-mfa.service.js';
 import { adminSessionPolicyFrom } from './admin-session.policy.js';
 import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.service.js';
 
 /**
  * Administrative identity module (backlog P10-01, ADR-0005, ADR-0083): admin identities and
  * sessions (their own tables), admin sign-in / session read / sign-out under `/api/v1/admin/auth`,
+ * admin MFA under `/api/v1/admin/mfa` (P10-03, ADR-0084: TOTP + recovery codes),
  * and the {@link ADMIN_AUTHENTICATOR} the global `AuthGuard` calls for every admin route.
  *
  * `@Global()` only so the identity module's `AuthGuard` can inject {@link ADMIN_AUTHENTICATOR} (a
@@ -21,7 +24,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  */
 @Global()
 @Module({
-  controllers: [AdminAuthController],
+  controllers: [AdminAuthController, AdminMfaController],
   providers: [
     {
       provide: ADMIN_SESSION_POLICY,
@@ -42,8 +45,14 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
       useFactory: (store: LoginThrottleStore) => new LoginThrottle(store, 'admin-email'),
       inject: [LOGIN_THROTTLE_STORE],
     },
+    {
+      provide: ADMIN_MFA_THROTTLE,
+      useFactory: (store: LoginThrottleStore) => new LoginThrottle(store, 'admin-mfa'),
+      inject: [LOGIN_THROTTLE_STORE],
+    },
     AdminSessionService,
     AdminAuthService,
+    AdminMfaService,
     AdminRequestAuthenticator,
     { provide: ADMIN_AUTHENTICATOR, useExisting: AdminRequestAuthenticator },
   ],

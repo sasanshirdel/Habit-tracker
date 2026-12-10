@@ -89,6 +89,13 @@ export const API_ERROR_CODES = [
   // reached an admin route that needs it (every admin route except sign-in, sign-out, the session
   // read and — with P10-03 — the MFA steps).
   'ADMIN_MFA_REQUIRED',
+  // P10-03 (ADR-0084): admin MFA. One answer for every failed code (wrong, malformed, replayed,
+  // spent recovery code, nothing enrolled); enrolling a factor that is already enrolled; removing
+  // the last second factor (never allowed); an action that needs an enrolled factor first.
+  'ADMIN_MFA_INVALID_CODE',
+  'ADMIN_MFA_ALREADY_ENROLLED',
+  'ADMIN_MFA_LAST_FACTOR',
+  'ADMIN_MFA_ENROLMENT_REQUIRED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -69,6 +69,10 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   PAYMENT_UNAVAILABLE: 'Payments are not available right now.',
   PAYMENT_PROVIDER_ERROR: 'The payment provider failed. Nothing was charged.',
   ADMIN_MFA_REQUIRED: 'Complete multi-factor authentication first.',
+  ADMIN_MFA_INVALID_CODE: 'The code is not valid.',
+  ADMIN_MFA_ALREADY_ENROLLED: 'This second factor is already enrolled.',
+  ADMIN_MFA_LAST_FACTOR: 'The last second factor cannot be removed.',
+  ADMIN_MFA_ENROLMENT_REQUIRED: 'Enrol a second factor first.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

@@ -680,8 +680,13 @@ describe('administrative identity (real PostgreSQL + Redis)', () => {
         SELECT c.conrelid::regclass::text AS table, c.confrelid::regclass::text AS ref
         FROM pg_constraint c
         WHERE c.contype = 'f'
-          AND (c.conrelid::regclass::text LIKE 'admin_%' OR c.confrelid::regclass::text LIKE 'admin_%')`;
-      expect(refs).toEqual([{ table: 'admin_sessions', ref: 'admin_identities' }]);
+          AND (c.conrelid::regclass::text LIKE 'admin_%' OR c.confrelid::regclass::text LIKE 'admin_%')
+        ORDER BY 1`;
+      expect(refs).toEqual([
+        { table: 'admin_mfa_factors', ref: 'admin_identities' },
+        { table: 'admin_recovery_codes', ref: 'admin_identities' },
+        { table: 'admin_sessions', ref: 'admin_identities' },
+      ]);
       const columns = await db.$queryRaw<{ column_name: string }[]>`
         SELECT column_name FROM information_schema.columns
         WHERE table_schema = current_schema() AND table_name = 'users'`;

@@ -56,6 +56,13 @@ describe('rate-limit policies', () => {
         key: 'ip',
         onStoreFailure: 'deny',
       },
+      'admin-mfa': {
+        name: 'admin-mfa',
+        limit: 10,
+        windowSeconds: 900,
+        key: 'ip',
+        onStoreFailure: 'deny',
+      },
     });
   });
 
