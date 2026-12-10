@@ -144,6 +144,23 @@ set in the environment. `migrate dev` needs a role that may create databases (sh
 docker-compose user can. Never run `migrate dev`/`migrate reset` against shared or production
 databases; destructive migrations need explicit owner approval (PRD §13.5).
 
+#### Admin owner bootstrap (P10-02, ADR-0085)
+
+The first admin (the Owner) is created only by the operator CLI — there is no default admin, seed
+or env-var credential. Locally (Postgres running, `DATABASE_URL` from `.env` exported, and
+`ADMIN_MFA_ENCRYPTION_KEY` set for the API so TOTP enrolment works):
+
+```bash
+pnpm --filter @habit/api build
+pnpm --filter @habit/api admin:bootstrap-owner --email owner-admin@example.test   # prints a one-time token
+pnpm --filter @habit/api admin:bootstrap-owner --email owner-admin@example.test --reissue  # token expired
+```
+
+It refuses when an Owner exists and never takes a password; the Owner finishes enrolment with
+`POST /api/v1/admin/enrolment/start` then `/complete` (password, TOTP, recovery codes) before the
+token expires (≤ 30 min). Every attempt is in `admin_audit_events`. Production use and break-glass
+recovery: [`docs/runbooks/admin-break-glass.md`](runbooks/admin-break-glass.md).
+
 Integration tests (`apps/api/test/**/*.int.test.ts`) create a throwaway database next to the one in
 `DATABASE_URL`, apply migrations with `prisma migrate deploy`, run, and drop it — the database in
 `DATABASE_URL` itself is not modified. They also need Redis (`REDIS_URL`): every key they write is

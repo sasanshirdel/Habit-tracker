@@ -37,6 +37,22 @@ first Owner is created once, by an operator with shell access to the server (Pha
 
 Additional admins are invited by the Owner/Super Admin from the admin app (step-up required), with the same enrolment flow.
 
+**Done (P10-02, ADR-0085), with interim choices (ROADMAP decision #75):** the CLI exists
+(`admin:bootstrap-owner --email … [--ttl-minutes 5–30] [--reissue]`, run from `dist/` after
+`build`; it never accepts or prints a password). It refuses while any Owner exists (pending,
+active or disabled) — check and insert under a transaction-scoped advisory lock, so concurrent runs
+create at most one — and records every attempt, created or refused, in the append-only
+`admin_audit_events` (`admin.owner.bootstrap`, OS user, host, pid). The token (256 bits) is printed
+once; only its SHA-256 is stored; it expires in ≤ 30 minutes (database CHECK). Enrolment is
+`POST /api/v1/admin/enrolment/start` (`{ token, password }`: sets the chosen password, starts TOTP)
+then `…/complete` (`{ token, code }`: confirms TOTP, issues recovery codes, spends the token, and only
+then activates the identity); a pending identity cannot sign in. **Interim deviation from step 4:**
+passkeys are not built yet (ADR-0084), so the Owner enrols **TOTP** (decision #74 (1), #75 (2)).
+`--reissue` gives a still-pending, never-enrolled Owner a new token (expired token, or after
+break-glass). **Step 6 is documentation only**: [`docs/runbooks/admin-break-glass.md`](runbooks/admin-break-glass.md)
+(recovery code; failing that, an audited SQL reset to `pending` by an operator with database access,
+then `--reissue`); no `--recover` flag exists (decision #75 (4)).
+
 ## 3. Authorisation (RBAC)
 
 - Roles: Owner, Super Admin, Billing Admin, Support Admin, Content Admin, Read-Only Analyst → fine-grained permissions (e.g. `users.read`, `users.suspend`, `billing.refund.create`, `plans.write`, `ai.config.write`, `audit.read`). Least privilege; Super Admin is not the default for staff.
@@ -75,6 +91,12 @@ deletion — the customer-facing event log exists since P2-08, ADR-0023: no IP o
 retention; it is the user's own activity view, not the append-only admin audit log). Fields: actor, action, target, timestamp, before/after metadata (redacted), request context
 (IP, user agent, request ID), outcome. The application DB role has INSERT/SELECT only on audit tables;
 no admin UI can edit or delete entries. Retention defined before launch.
+
+**Started (P10-02, ADR-0085):** `admin_audit_events` — append-only by trigger (UPDATE, DELETE and
+TRUNCATE refused), no foreign keys, never a token / password / secret / code — records owner
+bootstrap attempts (success and refusal), enrolment re-issue and completion. Request context (IP,
+user agent, request id), the remaining admin actions, a viewer, retention and the INSERT/SELECT-only
+grants arrive with P10-05.
 
 ## 7. Secrets management
 

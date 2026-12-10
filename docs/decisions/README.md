@@ -89,5 +89,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0082](0082-checkout-billing-api.md)                          | Checkout and billing API: server-priced, idempotent, one open checkout per user, pure purchase policy, cancel / resume / portal                                             | Accepted          |
 | [0083](0083-admin-identity-foundation.md)                     | Admin identity foundation: separate tables, `__Host-admin_session` (Strict), `/api/v1/admin/*` via the one global guard (fail closed), short timeouts, MFA seam             | Accepted          |
 | [0084](0084-admin-mfa-totp-recovery-codes.md)                 | Admin MFA: TOTP (RFC 6238, step replay guard, AES-256-GCM secret) and single-use recovery codes, session rotation on completion; WebAuthn deferred                          | Accepted          |
+| [0085](0085-owner-bootstrap-cli-enrolment.md)                 | Owner bootstrap: operator CLI (refuses if an Owner exists, advisory lock), single-use 30-min enrolment token, forced TOTP enrolment, append-only admin audit                | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.
