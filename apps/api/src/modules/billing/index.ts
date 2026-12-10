@@ -113,3 +113,10 @@ export {
   listCoupons,
   type CouponCreateInput,
 } from './coupon-admin.js';
+export { CHECKOUT_POLICY, CheckoutService, toPaymentView } from './checkout.service.js';
+export {
+  addInterval,
+  decideCheckout,
+  type CheckoutContext,
+  type CheckoutDecision,
+} from './checkout-policy.js';

@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import {
+  BILLING_PAYMENT_PURPOSES,
+  BILLING_PAYMENT_STATUSES,
+  CHECKOUT_REFUSAL_REASONS,
   ENTITLEMENT_KEYS,
   PLAN_ASSIGNMENT_SOURCES,
   PLAN_ASSIGNMENT_STATUSES,
@@ -8,7 +11,7 @@ import {
   PLAN_PRICE_INTERVALS,
   type EntitlementKey,
 } from '@habit/shared-types';
-import { couponValidateSchema } from '@habit/shared-validation';
+import { checkoutStartSchema, couponValidateSchema } from '@habit/shared-validation';
 import { component, errorEnvelopeWith } from '../../openapi/index.js';
 
 /**
@@ -164,5 +167,103 @@ export const couponInvalidErrorSchema = component(
     id: 'CouponInvalidError',
     description:
       '422 `COUPON_INVALID`: the coupon cannot be used. The same answer for an unknown code and for every other reason, so it never reveals whether a code exists.',
+  },
+);
+
+/** `POST /billing/checkout` body (P9-08, ADR-0082). */
+export const checkoutStartBodySchema = checkoutStartSchema.meta({
+  description:
+    'The offered plan price to buy, an optional coupon code, and `checkoutKey`: a new UUID for each checkout attempt. No amount: the server prices the checkout.',
+});
+
+export const checkoutOptionsSchema = component(
+  z.strictObject({
+    currencies: z.array(z.enum(PLAN_CURRENCIES)).meta({
+      description: 'Currencies with an enabled payment provider; empty while payments are off.',
+    }),
+    autoRenewal: z.array(z.enum(PLAN_CURRENCIES)).meta({
+      description:
+        'Currencies whose provider renews by itself (monthly / yearly prices without a coupon).',
+    }),
+  }),
+  { id: 'CheckoutOptions', description: 'What can be paid right now.' },
+);
+
+export const checkoutStartedSchema = component(
+  z.strictObject({
+    paymentId: z.uuid(),
+    provider: z.string(),
+    redirectUrl: z.url().meta({
+      description: 'The provider-hosted payment page; open it in the same tab, never store it.',
+    }),
+    purpose: z.enum(BILLING_PAYMENT_PURPOSES),
+    renewal: z.enum(PLAN_RENEWAL_MODES),
+    amountMinor: z.int().min(1).meta({ description: 'What will be charged, integer minor units.' }),
+    currency: z.enum(PLAN_CURRENCIES),
+    expiresAt: z.iso.datetime().nullable(),
+  }),
+  { id: 'CheckoutStarted', description: 'A started checkout: where to send the browser.' },
+);
+
+export const billingPaymentSchema = component(
+  z.strictObject({
+    id: z.uuid(),
+    provider: z.string(),
+    purpose: z.enum(BILLING_PAYMENT_PURPOSES),
+    planKey: z.string().nullable(),
+    status: z.enum(BILLING_PAYMENT_STATUSES),
+    amountMinor: z.int().min(0),
+    refundedMinor: z.int().min(0),
+    currency: z.enum(PLAN_CURRENCIES),
+    discountMinor: z.int().min(0).meta({ description: 'Coupon discount (0 without one).' }),
+    couponCode: z.string().nullable(),
+    periodEndsAt: z.iso.datetime().nullable().meta({
+      description: 'The paid-through date this payment buys; null = open-ended or not known yet.',
+    }),
+    createdAt: z.iso.datetime(),
+    settledAt: z.iso.datetime().nullable(),
+  }),
+  { id: 'BillingPayment', description: 'One payment of yours, and its receipt.' },
+);
+
+export const billingPaymentListSchema = component(
+  z.strictObject({ payments: z.array(billingPaymentSchema) }),
+  { id: 'BillingPaymentList', description: 'Your 50 most recent payments, newest first.' },
+);
+
+export const billingPortalSessionSchema = component(
+  z.strictObject({
+    url: z.url().meta({ description: 'Short-lived provider portal page; never store it.' }),
+  }),
+  { id: 'BillingPortalSession', description: 'The provider-hosted billing portal.' },
+);
+
+export const paymentIdParamSchema = z.uuid();
+
+/** 409 `CHECKOUT_NOT_ALLOWED` / `CHECKOUT_IN_PROGRESS` / `IDEMPOTENCY_KEY_REUSED` (P9-08). */
+export const checkoutConflictErrorSchema = component(
+  errorEnvelopeWith(
+    z.enum(['CHECKOUT_NOT_ALLOWED', 'CHECKOUT_IN_PROGRESS', 'IDEMPOTENCY_KEY_REUSED']),
+    z
+      .strictObject({
+        reason: z.enum(CHECKOUT_REFUSAL_REASONS).optional(),
+        paymentId: z.uuid().optional(),
+      })
+      .optional(),
+  ),
+  {
+    id: 'CheckoutConflictError',
+    description:
+      '409 `CHECKOUT_NOT_ALLOWED` (`details.reason`: `provider_subscription`, `open_ended`, `canceled`, `suspended`, `plan_change`, `currency_mismatch`), `CHECKOUT_IN_PROGRESS` (another payment of yours is still open, `details.paymentId`; wait up to 20 minutes) or `IDEMPOTENCY_KEY_REUSED` (start with a new `checkoutKey`).',
+  },
+);
+
+/** 422 on `POST /billing/checkout` (P9-08): `COUPON_INVALID` or `PRICE_NOT_OFFERED`. */
+export const checkoutUnprocessableErrorSchema = component(
+  errorEnvelopeWith(z.enum(['COUPON_INVALID', 'PRICE_NOT_OFFERED']), z.unknown().optional()),
+  {
+    id: 'CheckoutUnprocessableError',
+    description:
+      '422 `COUPON_INVALID` (the coupon cannot be used, same answer for every reason) or `PRICE_NOT_OFFERED` (that plan, interval or currency is not on sale).',
   },
 );

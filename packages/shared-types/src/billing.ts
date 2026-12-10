@@ -213,3 +213,92 @@ export interface CouponQuote {
   /** True when the discount was reduced so the amount reaches the provider minimum. */
   minimumApplied: boolean;
 }
+
+/**
+ * Checkout and the customer billing portal (P9-08, ADR-0082). What a payment is for: the first
+ * period (`initial`), another period of the current plan (`renewal`, manual renewal), or paying
+ * a `past_due` subscription (`recovery`).
+ */
+export const BILLING_PAYMENT_PURPOSES = ['initial', 'renewal', 'recovery'] as const;
+export type BillingPaymentPurpose = (typeof BILLING_PAYMENT_PURPOSES)[number];
+/** Payment statuses as the billing history shows them (forward only). */
+export const BILLING_PAYMENT_STATUSES = [
+  'pending',
+  'succeeded',
+  'declined',
+  'canceled',
+  'refunded',
+  'partially_refunded',
+] as const;
+export type BillingPaymentStatus = (typeof BILLING_PAYMENT_STATUSES)[number];
+/**
+ * Why a checkout is refused (409 `CHECKOUT_NOT_ALLOWED`, `details.reason`):
+ * - `provider_subscription`: a provider subscription renews by itself — manage it in the portal;
+ * - `open_ended`: the current plan has no end date (nothing to renew);
+ * - `canceled`: a canceled subscription still in force — resume it instead;
+ * - `suspended`: on hold by an operator;
+ * - `plan_change`: another plan or interval than the current one (plan changes are not built);
+ * - `currency_mismatch`: renewals are paid in the currency of the last payment (never mixed).
+ */
+export const CHECKOUT_REFUSAL_REASONS = [
+  'provider_subscription',
+  'open_ended',
+  'canceled',
+  'suspended',
+  'plan_change',
+  'currency_mismatch',
+] as const;
+export type CheckoutRefusalReason = (typeof CHECKOUT_REFUSAL_REASONS)[number];
+
+/** `GET /billing/checkout/options` — the currencies that can be paid now, and which renew by themselves. */
+export interface CheckoutOptions {
+  /** Currencies with an enabled payment provider (empty while payments are off). */
+  currencies: PlanCurrency[];
+  /** Of those, the ones whose provider renews automatically (month / year, without a coupon). */
+  autoRenewal: PlanCurrency[];
+}
+
+/** `POST /billing/checkout` — a hosted payment page to send the browser to. */
+export interface CheckoutStarted {
+  paymentId: string;
+  provider: string;
+  /** Short-lived provider page; open it in the same tab. Never stored by the client. */
+  redirectUrl: string;
+  purpose: BillingPaymentPurpose;
+  renewal: PlanRenewalMode;
+  /** What will be charged, integer minor units (after any coupon). */
+  amountMinor: number;
+  currency: PlanCurrency;
+  /** When the provider stops accepting the page, if it says. */
+  expiresAt: string | null;
+}
+
+/** One payment in the billing history (also its receipt). */
+export interface BillingPaymentView {
+  id: string;
+  provider: string;
+  purpose: BillingPaymentPurpose;
+  planKey: string | null;
+  status: BillingPaymentStatus;
+  /** Charged amount, integer minor units. */
+  amountMinor: number;
+  refundedMinor: number;
+  currency: PlanCurrency;
+  /** Coupon discount on this payment (0 without a coupon). */
+  discountMinor: number;
+  couponCode: string | null;
+  /** The paid-through date this payment buys (null = open-ended or not yet known). */
+  periodEndsAt: string | null;
+  createdAt: string;
+  settledAt: string | null;
+}
+
+/** `GET /billing/payments` — newest first. */
+export interface BillingPaymentList {
+  payments: BillingPaymentView[];
+}
+
+/** `POST /billing/portal` — the provider-hosted billing portal (auto-renewing subscriptions). */
+export interface BillingPortalSession {
+  url: string;
+}

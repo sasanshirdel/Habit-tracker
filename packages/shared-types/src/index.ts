@@ -498,6 +498,9 @@ export {
   AI_PLANNING_LIMITS,
 } from './ai-planning.js';
 export {
+  BILLING_PAYMENT_PURPOSES,
+  BILLING_PAYMENT_STATUSES,
+  CHECKOUT_REFUSAL_REASONS,
   COUPON_CODE_PATTERN,
   COUPON_KINDS,
   COUPON_REDEMPTION_STATUSES,
@@ -521,7 +524,15 @@ export {
 } from './billing.js';
 export type {
   AccountPlan,
+  BillingPaymentList,
+  BillingPaymentPurpose,
+  BillingPaymentStatus,
+  BillingPaymentView,
+  BillingPortalSession,
   BooleanEntitlementKey,
+  CheckoutOptions,
+  CheckoutRefusalReason,
+  CheckoutStarted,
   CatalogPlan,
   CouponKind,
   CouponQuote,

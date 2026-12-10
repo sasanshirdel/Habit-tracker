@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { couponValidateSchema, normalizeCouponCode } from './billing.js';
+import { checkoutStartSchema, couponValidateSchema, normalizeCouponCode } from './billing.js';
 
 describe('normalizeCouponCode (P9-09, ADR-0081)', () => {
   it('upper-cases and strips spaces, hyphens and underscores', () => {
@@ -33,5 +33,26 @@ describe('couponValidateSchema', () => {
     expect(couponValidateSchema.safeParse({ ...ok, interval: 'week' }).success).toBe(false);
     expect(couponValidateSchema.safeParse({ ...ok, code: '' }).success).toBe(false);
     expect(couponValidateSchema.safeParse({ ...ok, planKey: 'Pro' }).success).toBe(false);
+  });
+});
+
+describe('checkoutStartSchema (P9-08)', () => {
+  const ok = {
+    planKey: 'pro',
+    interval: 'month',
+    currency: 'IRR',
+    checkoutKey: '0190f3c2-6c1a-7b2e-9a51-3c8d2f4e5a6b',
+  };
+  it('accepts a checkout with or without a coupon', () => {
+    expect(checkoutStartSchema.safeParse(ok).success).toBe(true);
+    expect(checkoutStartSchema.safeParse({ ...ok, couponCode: 'spring-2027' }).success).toBe(true);
+  });
+  it('never takes an amount, and rejects bad keys and values', () => {
+    expect(checkoutStartSchema.safeParse({ ...ok, amountMinor: 1 }).success).toBe(false);
+    expect(checkoutStartSchema.safeParse({ ...ok, checkoutKey: 'abc' }).success).toBe(false);
+    expect(checkoutStartSchema.safeParse({ ...ok, currency: 'EUR' }).success).toBe(false);
+    expect(checkoutStartSchema.safeParse({ ...ok, couponCode: '' }).success).toBe(false);
+    const { checkoutKey: _omit, ...withoutKey } = ok;
+    expect(checkoutStartSchema.safeParse(withoutKey).success).toBe(false);
   });
 });

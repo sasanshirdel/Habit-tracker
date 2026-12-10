@@ -63,6 +63,11 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   ENTITLEMENT_REQUIRED: 'Your plan does not include this feature.',
   ENTITLEMENT_LIMIT: 'Your plan limit for this is reached.',
   COUPON_INVALID: 'This coupon cannot be used.',
+  CHECKOUT_NOT_ALLOWED: 'This plan cannot be bought now.',
+  CHECKOUT_IN_PROGRESS: 'Another payment is still in progress.',
+  PRICE_NOT_OFFERED: 'This plan price is not on sale.',
+  PAYMENT_UNAVAILABLE: 'Payments are not available right now.',
+  PAYMENT_PROVIDER_ERROR: 'The payment provider failed. Nothing was charged.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */
