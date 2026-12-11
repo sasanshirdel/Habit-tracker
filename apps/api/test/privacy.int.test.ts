@@ -369,6 +369,10 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'Admin second factors (ADR-0084): encrypted TOTP secrets of admin identities only; system data, not exported.',
       admin_recovery_codes:
         "Admin recovery codes (ADR-0084): hashes of admin identities' single-use codes only; system data, not exported.",
+      admin_enrolment_tokens:
+        'Admin enrolment tokens (ADR-0085): hashes of single-use tokens for pending admin identities only; system data, not exported.',
+      admin_audit_events:
+        'Append-only admin audit trail (ADR-0085): operator / admin actions on admin identities, no user data; system data, not exported.',
       coupons:
         'Coupon catalog (ADR-0081): codes, terms and limits authored by operators; system data, not exported (a user’s own redemptions are, in billing.couponRedemptions).',
       coupon_audit_events:

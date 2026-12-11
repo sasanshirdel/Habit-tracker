@@ -96,6 +96,9 @@ export const API_ERROR_CODES = [
   'ADMIN_MFA_ALREADY_ENROLLED',
   'ADMIN_MFA_LAST_FACTOR',
   'ADMIN_MFA_ENROLMENT_REQUIRED',
+  // P10-02 (ADR-0085): admin enrolment with the operator CLI's single-use token. One answer for an
+  // unknown, malformed, expired or spent token and for an identity that is no longer pending.
+  'ADMIN_ENROLMENT_INVALID_TOKEN',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

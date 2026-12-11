@@ -1,5 +1,5 @@
 // Public surface of the administrative identity module (backlog P10-01, ADR-0083; MFA P10-03,
-// ADR-0084).
+// ADR-0084; owner bootstrap and enrolment P10-02, ADR-0085).
 export { AdminModule } from './admin.module.js';
 export { AdminController } from './admin-controller.decorator.js';
 export { ADMIN_LOGIN_THROTTLE, AdminAuthService } from './admin-auth.service.js';
@@ -35,3 +35,13 @@ export {
   type AdminMfaMethod,
   type AdminMfaStatus,
 } from './admin-mfa.service.js';
+export {
+  AdminEnrolmentInvalidTokenError,
+  AdminEnrolmentService,
+} from './admin-enrolment.service.js';
+export {
+  recordAdminAudit,
+  type AdminAuditAction,
+  type AdminAuditActor,
+  type AdminAuditEventInput,
+} from './admin-audit.js';

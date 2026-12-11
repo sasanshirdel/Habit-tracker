@@ -4,6 +4,8 @@ import { ADMIN_AUTHENTICATOR } from '../../common/auth/index.js';
 import type { Env } from '../../config/env.js';
 import { LOGIN_THROTTLE_STORE, LoginThrottle, type LoginThrottleStore } from '../identity/index.js';
 import { AdminAuthController } from './admin-auth.controller.js';
+import { AdminEnrolmentController } from './admin-enrolment.controller.js';
+import { AdminEnrolmentService } from './admin-enrolment.service.js';
 import { ADMIN_LOGIN_THROTTLE, AdminAuthService } from './admin-auth.service.js';
 import { AdminRequestAuthenticator } from './admin-authenticator.js';
 import { AdminMfaController } from './admin-mfa.controller.js';
@@ -14,7 +16,8 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
 /**
  * Administrative identity module (backlog P10-01, ADR-0005, ADR-0083): admin identities and
  * sessions (their own tables), admin sign-in / session read / sign-out under `/api/v1/admin/auth`,
- * admin MFA under `/api/v1/admin/mfa` (P10-03, ADR-0084: TOTP + recovery codes),
+ * admin MFA under `/api/v1/admin/mfa` (P10-03, ADR-0084: TOTP + recovery codes), single-use
+ * enrolment of a pending identity under `/api/v1/admin/enrolment` (P10-02, ADR-0085),
  * and the {@link ADMIN_AUTHENTICATOR} the global `AuthGuard` calls for every admin route.
  *
  * `@Global()` only so the identity module's `AuthGuard` can inject {@link ADMIN_AUTHENTICATOR} (a
@@ -24,7 +27,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  */
 @Global()
 @Module({
-  controllers: [AdminAuthController, AdminMfaController],
+  controllers: [AdminAuthController, AdminMfaController, AdminEnrolmentController],
   providers: [
     {
       provide: ADMIN_SESSION_POLICY,
@@ -53,6 +56,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminSessionService,
     AdminAuthService,
     AdminMfaService,
+    AdminEnrolmentService,
     AdminRequestAuthenticator,
     { provide: ADMIN_AUTHENTICATOR, useExisting: AdminRequestAuthenticator },
   ],

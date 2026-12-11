@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { signInCredentialsSchema } from '@habit/shared-validation';
+import { newPasswordSchema, signInCredentialsSchema } from '@habit/shared-validation';
 
 /**
  * Admin API schemas (backlog P10-01, ADR-0083). Admin routes are never in the public OpenAPI
@@ -67,5 +67,31 @@ export interface AdminMfaCompletedResponse {
 }
 
 export interface AdminRecoveryCodesResponse {
+  readonly recoveryCodes: readonly string[];
+}
+
+/** `POST /admin/enrolment/start` (P10-02, ADR-0085): the token and the password the admin chose. */
+export const adminEnrolmentStartBodySchema = z.strictObject({
+  token: z.string().min(1).max(128),
+  password: newPasswordSchema,
+});
+export type AdminEnrolmentStartInput = z.output<typeof adminEnrolmentStartBodySchema>;
+
+/** `POST /admin/enrolment/complete` (P10-02, ADR-0085): the token and a TOTP code. */
+export const adminEnrolmentCompleteBodySchema = z.strictObject({
+  token: z.string().min(1).max(128),
+  code: z.string().min(1).max(16),
+});
+export type AdminEnrolmentCompleteInput = z.output<typeof adminEnrolmentCompleteBodySchema>;
+
+export interface AdminEnrolmentStartResponse extends AdminTotpEnrolmentResponse {
+  /** When the enrolment token expires (ISO 8601, UTC): finish before then. */
+  readonly expiresAt: string;
+}
+
+export interface AdminEnrolmentCompleteResponse {
+  /** Always `active`: the identity may now sign in (password + TOTP). */
+  readonly status: 'active';
+  /** Recovery codes (shown once). */
   readonly recoveryCodes: readonly string[];
 }

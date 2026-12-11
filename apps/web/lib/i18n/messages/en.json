@@ -345,6 +345,7 @@
     "ADMIN_MFA_ALREADY_ENROLLED": "This second factor is already set up.",
     "ADMIN_MFA_LAST_FACTOR": "You can't remove your last second factor.",
     "ADMIN_MFA_ENROLMENT_REQUIRED": "Set up a second factor first.",
+    "ADMIN_ENROLMENT_INVALID_TOKEN": "This enrolment link is invalid or has expired. Ask the operator for a new one.",
     "AI_UNAVAILABLE": "AI isn't available right now. Try again later.",
     "AI_CONTENT_BLOCKED": "The AI couldn't help with that request.",
     "AI_DISABLED": "The AI coach is off. Turn it on in Settings → AI coach first.",

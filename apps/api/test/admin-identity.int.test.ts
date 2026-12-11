@@ -683,6 +683,7 @@ describe('administrative identity (real PostgreSQL + Redis)', () => {
           AND (c.conrelid::regclass::text LIKE 'admin_%' OR c.confrelid::regclass::text LIKE 'admin_%')
         ORDER BY 1`;
       expect(refs).toEqual([
+        { table: 'admin_enrolment_tokens', ref: 'admin_identities' },
         { table: 'admin_mfa_factors', ref: 'admin_identities' },
         { table: 'admin_recovery_codes', ref: 'admin_identities' },
         { table: 'admin_sessions', ref: 'admin_identities' },

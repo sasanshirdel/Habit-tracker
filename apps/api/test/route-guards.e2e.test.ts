@@ -100,6 +100,9 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'POST /admin/mfa/verify': 'session',
   'POST /admin/mfa/recovery-codes': 'mfa',
   'DELETE /admin/mfa/totp': 'mfa',
+  // P10-02 (ADR-0085): enrolment with the CLI's single-use token (the token is the credential).
+  'POST /admin/enrolment/start': 'public',
+  'POST /admin/enrolment/complete': 'public',
 };
 
 /**
