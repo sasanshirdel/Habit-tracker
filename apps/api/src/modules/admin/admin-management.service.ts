@@ -202,7 +202,10 @@ export class AdminManagementService {
     });
   }
 
-  /** Disables an active or pending identity: its sessions and enrolment tokens stop working. */
+  /**
+   * Disables an active or pending identity: its open sessions are revoked (`admin_disabled`) and
+   * its unspent enrolment tokens stop working.
+   */
   async disable(actor: AdminActor, targetId: string, now = new Date()): Promise<AdminSummary> {
     return this.mutate('admin.admins.disabled', actor, targetId, async (tx, target) => {
       if (target.status === 'disabled') return null;
@@ -212,6 +215,10 @@ export class AdminManagementService {
         await assertAnotherActiveOwner(tx, target.id);
       }
       await tx.adminIdentity.update({ where: { id: target.id }, data: { status: 'disabled' } });
+      await tx.adminSession.updateMany({
+        where: { adminId: target.id, revokedAt: null },
+        data: { revokedAt: now, revokedReason: 'admin_disabled' },
+      });
       await tx.adminEnrolmentToken.updateMany({
         where: { adminId: target.id, usedAt: null, expiresAt: { gt: now }, createdAt: { lt: now } },
         data: { expiresAt: now },

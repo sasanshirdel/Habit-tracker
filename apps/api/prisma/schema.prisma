@@ -2380,6 +2380,8 @@ enum AdminSessionRevocationReason {
   sign_out
   /// A new sign-in from the same browser replaced it (session fixation defence).
   rotated
+  /// The identity was disabled by an admin (P10-04): re-enabling never revives the session.
+  admin_disabled
 
   @@map("admin_session_revocation_reason")
 }

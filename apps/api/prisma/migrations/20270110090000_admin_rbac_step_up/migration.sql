@@ -6,9 +6,15 @@
 -- `POST /api/v1/admin/auth/step-up`). Sensitive permissions require the later of
 -- `mfa_verified_at` and `reauthenticated_at` within `ADMIN_STEP_UP_MAX_AGE_MINUTES` (default 5).
 --
--- Additive only: one nullable column and its CHECK; existing rows keep NULL (no step-up yet).
--- Nothing creates an admin, a role or a password. Rollback: ALTER TABLE "admin_sessions"
--- DROP COLUMN "reauthenticated_at".
+-- Disabling an admin (admin management, `POST /api/v1/admin/admins/:id/disable`) also revokes its
+-- open sessions with the new reason `admin_disabled`, so re-enabling never revives them.
+--
+-- Additive only: one nullable column and its CHECK, one enum value; existing rows keep NULL (no
+-- step-up yet). Nothing creates an admin, a role or a password. Rollback: ALTER TABLE
+-- "admin_sessions" DROP COLUMN "reauthenticated_at" (the enum value can stay unused).
+
+-- AlterEnum
+ALTER TYPE "admin_session_revocation_reason" ADD VALUE 'admin_disabled';
 
 -- AlterTable
 ALTER TABLE "admin_sessions" ADD COLUMN "reauthenticated_at" TIMESTAMPTZ(3);
