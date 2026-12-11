@@ -113,6 +113,8 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'PUT /admin/admins/:id/role': 'mfa',
   'POST /admin/admins/:id/disable': 'mfa',
   'POST /admin/admins/:id/enable': 'mfa',
+  // P10-05 (ADR-0087): the audit log viewer.
+  'GET /admin/audit-events': 'mfa',
 };
 
 /**
@@ -131,6 +133,7 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
   'PUT /admin/admins/:id/role': { permission: 'admins.roles.change', stepUp: true },
   'POST /admin/admins/:id/disable': { permission: 'admins.disable', stepUp: true },
   'POST /admin/admins/:id/enable': { permission: 'admins.disable', stepUp: true },
+  'GET /admin/audit-events': { permission: 'audit.read', stepUp: false },
 };
 
 /**

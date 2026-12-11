@@ -218,7 +218,8 @@ function expandIPv6(address: string): string[] | null {
   if (v4) {
     const [a, b, c, d] = v4[1]!.split('.').map(Number) as [number, number, number, number];
     text =
-      text.slice(0, -v4[1]!.length) + `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+      text.slice(0, -v4[1]!.length) +
+      `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
   }
   const [head = '', tail] = text.split('::');
   const left = head === '' ? [] : head.split(':');
@@ -235,7 +236,9 @@ export function auditRequestContext(): {
   userAgent: string | null;
 } {
   const context = currentRequestContext();
-  const userAgent = context?.client?.userAgent ? clip(context.client.userAgent, MAX_USER_AGENT) : '';
+  const userAgent = context?.client?.userAgent
+    ? clip(context.client.userAgent, MAX_USER_AGENT)
+    : '';
   return {
     requestId: context?.requestId ? clip(context.requestId, 128) || null : null,
     ipPrefix: ipNetworkPrefix(context?.client?.ip ?? null),

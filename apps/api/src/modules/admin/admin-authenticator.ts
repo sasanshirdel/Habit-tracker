@@ -11,10 +11,7 @@ import {
   type AdminRouteRequirement,
 } from '../../common/auth/index.js';
 import { ApiException } from '../../common/errors/api-exception.js';
-import {
-  setRequestAdminSession,
-  setRequestClient,
-} from '../../common/request/request-context.js';
+import { setRequestAdminSession, setRequestClient } from '../../common/request/request-context.js';
 import type { Env } from '../../config/env.js';
 import { AdminAuditService } from './admin-audit.service.js';
 import {

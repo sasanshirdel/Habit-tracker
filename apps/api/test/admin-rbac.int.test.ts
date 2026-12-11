@@ -19,6 +19,9 @@ import { base32Decode, hotp, totpStep } from '../src/modules/admin/totp.js';
 // under concurrency), the invitation → enrolment → sign-in flow, role changes and disabling taking
 // effect on the next request, audit records for every write and refusal, and that a customer
 // session still never reaches the admin API. Every address and client address is unique.
+/** JSON of database rows (audit `seq` is a BigInt since P10-05). */
+const dump = (value: unknown) =>
+  JSON.stringify(value, (_key, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
 const databaseUrl = inject('integrationDatabaseUrl');
 const redisUrl = inject('integrationRedisUrl');
 const keyPrefix = inject('integrationRedisKeyPrefix');
@@ -76,6 +79,7 @@ const MFA_ROUTES: {
   { method: 'put', path: `/admin/admins/${ANY_ID}/role`, permission: 'admins.roles.change' },
   { method: 'post', path: `/admin/admins/${ANY_ID}/disable`, permission: 'admins.disable' },
   { method: 'post', path: `/admin/admins/${ANY_ID}/enable`, permission: 'admins.disable' },
+  { method: 'get', path: '/admin/audit-events', permission: 'audit.read' },
 ];
 
 /** An admin route that forgot its permission declaration. */
@@ -467,7 +471,7 @@ describe('admin RBAC and step-up (real PostgreSQL + Redis)', () => {
         actorRole: 'owner',
       });
       // No audit record carries the token or a password.
-      const all = JSON.stringify(
+      const all = dump(
         await db.adminAuditEvent.findMany({ where: { targetAdminId: invited.body.admin.id } }),
       );
       expect(all).not.toContain(token);
@@ -525,7 +529,11 @@ describe('admin RBAC and step-up (real PostgreSQL + Redis)', () => {
 
       // Refusals were recorded.
       const refused = await db.adminAuditEvent.findMany({
-        where: { actorAdminId: superAdmin.id, outcome: 'refused' },
+        where: {
+          actorAdminId: superAdmin.id,
+          outcome: 'refused',
+          action: { startsWith: 'admin.admins.' },
+        },
       });
       expect(refused.map((r) => r.action).sort()).toEqual([
         'admin.admins.disabled',
@@ -537,6 +545,13 @@ describe('admin RBAC and step-up (real PostgreSQL + Redis)', () => {
       expect(
         refused.every((r) => (r.details as { reason?: string }).reason === 'role_escalation'),
       ).toBe(true);
+      // The owner-only route refused by permission is audited as an access denial (P10-05).
+      const denied = await db.adminAuditEvent.findMany({
+        where: { actorAdminId: superAdmin.id, action: 'admin.access.denied' },
+      });
+      expect(denied.map((r) => (r.details as { permission?: string }).permission)).toContain(
+        'admins.roles.change',
+      );
       // Unknown target: 404.
       await expectCode(
         call('post', `/admin/admins/${ANY_ID}/disable`, owner.session),
