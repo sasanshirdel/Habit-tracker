@@ -4,7 +4,7 @@ import { Get, Module, Post, type INestApplication } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { CurrentAdmin, type AdminPrincipal } from '../src/common/auth/index.js';
+import { AdminSelfService, CurrentAdmin, type AdminPrincipal } from '../src/common/auth/index.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { AdminController } from '../src/modules/admin/admin-controller.decorator.js';
 import { adminCsrfTokenFor } from '../src/modules/admin/admin-session-cookie.js';
@@ -37,6 +37,8 @@ const freshIp = () => `203.0.113.${++ipSeq}`;
 const sha256 = (token: string) => new Uint8Array(createHash('sha256').update(token).digest());
 
 /** A route at the default admin level (MFA required), to exercise the MFA gate. */
+// Deny by default (P10-04): even a probe declares what it needs.
+@AdminSelfService()
 @AdminController('probe')
 class AdminProbeController {
   @Get('whoami')

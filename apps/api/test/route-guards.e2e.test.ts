@@ -23,7 +23,9 @@ import {
   CurrentUser,
   Public,
   adminRouteAccess,
+  adminRouteRequirement,
   type AdminAccess,
+  type AdminRouteRequirement,
   RequireVerifiedEmail,
   routeAuthPolicy,
   type RequestPrincipal,
@@ -103,6 +105,32 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   // P10-02 (ADR-0085): enrolment with the CLI's single-use token (the token is the credential).
   'POST /admin/enrolment/start': 'public',
   'POST /admin/enrolment/complete': 'public',
+  // P10-04 (ADR-0086): step-up and admin management (permissions below).
+  'POST /admin/auth/step-up': 'mfa',
+  'GET /admin/admins': 'mfa',
+  'POST /admin/admins/invitations': 'mfa',
+  'POST /admin/admins/:id/invitation': 'mfa',
+  'PUT /admin/admins/:id/role': 'mfa',
+  'POST /admin/admins/:id/disable': 'mfa',
+  'POST /admin/admins/:id/enable': 'mfa',
+};
+
+/**
+ * The reviewed permission of every MFA-level admin route (P10-04, ADR-0086): a catalogue
+ * permission, or `self` (the signed-in admin's own account), and whether it needs a fresh step-up.
+ * An admin route without a declaration fails this file, the admin module's start-up check and
+ * every request (deny by default). Change only together with a security review.
+ */
+const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
+  'POST /admin/mfa/recovery-codes': { permission: 'self', stepUp: true },
+  'DELETE /admin/mfa/totp': { permission: 'self', stepUp: true },
+  'POST /admin/auth/step-up': { permission: 'self', stepUp: false },
+  'GET /admin/admins': { permission: 'admins.read', stepUp: false },
+  'POST /admin/admins/invitations': { permission: 'admins.invite', stepUp: true },
+  'POST /admin/admins/:id/invitation': { permission: 'admins.invite', stepUp: true },
+  'PUT /admin/admins/:id/role': { permission: 'admins.roles.change', stepUp: true },
+  'POST /admin/admins/:id/disable': { permission: 'admins.disable', stepUp: true },
+  'POST /admin/admins/:id/enable': { permission: 'admins.disable', stepUp: true },
 };
 
 /**
@@ -134,6 +162,8 @@ interface RouteInfo {
   policy: RouteAuthPolicy;
   /** Admin access level, or `null` for a customer/platform route (P10-01). */
   admin: AdminAccess | null;
+  /** Declared admin permission and step-up (P10-04). */
+  requirement: AdminRouteRequirement;
   idempotent: boolean;
 }
 
@@ -169,6 +199,7 @@ function listRoutes(app: INestApplication): RouteInfo[] {
             path,
             policy: routeAuthPolicy(reflector, handler, controller),
             admin: adminRouteAccess(reflector, handler, controller),
+            requirement: adminRouteRequirement(reflector, handler, controller),
             idempotent: isIdempotentRoute(reflector, handler),
           });
         }
@@ -261,6 +292,21 @@ describe('route inventory: deny by default (AppModule)', () => {
     }
     // No admin route is customer-public by accident, and none replays operation ids.
     expect(admin.filter((r) => r.policy !== 'required' || r.idempotent)).toEqual([]);
+  });
+
+  it('admin routes (P10-04): every MFA-level route declares the reviewed permission, no other does', () => {
+    const declared = routes.filter((r) => r.admin === 'mfa');
+    expect(Object.fromEntries(declared.map((r) => [r.key, r.requirement]))).toEqual(
+      ADMIN_ROUTE_PERMISSIONS,
+    );
+    // Deny by default: no MFA-level admin route without a declaration; none below that level
+    // declares one (it would never be enforced there); customer routes declare none.
+    expect(declared.filter((r) => r.requirement.permission === null)).toEqual([]);
+    expect(
+      routes
+        .filter((r) => r.admin !== 'mfa')
+        .filter((r) => r.requirement.permission !== null || r.requirement.stepUp),
+    ).toEqual([]);
   });
 
   it('admin routes answer 401 without an admin session, also to a live customer session', async () => {
