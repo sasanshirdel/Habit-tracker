@@ -1,6 +1,7 @@
 # ADR-0084: Admin MFA — TOTP and single-use recovery codes, session rotation; WebAuthn deferred
 
-- **Status:** Accepted (P10-03; WebAuthn/passkeys are a recorded follow-up)
+- **Status:** Accepted (P10-03; WebAuthn/passkeys followed in ADR-0088 — a separate `admin_passkeys`
+  table rather than a new factor kind)
 - **Date:** 2026-12-11
 - **Backlog:** P10-03 (#89). Builds on ADR-0083 (admin identity, the `mfa_verified_at` seam),
   ADR-0017/0018 (token hashing, lockout), ADR-0011 (rate limits), ADR-0005 (separate admin).
