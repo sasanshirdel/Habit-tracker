@@ -163,3 +163,70 @@ export interface AdminInvitationReissueResponse {
   readonly enrolmentToken: string;
   readonly expiresAt: string;
 }
+
+/**
+ * `GET /admin/audit-events` (P10-05, ADR-0087): newest first, cursor pagination, filters by
+ * actor admin, action, outcome, target (type + id) and occurrence range `[from, to)`.
+ */
+export const adminAuditListQuerySchema = z
+  .strictObject({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    cursor: z.string().min(1).max(200).optional(),
+    actorAdminId: z.uuid().optional(),
+    action: z
+      .string()
+      .max(100)
+      .regex(/^admin(\.[a-z][a-z0-9_]*){1,4}$/)
+      .optional(),
+    outcome: z.enum(['success', 'refused']).optional(),
+    targetType: z
+      .string()
+      .regex(/^[a-z][a-z_]{0,39}$/)
+      .optional(),
+    targetId: z.string().min(1).max(100).optional(),
+    from: z.iso.datetime({ offset: true }).optional(),
+    to: z.iso.datetime({ offset: true }).optional(),
+  })
+  .refine((q) => q.targetId === undefined || q.targetType !== undefined, {
+    message: 'targetId needs targetType.',
+    path: ['targetId'],
+  })
+  .refine((q) => !q.from || !q.to || Date.parse(q.from) < Date.parse(q.to), {
+    message: 'from must be before to.',
+    path: ['from'],
+  });
+export type AdminAuditListQuery = z.output<typeof adminAuditListQuerySchema>;
+
+export interface AdminAuditEventResponse {
+  readonly id: string;
+  readonly occurredAt: string;
+  readonly action: string;
+  readonly outcome: string;
+  readonly actor: {
+    readonly type: string;
+    readonly adminId: string | null;
+    readonly label: string | null;
+    readonly sessionId: string | null;
+  };
+  readonly target: { readonly type: string; readonly id: string } | null;
+  readonly request: {
+    readonly id: string | null;
+    readonly ipPrefix: string | null;
+    readonly userAgent: string | null;
+    readonly host: string | null;
+  };
+  readonly details: Record<string, unknown>;
+  readonly before: Record<string, unknown> | null;
+  readonly after: Record<string, unknown> | null;
+  /** Whether the record is part of the hash chain (records before P10-05 are not). */
+  readonly chained: boolean;
+}
+
+export interface AdminAuditListResponse {
+  readonly data: readonly AdminAuditEventResponse[];
+  readonly page: {
+    readonly nextCursor: string | null;
+    readonly hasMore: boolean;
+    readonly limit: number;
+  };
+}

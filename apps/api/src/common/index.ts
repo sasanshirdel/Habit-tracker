@@ -18,6 +18,8 @@ export {
   REQUEST_ID_HEADER,
   currentRequestContext,
   currentRequestId,
+  setRequestAdminSession,
+  setRequestClient,
   setRequestUserId,
   resolveRequestId,
   runWithRequestContext,

@@ -9,6 +9,15 @@ export interface RequestContext {
    * `setRequestUserId`; logging adds it to every later line of the request (P1-07).
    */
   userId?: string;
+  /**
+   * The client as the admin audit log (backlog P10-05, ADR-0087) needs it: the address resolved
+   * by Express (`trust proxy`) and the `User-Agent` header, set by the admin authenticator for
+   * admin requests only. Kept in memory for the request; the audit writer stores only the
+   * address's network prefix and a clipped user agent. Never logged.
+   */
+  client?: { readonly ip: string | null; readonly userAgent: string | null };
+  /** The admin session the admin authenticator resolved for this request (P10-05), if any. */
+  adminSession?: { readonly adminId: string; readonly sessionId: string };
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();
@@ -52,4 +61,19 @@ export function currentRequestContext(): Readonly<RequestContext> | undefined {
 export function setRequestUserId(userId: string): void {
   const context = storage.getStore();
   if (context) context.userId = userId;
+}
+
+/**
+ * Records the client of the current admin request for the admin audit log (P10-05). A no-op
+ * outside a request.
+ */
+export function setRequestClient(client: { ip: string | null; userAgent: string | null }): void {
+  const context = storage.getStore();
+  if (context) context.client = client;
+}
+
+/** Records the resolved admin session of the current request (admin audit log, P10-05). */
+export function setRequestAdminSession(session: { adminId: string; sessionId: string }): void {
+  const context = storage.getStore();
+  if (context) context.adminSession = session;
 }
