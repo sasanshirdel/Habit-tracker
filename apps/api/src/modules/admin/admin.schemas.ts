@@ -25,6 +25,10 @@ export interface AdminLoginResponse {
 export interface AdminSessionResponse {
   /** `null` until the session completed MFA. */
   readonly admin: { readonly id: string; readonly email: string; readonly role: string } | null;
+  /** The role's permissions (P10-04; empty until MFA) — UX only, the server decides. */
+  readonly permissions: readonly string[];
+  /** Until when sensitive actions need no new step-up (P10-04); `null` before MFA. */
+  readonly stepUpExpiresAt: string | null;
   readonly mfaVerified: boolean;
   readonly expiresAt: string;
   readonly idleExpiresAt: string;
@@ -94,4 +98,68 @@ export interface AdminEnrolmentCompleteResponse {
   readonly status: 'active';
   /** Recovery codes (shown once). */
   readonly recoveryCodes: readonly string[];
+}
+
+// --- RBAC, step-up and admin management (P10-04, ADR-0086) ------------------------------------
+
+const adminRoleSchema = z.enum([
+  'owner',
+  'super_admin',
+  'billing_admin',
+  'support_admin',
+  'content_admin',
+  'read_only_analyst',
+]);
+
+/** `POST /admin/auth/step-up`: a fresh TOTP code. */
+export const adminStepUpBodySchema = z.strictObject({
+  code: z.string().min(1).max(16),
+});
+export type AdminStepUpInput = z.output<typeof adminStepUpBodySchema>;
+
+export interface AdminStepUpResponse {
+  /** Until when sensitive actions need no new step-up (ISO 8601, UTC). */
+  readonly stepUpExpiresAt: string;
+  readonly expiresAt: string;
+  /** The session token rotated: the new admin CSRF token. */
+  readonly csrfToken: string;
+}
+
+/** `:id` of an admin identity. */
+export const adminIdParamSchema = z.uuid();
+
+/** `POST /admin/admins/invitations`. */
+export const adminInviteBodySchema = z.strictObject({
+  email: signInCredentialsSchema.shape.email,
+  role: adminRoleSchema,
+});
+export type AdminInviteInput = z.output<typeof adminInviteBodySchema>;
+
+/** `PUT /admin/admins/:id/role`. */
+export const adminRoleChangeBodySchema = z.strictObject({ role: adminRoleSchema });
+export type AdminRoleChangeInput = z.output<typeof adminRoleChangeBodySchema>;
+
+export interface AdminSummaryResponse {
+  readonly id: string;
+  readonly email: string;
+  readonly role: string;
+  readonly status: string;
+  readonly mfaEnrolled: boolean;
+  readonly createdAt: string;
+}
+
+export interface AdminListResponse {
+  readonly items: readonly AdminSummaryResponse[];
+}
+
+export interface AdminInvitationResponse {
+  readonly admin: AdminSummaryResponse;
+  /** Single-use enrolment token (shown once): the invitee uses it at `/admin/enrolment`. */
+  readonly enrolmentToken: string;
+  readonly expiresAt: string;
+}
+
+export interface AdminInvitationReissueResponse {
+  readonly enrolmentToken: string;
+  readonly expiresAt: string;
 }

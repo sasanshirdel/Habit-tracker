@@ -8,6 +8,7 @@ import {
   isUnsafeMethod,
   type AdminAccess,
   type AdminAuthenticator,
+  type AdminRouteRequirement,
 } from '../../common/auth/index.js';
 import { ApiException } from '../../common/errors/api-exception.js';
 import type { Env } from '../../config/env.js';
@@ -17,6 +18,7 @@ import {
   clearAdminSessionCookie,
   readAdminSessionCookie,
 } from './admin-session-cookie.js';
+import { isStepUpFresh, roleHasPermission } from './admin-rbac.js';
 import { AdminSessionService, type ActiveAdminSession } from './admin-session.service.js';
 
 const CSRF_HEADER_LOWER = CSRF_HEADER_NAME.toLowerCase();
@@ -48,6 +50,13 @@ export function resolvedAdminSession(
  *    (`habit/admin-csrf/v1`; a customer token never matches) → else 403 `CSRF_FAILED`.
  * 5. **MFA level:** routes not marked `@AdminBeforeMfa()` need a session that completed MFA →
  *    else 403 `ADMIN_MFA_REQUIRED`.
+ * 6. **Permission** (P10-04, ADR-0086), at the `mfa` level: the route must declare a permission
+ *    (`@RequireAdminPermission()`) or `@AdminSelfService()` — an undeclared route is refused to
+ *    everyone (deny by default; the module also refuses to start with one) — and the identity's
+ *    current role must hold it → else 403 `ADMIN_PERMISSION_DENIED`.
+ * 7. **Step-up** (P10-04): a step-up permission or `@RequireAdminStepUp()` route needs a second
+ *    factor verified within `ADMIN_STEP_UP_MAX_AGE_MINUTES` (MFA completion or
+ *    `POST /admin/auth/step-up`) → else 403 `ADMIN_STEP_UP_REQUIRED`.
  * Then the admin principal is attached for `@CurrentAdmin()`. Logs only reasons, never cookies,
  * tokens, origins or addresses.
  */
@@ -55,18 +64,21 @@ export function resolvedAdminSession(
 export class AdminRequestAuthenticator implements AdminAuthenticator {
   private readonly logger = new Logger('AdminAuth');
   private readonly trustedOrigins: ReadonlySet<string>;
+  private readonly stepUpMaxAgeMs: number;
 
   constructor(
     private readonly sessions: AdminSessionService,
     config: ConfigService<Env, true>,
   ) {
     this.trustedOrigins = new Set(config.get('ADMIN_CORS_ORIGINS', { infer: true }));
+    this.stepUpMaxAgeMs = config.get('ADMIN_STEP_UP_MAX_AGE_MINUTES', { infer: true }) * 60_000;
   }
 
   async authenticate(
     req: IncomingMessage,
     res: ServerResponse,
     access: AdminAccess,
+    requirement: AdminRouteRequirement,
   ): Promise<void> {
     const rejection = checkRequestOrigin(req, this.trustedOrigins);
     if (rejection) this.csrfFailed(req, rejection);
@@ -95,12 +107,45 @@ export class AdminRequestAuthenticator implements AdminAuthenticator {
         'Complete multi-factor authentication first.',
       );
     }
+    if (access === 'mfa') this.authorize(req, session, requirement);
     resolved.set(req, { session, token });
     attachAdminPrincipal(req, {
       adminId: session.adminId,
       sessionId: session.sessionId,
       mfaVerified: session.mfaVerified,
+      role: session.role,
     });
+  }
+
+  /** Steps 6 and 7: the declared permission, held by the role, and a fresh step-up if needed. */
+  private authorize(
+    req: IncomingMessage,
+    session: ActiveAdminSession,
+    requirement: AdminRouteRequirement,
+  ): void {
+    const { permission } = requirement;
+    if (
+      permission === null ||
+      (permission !== 'self' && !roleHasPermission(session.role, permission))
+    ) {
+      this.logger.log({
+        msg: 'admin permission denied',
+        reason: permission === null ? 'undeclared' : 'role',
+        method: req.method,
+      });
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'ADMIN_PERMISSION_DENIED',
+        'Your admin role does not allow this action.',
+      );
+    }
+    if (requirement.stepUp && !isStepUpFresh(session, this.stepUpMaxAgeMs, new Date())) {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'ADMIN_STEP_UP_REQUIRED',
+        'Confirm your second factor again to continue.',
+      );
+    }
   }
 
   private csrfFailed(req: IncomingMessage, reason: string): never {

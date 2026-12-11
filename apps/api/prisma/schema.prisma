@@ -2408,18 +2408,21 @@ model AdminIdentity {
 /// cookie token is stored. Short lifetimes come from configuration and are re-checked on every
 /// request (idle from `last_used_at`, absolute from `created_at` and `expires_at`).
 model AdminSession {
-  id            String                        @id @default(uuid(7)) @db.Uuid
-  adminId       String                        @map("admin_identity_id") @db.Uuid
-  tokenHash     Bytes                         @unique @map("token_hash") @db.ByteA
-  createdAt     DateTime                      @default(now()) @map("created_at") @db.Timestamptz(3)
-  lastUsedAt    DateTime                      @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  id                String                        @id @default(uuid(7)) @db.Uuid
+  adminId           String                        @map("admin_identity_id") @db.Uuid
+  tokenHash         Bytes                         @unique @map("token_hash") @db.ByteA
+  createdAt         DateTime                      @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt        DateTime                      @default(now()) @map("last_used_at") @db.Timestamptz(3)
   /// Absolute expiry fixed at sign-in (a shorter configured lifetime still applies).
-  expiresAt     DateTime                      @map("expires_at") @db.Timestamptz(3)
+  expiresAt         DateTime                      @map("expires_at") @db.Timestamptz(3)
   /// Set when the session completes MFA (P10-03). NULL: password only — such a session reaches
   /// only `@AdminBeforeMfa()` routes and ends 5 minutes after sign-in.
-  mfaVerifiedAt DateTime?                     @map("mfa_verified_at") @db.Timestamptz(3)
-  revokedAt     DateTime?                     @map("revoked_at") @db.Timestamptz(3)
-  revokedReason AdminSessionRevocationReason? @map("revoked_reason")
+  mfaVerifiedAt     DateTime?                     @map("mfa_verified_at") @db.Timestamptz(3)
+  /// Last step-up re-verification of a second factor (P10-04, ADR-0086). Sensitive permissions
+  /// need the later of this and `mfa_verified_at` within `ADMIN_STEP_UP_MAX_AGE_MINUTES`.
+  reauthenticatedAt DateTime?                     @map("reauthenticated_at") @db.Timestamptz(3)
+  revokedAt         DateTime?                     @map("revoked_at") @db.Timestamptz(3)
+  revokedReason     AdminSessionRevocationReason? @map("revoked_reason")
 
   admin AdminIdentity @relation(fields: [adminId], references: [id], onDelete: Cascade)
 

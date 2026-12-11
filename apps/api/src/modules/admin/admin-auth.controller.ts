@@ -1,11 +1,18 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Body, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
-import { AdminBeforeMfa, AdminPublic } from '../../common/auth/index.js';
+import { ConfigService } from '@nestjs/config';
+import { AdminBeforeMfa, AdminPublic, AdminSelfService } from '../../common/auth/index.js';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { RateLimit } from '../../rate-limit/index.js';
+import type { Env } from '../../config/env.js';
+import { PrismaService } from '../../database/index.js';
 import { LoginLockedError } from '../identity/index.js';
+import { recordAdminAudit } from './admin-audit.js';
 import { AdminAuthService } from './admin-auth.service.js';
+import { AdminMfaService } from './admin-mfa.service.js';
+import { permissionsOf, stepUpFreshUntil } from './admin-rbac.js';
+import { AdminSessionService } from './admin-session.service.js';
 import { resolvedAdminSession } from './admin-authenticator.js';
 import { AdminController } from './admin-controller.decorator.js';
 import {
@@ -16,9 +23,12 @@ import {
 } from './admin-session-cookie.js';
 import {
   adminLoginBodySchema,
+  adminStepUpBodySchema,
   type AdminLoginInput,
   type AdminLoginResponse,
   type AdminSessionResponse,
+  type AdminStepUpInput,
+  type AdminStepUpResponse,
 } from './admin.schemas.js';
 
 /**
@@ -31,11 +41,25 @@ import {
  * - `GET session` — `@AdminBeforeMfa()`: any live admin session; who it is only after MFA.
  * - `POST logout` — `@AdminPublic({ session: 'optional' })`: 204 with or without a session; the
  *   admin CSRF token is required when a live session is presented.
+ * - `POST step-up` — `@AdminSelfService()` (P10-04, ADR-0086): an MFA-complete session re-verifies
+ *   a TOTP code; sensitive permissions then work for `ADMIN_STEP_UP_MAX_AGE_MINUTES`. Rotates the
+ *   session token (new cookie and CSRF token), rate-limit class `admin-mfa` + the per-admin MFA
+ *   lockout, audited (`admin.auth.step_up`, success and refusal).
  * No sign-up, password reset or admin creation exists over HTTP (P10-02 is an operator CLI).
  */
 @AdminController('auth')
 export class AdminAuthController {
-  constructor(private readonly auth: AdminAuthService) {}
+  private readonly stepUpMaxAgeMs: number;
+
+  constructor(
+    private readonly auth: AdminAuthService,
+    private readonly mfa: AdminMfaService,
+    private readonly sessions: AdminSessionService,
+    private readonly prisma: PrismaService,
+    config: ConfigService<Env, true>,
+  ) {
+    this.stepUpMaxAgeMs = config.get('ADMIN_STEP_UP_MAX_AGE_MINUTES', { infer: true }) * 60_000;
+  }
 
   @AdminPublic()
   @RateLimit('admin-auth')
@@ -78,12 +102,59 @@ export class AdminAuthController {
     if (!current || !view) {
       throw new ApiException(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Not signed in.');
     }
+    const stepUpUntil = view.admin ? stepUpFreshUntil(current.session, this.stepUpMaxAgeMs) : null;
     return {
       admin: view.admin,
+      permissions: view.admin ? permissionsOf(view.admin.role) : [],
+      stepUpExpiresAt: stepUpUntil ? stepUpUntil.toISOString() : null,
       mfaVerified: view.mfaVerified,
       expiresAt: view.expiresAt.toISOString(),
       idleExpiresAt: view.idleExpiresAt.toISOString(),
       csrfToken: adminCsrfTokenFor(current.token),
+    };
+  }
+
+  @AdminSelfService()
+  @RateLimit('admin-mfa')
+  @HttpCode(HttpStatus.OK)
+  @Post('step-up')
+  async stepUp(
+    @Body(new ZodValidationPipe(adminStepUpBodySchema)) body: AdminStepUpInput,
+    @Req() req: IncomingMessage,
+    @Res({ passthrough: true }) res: ServerResponse,
+  ): Promise<AdminStepUpResponse> {
+    const current = resolvedAdminSession(req);
+    if (!current) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Not signed in.');
+    }
+    const { adminId, sessionId } = current.session;
+    const audit = (outcome: 'success' | 'refused', reason?: string) =>
+      recordAdminAudit(this.prisma, {
+        action: 'admin.auth.step_up',
+        outcome,
+        actor: { type: 'admin', adminId },
+        targetAdminId: adminId,
+        details: reason ? { method: 'totp', reason } : { method: 'totp' },
+      });
+    try {
+      await this.mfa.verify(adminId, 'totp', body.code);
+    } catch (error) {
+      const locked = error instanceof LoginLockedError;
+      if (locked) res.setHeader('Retry-After', String(error.retryAfterSeconds));
+      await audit('refused', locked ? 'locked' : 'invalid_code');
+      throw error;
+    }
+    const now = new Date();
+    const rotated = await this.sessions.stepUp(sessionId, now);
+    if (!rotated) {
+      throw new ApiException(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Not signed in.');
+    }
+    await audit('success');
+    setAdminSessionCookie(res, rotated.token, rotated.expiresAt);
+    return {
+      stepUpExpiresAt: new Date(now.getTime() + this.stepUpMaxAgeMs).toISOString(),
+      expiresAt: rotated.expiresAt.toISOString(),
+      csrfToken: adminCsrfTokenFor(rotated.token),
     };
   }
 
