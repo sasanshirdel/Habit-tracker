@@ -52,6 +52,13 @@ const rules = {
       '@habit/shared-validation',
       '@habit/localization',
     ],
+    /** The admin console (P10-06, ADR-0089): a separate app on its own origin; never imports web. */
+    '@habit/admin': [
+      '@habit/shared-types',
+      '@habit/shared-validation',
+      '@habit/localization',
+      '@habit/ui',
+    ],
     '@habit/web': [
       '@habit/shared-types',
       '@habit/shared-validation',
