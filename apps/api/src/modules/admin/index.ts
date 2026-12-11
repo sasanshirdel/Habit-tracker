@@ -1,5 +1,6 @@
 // Public surface of the administrative identity module (backlog P10-01, ADR-0083; MFA P10-03,
-// ADR-0084; owner bootstrap and enrolment P10-02, ADR-0085; RBAC and step-up P10-04, ADR-0086).
+// ADR-0084; owner bootstrap and enrolment P10-02, ADR-0085; RBAC and step-up P10-04, ADR-0086;
+// audit log P10-05, ADR-0087).
 export { AdminModule } from './admin.module.js';
 export { AdminController } from './admin-controller.decorator.js';
 export { ADMIN_LOGIN_THROTTLE, AdminAuthService } from './admin-auth.service.js';
@@ -40,11 +41,19 @@ export {
   AdminEnrolmentService,
 } from './admin-enrolment.service.js';
 export {
+  ADMIN_AUDIT_ACTIONS,
+  REDACTED,
+  ipNetworkPrefix,
+  isSecretKey,
+  looksLikeSecret,
   recordAdminAudit,
+  redactAuditPayload,
   type AdminAuditAction,
   type AdminAuditActor,
   type AdminAuditEventInput,
+  type AdminAuditPayload,
 } from './admin-audit.js';
+export { AdminAuditService } from './admin-audit.service.js';
 export {
   ADMIN_ROLES,
   ADMIN_ROLE_PERMISSIONS,

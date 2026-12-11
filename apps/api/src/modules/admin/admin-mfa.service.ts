@@ -5,7 +5,9 @@ import type { AdminMfaEncryptionKey } from '../../config/admin-mfa-env.js';
 import type { Env } from '../../config/env.js';
 import { PrismaService } from '../../database/index.js';
 import type { Prisma } from '../../generated/prisma/client.js';
-import type { LoginThrottle } from '../identity/index.js';
+import { LoginLockedError, type LoginThrottle } from '../identity/index.js';
+import type { AdminAuditAction, AdminAuditPayload } from './admin-audit.js';
+import { AdminAuditService } from './admin-audit.service.js';
 import { openTotpSecret, sealTotpSecret } from './mfa-secret-box.js';
 import { generateRecoveryCodes, hashRecoveryCode } from './recovery-codes.js';
 import { base32Encode, generateTotpSecret, totpProvisioningUri, verifyTotp } from './totp.js';
@@ -14,6 +16,9 @@ import { base32Encode, generateTotpSecret, totpProvisioningUri, verifyTotp } fro
 export const ADMIN_MFA_THROTTLE = Symbol('ADMIN_MFA_THROTTLE');
 
 export type AdminMfaMethod = 'totp' | 'recovery_code';
+
+/** Why a second factor is verified (audit detail): sign-in, step-up or enrolment. */
+export type AdminMfaPurpose = 'sign_in' | 'step_up' | 'enrolment';
 
 /** What an admin has enrolled (no secrets). */
 export interface AdminMfaStatus {
@@ -55,6 +60,12 @@ const unavailable = () =>
  *   confirmed factor is refused (409 `ADMIN_MFA_LAST_FACTOR`).
  *
  * Nothing logs a secret, code or hash.
+ *
+ * Audited (P10-05, ADR-0087), never with a code or secret: `admin.mfa.totp_enrolment_started`,
+ * `admin.mfa.totp_enrolled` (success / refused), `admin.mfa.verify` (TOTP) and
+ * `admin.mfa.recovery_code_used` (success / refused `invalid_code` or `locked`, with the purpose),
+ * `admin.mfa.lockout` when a failure locks the admin, `admin.mfa.recovery_codes_regenerated`,
+ * `admin.mfa.totp_removed` (success / refused `last_factor`).
  */
 @Injectable()
 export class AdminMfaService {
@@ -63,6 +74,7 @@ export class AdminMfaService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(ADMIN_MFA_THROTTLE) private readonly throttle: LoginThrottle,
+    private readonly audit: AdminAuditService,
     config: ConfigService<Env, true>,
   ) {
     this.key = config.get('ADMIN_MFA_ENCRYPTION_KEY', { infer: true });
@@ -134,6 +146,9 @@ export class AdminMfaService {
         throw alreadyEnrolled();
       }
     }
+    await this.event('admin.mfa.totp_enrolment_started', 'success', adminId, {
+      restarted: existing !== null,
+    });
     return { secret: base32Encode(secret), otpauthUri: totpProvisioningUri(secret) };
   }
 
@@ -147,7 +162,8 @@ export class AdminMfaService {
     now = new Date(),
   ): Promise<{ recoveryCodes: string[] | null }> {
     const key = this.requireKey();
-    await this.throttle.assertNotLocked(adminId);
+    const action = 'admin.mfa.totp_enrolled';
+    await this.assertNotLocked(adminId, action, {});
     const factor = await this.prisma.adminMfaFactor.findUnique({
       where: { adminId_kind: { adminId, kind: 'totp' } },
       select: { id: true, confirmedAt: true, totpSecretCiphertext: true },
@@ -158,7 +174,7 @@ export class AdminMfaService {
         ? openTotpSecret(key, adminId, pending.totpSecretCiphertext)
         : null;
     const step = secret ? verifyTotp(secret, code, now.getTime(), null) : null;
-    if (!pending || step === null) return this.fail(adminId);
+    if (!pending || step === null) return this.fail(adminId, action, {});
     const issued = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.adminMfaFactor.updateMany({
         where: { id: pending.id, confirmedAt: null },
@@ -169,8 +185,9 @@ export class AdminMfaService {
       if (unused > 0) return null;
       return replaceRecoveryCodes(tx, adminId);
     });
-    if (issued === undefined) return this.fail(adminId);
+    if (issued === undefined) return this.fail(adminId, action, {});
     await this.throttle.recordSuccess(adminId);
+    await this.event(action, 'success', adminId, { recoverySetIssued: issued !== null });
     return { recoveryCodes: issued };
   }
 
@@ -184,14 +201,27 @@ export class AdminMfaService {
     method: AdminMfaMethod,
     code: string,
     now = new Date(),
+    purpose: AdminMfaPurpose = 'sign_in',
   ): Promise<void> {
-    await this.throttle.assertNotLocked(adminId);
+    const action = method === 'totp' ? 'admin.mfa.verify' : 'admin.mfa.recovery_code_used';
+    const details = { method, purpose };
+    await this.assertNotLocked(adminId, action, details);
     const ok =
       method === 'totp'
         ? await this.consumeTotp(adminId, code, now)
         : await this.consumeRecoveryCode(adminId, code, now);
-    if (!ok) return this.fail(adminId);
+    if (!ok) return this.fail(adminId, action, details);
     await this.throttle.recordSuccess(adminId);
+    const remaining =
+      method === 'recovery_code'
+        ? await this.prisma.adminRecoveryCode.count({ where: { adminId, usedAt: null } })
+        : null;
+    await this.event(
+      action,
+      'success',
+      adminId,
+      remaining === null ? details : { ...details, remaining },
+    );
   }
 
   /** Replaces every recovery code of the identity with a new set (shown once). */
@@ -203,7 +233,11 @@ export class AdminMfaService {
         'Enrol a second factor first.',
       );
     }
-    return this.prisma.$transaction((tx) => replaceRecoveryCodes(tx, adminId));
+    return this.prisma.$transaction(async (tx) => {
+      const codes = await replaceRecoveryCodes(tx, adminId);
+      await this.event('admin.mfa.recovery_codes_regenerated', 'success', adminId, {}, tx);
+      return codes;
+    });
   }
 
   /**
@@ -213,26 +247,37 @@ export class AdminMfaService {
    * can never be removed (WebAuthn will make it possible).
    */
   async removeTotp(adminId: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
+    const action = 'admin.mfa.totp_removed';
+    const refused = await this.prisma.$transaction(async (tx) => {
       const factor = await tx.adminMfaFactor.findUnique({
         where: { adminId_kind: { adminId, kind: 'totp' } },
         select: { id: true, confirmedAt: true },
       });
-      if (!factor) return;
+      if (!factor) return false;
       if (factor.confirmedAt !== null) {
         const others = await tx.adminMfaFactor.count({
           where: { adminId, confirmedAt: { not: null }, id: { not: factor.id } },
         });
-        if (others === 0) {
-          throw new ApiException(
-            HttpStatus.CONFLICT,
-            'ADMIN_MFA_LAST_FACTOR',
-            'The last second factor cannot be removed.',
-          );
-        }
+        if (others === 0) return true;
       }
       await tx.adminMfaFactor.delete({ where: { id: factor.id } });
+      await this.event(
+        action,
+        'success',
+        adminId,
+        { state: factor.confirmedAt === null ? 'pending' : 'confirmed' },
+        tx,
+      );
+      return false;
     });
+    if (refused) {
+      await this.event(action, 'refused', adminId, { reason: 'last_factor' });
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'ADMIN_MFA_LAST_FACTOR',
+        'The last second factor cannot be removed.',
+      );
+    }
   }
 
   private async consumeTotp(adminId: string, code: string, now: Date): Promise<boolean> {
@@ -270,9 +315,54 @@ export class AdminMfaService {
     return count === 1;
   }
 
-  private async fail(adminId: string): Promise<never> {
-    await this.throttle.recordFailure(adminId);
+  /** Counts a failed code, audits it (and a resulting lockout), then answers 401. */
+  private async fail(
+    adminId: string,
+    action: AdminAuditAction,
+    details: AdminAuditPayload,
+  ): Promise<never> {
+    const { lockSeconds } = await this.throttle.recordFailure(adminId);
+    await this.event(action, 'refused', adminId, { ...details, reason: 'invalid_code' });
+    if (lockSeconds > 0) {
+      await this.audit.record({
+        action: 'admin.mfa.lockout',
+        outcome: 'success',
+        actor: { type: 'system' },
+        targetAdminId: adminId,
+        details: { scope: 'mfa', lockSeconds },
+      });
+    }
     throw new AdminMfaInvalidCodeError();
+  }
+
+  /** The per-admin lockout check; a refusal while locked is audited. */
+  private async assertNotLocked(
+    adminId: string,
+    action: AdminAuditAction,
+    details: AdminAuditPayload,
+  ): Promise<void> {
+    try {
+      await this.throttle.assertNotLocked(adminId);
+    } catch (error) {
+      if (error instanceof LoginLockedError) {
+        await this.event(action, 'refused', adminId, { ...details, reason: 'locked' });
+      }
+      throw error;
+    }
+  }
+
+  /** An event by the admin about their own factors. */
+  private event(
+    action: AdminAuditAction,
+    outcome: 'success' | 'refused',
+    adminId: string,
+    details: AdminAuditPayload,
+    tx?: Prisma.TransactionClient,
+  ): Promise<void> {
+    return this.audit.record(
+      { action, outcome, actor: { type: 'admin', adminId }, targetAdminId: adminId, details },
+      tx,
+    );
   }
 
   private requireKey(): AdminMfaEncryptionKey {

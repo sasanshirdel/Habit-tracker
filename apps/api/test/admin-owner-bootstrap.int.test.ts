@@ -25,6 +25,9 @@ import { base32Decode, hotp, totpStep } from '../src/modules/admin/totp.js';
 //
 // Files share one database and run one after another; earlier files create Owners directly, so
 // this file starts by removing them (the bootstrap refuses while any Owner exists).
+/** JSON of database rows (audit `seq` is a BigInt since P10-05). */
+const dump = (value: unknown) =>
+  JSON.stringify(value, (_key, v: unknown) => (typeof v === 'bigint' ? v.toString() : v));
 const databaseUrl = inject('integrationDatabaseUrl');
 const redisUrl = inject('integrationRedisUrl');
 const keyPrefix = inject('integrationRedisKeyPrefix');
@@ -171,7 +174,7 @@ describe('owner bootstrap and enrolment (real PostgreSQL + Redis)', () => {
         targetAdminId: owner.id,
         details: { ttlMinutes: 30, pid: 4242 },
       });
-      expect(JSON.stringify(audit)).not.toContain(result.token);
+      expect(dump(audit)).not.toContain(result.token);
 
       // A pending Owner cannot sign in with anything.
       await login(email).expect(401);
@@ -389,7 +392,7 @@ describe('owner bootstrap and enrolment (real PostgreSQL + Redis)', () => {
       for (const token of ['nope', generateEnrolmentToken(), expired.token]) {
         const res = await start(token).expect(401);
         expect(res.body.error.code).toBe('ADMIN_ENROLMENT_INVALID_TOKEN');
-        expect(JSON.stringify(res.body)).not.toContain(expired.email);
+        expect(dump(res.body)).not.toContain(expired.email);
       }
       expect(
         (await db.adminIdentity.findUniqueOrThrow({ where: { id: expired.id } })).passwordHash,

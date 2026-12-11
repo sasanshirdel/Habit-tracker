@@ -2,7 +2,8 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { PrismaService } from '../../database/index.js';
 import type { AdminIdentityStatus, AdminRole, Prisma } from '../../generated/prisma/client.js';
-import { recordAdminAudit, type AdminAuditAction } from './admin-audit.js';
+import type { AdminAuditAction, AdminAuditPayload } from './admin-audit.js';
+import { AdminAuditService } from './admin-audit.service.js';
 import {
   managementRefusal,
   type AdminManagementRefusal,
@@ -68,6 +69,13 @@ const stateConflict = () =>
     'This admin is not in a state that allows the change.',
   );
 
+/** What a management write changed, for its audit record (state redacted on write). */
+interface AuditedChange {
+  readonly details: AdminAuditPayload;
+  readonly before?: AdminAuditPayload | null;
+  readonly after?: AdminAuditPayload | null;
+}
+
 /** A refused management action: audited, then answered. */
 class RefusedManagement extends Error {
   constructor(readonly reason: AdminManagementRefusal) {
@@ -97,7 +105,10 @@ class RefusedManagement extends Error {
  */
 @Injectable()
 export class AdminManagementService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditLog: AdminAuditService,
+  ) {}
 
   async list(): Promise<AdminSummary[]> {
     const rows = await this.prisma.adminIdentity.findMany({
@@ -139,10 +150,15 @@ export class AdminManagementService {
         data: { adminId: admin.id, tokenHash, createdAt: now, expiresAt },
         select: { id: true },
       });
-      await this.audit(tx, 'admin.admins.invited', actor, admin.id, 'success', {
-        role: input.role,
-        ttlMinutes,
-      });
+      await this.audit(
+        tx,
+        'admin.admins.invited',
+        actor,
+        admin.id,
+        'success',
+        { role: input.role, ttlMinutes },
+        { before: null, after: { role: input.role, status: 'pending' } },
+      );
       return admin;
     });
     if (!created) {
@@ -180,7 +196,7 @@ export class AdminManagementService {
         data: { adminId: target.id, tokenHash, createdAt: now, expiresAt },
         select: { id: true },
       });
-      return { ttlMinutes };
+      return { details: { ttlMinutes } };
     });
     return { token, expiresAt };
   }
@@ -198,7 +214,11 @@ export class AdminManagementService {
         await assertAnotherActiveOwner(tx, target.id);
       }
       await tx.adminIdentity.update({ where: { id: target.id }, data: { role } });
-      return { from: target.role, to: role };
+      return {
+        details: { from: target.role, to: role },
+        before: { role: target.role },
+        after: { role },
+      };
     });
   }
 
@@ -223,7 +243,11 @@ export class AdminManagementService {
         where: { adminId: target.id, usedAt: null, expiresAt: { gt: now }, createdAt: { lt: now } },
         data: { expiresAt: now },
       });
-      return { from: target.status };
+      return {
+        details: { from: target.status },
+        before: { status: target.status },
+        after: { status: 'disabled' },
+      };
     });
   }
 
@@ -243,7 +267,7 @@ export class AdminManagementService {
         data: { status: 'active' },
       });
       if (count !== 1) throw stateConflict();
-      return {};
+      return { details: {}, before: { status: 'disabled' }, after: { status: 'active' } };
     });
   }
 
@@ -259,7 +283,7 @@ export class AdminManagementService {
     change: (
       tx: Tx,
       target: { id: string; role: AdminRoleName; status: AdminIdentityStatus },
-    ) => Promise<Record<string, string | number | boolean | null> | null>,
+    ) => Promise<AuditedChange | null>,
   ): Promise<AdminSummary> {
     try {
       return await this.locked(actor, async (tx) => {
@@ -268,8 +292,10 @@ export class AdminManagementService {
           select: { id: true, role: true, status: true },
         });
         if (!target) throw notFound();
-        const details = await change(tx, target);
-        if (details) await this.audit(tx, action, actor, target.id, 'success', details);
+        const changed = await change(tx, target);
+        if (changed) {
+          await this.audit(tx, action, actor, target.id, 'success', changed.details, changed);
+        }
         const row = await tx.adminIdentity.findUniqueOrThrow({
           where: { id: target.id },
           select: SUMMARY_SELECT,
@@ -317,15 +343,21 @@ export class AdminManagementService {
     actor: AdminActor,
     targetAdminId: string | null,
     outcome: 'success' | 'refused',
-    details: Record<string, string | number | boolean | null>,
+    details: AdminAuditPayload,
+    state?: { before?: AdminAuditPayload | null; after?: AdminAuditPayload | null },
   ): Promise<void> {
-    return recordAdminAudit(db, {
-      action,
-      outcome,
-      actor: { type: 'admin', adminId: actor.adminId },
-      targetAdminId,
-      details: { ...details, actorRole: actor.role },
-    });
+    return this.auditLog.record(
+      {
+        action,
+        outcome,
+        actor: { type: 'admin', adminId: actor.adminId },
+        targetAdminId,
+        details: { ...details, actorRole: actor.role },
+        before: state?.before ?? null,
+        after: state?.after ?? null,
+      },
+      db === this.prisma ? undefined : (db as Tx),
+    );
   }
 }
 

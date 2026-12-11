@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../database/index.js';
-import { LoginThrottle, PasswordHasher } from '../identity/index.js';
+import { LoginLockedError, LoginThrottle, PasswordHasher } from '../identity/index.js';
+import { AdminAuditService } from './admin-audit.service.js';
 import { AdminSessionService } from './admin-session.service.js';
 
 /** DI token of the admin domain's sign-in lockout (namespace `admin-email`). */
@@ -41,6 +42,11 @@ export interface AdminSessionView {
  *
  * There is no registration, no password reset and no way to create or promote an admin here.
  * Nothing logs an address, password, token or hash.
+ *
+ * Audited (P10-05, ADR-0087): `admin.auth.sign_in` (success; refused `invalid_credentials` — with
+ * the matching identity as target when the address belongs to one — or `locked`),
+ * `admin.auth.lockout` when a failure locks the address, `admin.auth.sign_out`. The submitted
+ * address is never recorded.
  */
 @Injectable()
 export class AdminAuthService {
@@ -51,13 +57,26 @@ export class AdminAuthService {
     private readonly hasher: PasswordHasher,
     @Inject(ADMIN_LOGIN_THROTTLE) private readonly throttle: LoginThrottle,
     private readonly sessions: AdminSessionService,
+    private readonly audit: AdminAuditService,
   ) {}
 
   async login(
     input: { email: string; password: string },
     previousToken: string | undefined,
   ): Promise<AdminLoginResult> {
-    await this.throttle.assertNotLocked(input.email);
+    try {
+      await this.throttle.assertNotLocked(input.email);
+    } catch (error) {
+      if (error instanceof LoginLockedError) {
+        await this.audit.record({
+          action: 'admin.auth.sign_in',
+          outcome: 'refused',
+          actor: { type: 'anonymous' },
+          details: { reason: 'locked' },
+        });
+      }
+      throw error;
+    }
     const admin = await this.prisma.adminIdentity.findUnique({
       where: { email: input.email },
       select: { id: true, status: true, passwordHash: true },
@@ -66,19 +85,57 @@ export class AdminAuthService {
     const stored = admin?.status === 'active' ? admin.passwordHash : null;
     const verification = await this.hasher.verify(input.password, stored);
     if (!admin || stored === null || !verification.valid) {
-      await this.throttle.recordFailure(input.email);
+      const { lockSeconds } = await this.throttle.recordFailure(input.email);
+      await this.audit.record({
+        action: 'admin.auth.sign_in',
+        outcome: 'refused',
+        actor: { type: 'anonymous' },
+        targetAdminId: admin?.id ?? null,
+        details: { reason: 'invalid_credentials' },
+      });
+      if (lockSeconds > 0) {
+        await this.audit.record({
+          action: 'admin.auth.lockout',
+          outcome: 'success',
+          actor: { type: 'system' },
+          targetAdminId: admin?.id ?? null,
+          details: { scope: 'sign_in', lockSeconds },
+        });
+      }
       return { kind: 'invalid-credentials' };
     }
     await this.throttle.recordSuccess(input.email);
     if (verification.needsRehash) await this.upgradeHash(admin.id, input.password);
     if (previousToken !== undefined) await this.sessions.revokeToken(previousToken, 'rotated');
-    const { token, expiresAt } = await this.sessions.create(admin.id);
+    const { token, expiresAt, sessionId } = await this.sessions.create(admin.id);
+    await this.audit.record({
+      action: 'admin.auth.sign_in',
+      outcome: 'success',
+      actor: { type: 'admin', adminId: admin.id, sessionId },
+      targetAdminId: admin.id,
+      details: { mfaPending: true },
+    });
     return { kind: 'signed-in', adminId: admin.id, token, expiresAt };
   }
 
-  /** Ends the presented admin session, if any (idempotent). */
-  async logout(token: string | undefined): Promise<void> {
-    if (token !== undefined) await this.sessions.revokeToken(token, 'sign_out');
+  /**
+   * Ends the presented admin session, if any (idempotent). Audited when a live session (`current`,
+   * as the authenticator resolved it) was ended.
+   */
+  async logout(
+    token: string | undefined,
+    current?: { adminId: string; sessionId: string },
+  ): Promise<void> {
+    if (token === undefined) return;
+    const revoked = await this.sessions.revokeToken(token, 'sign_out');
+    if (revoked && current) {
+      await this.audit.record({
+        action: 'admin.auth.sign_out',
+        outcome: 'success',
+        actor: { type: 'admin', adminId: current.adminId, sessionId: current.sessionId },
+        targetAdminId: current.adminId,
+      });
+    }
   }
 
   /**

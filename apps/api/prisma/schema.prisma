@@ -2492,27 +2492,54 @@ model AdminEnrolmentToken {
   @@map("admin_enrolment_tokens")
 }
 
-/// Append-only audit trail of the admin domain (P10-02, ADR-0085): the minimal record P10-05's
-/// admin audit log extends. Rows are never updated or deleted (trigger). `actor_type` `operator`
-/// (shell / CLI, `actor_label` = OS user), `admin` (`actor_admin_id`) or `system`. No foreign
-/// keys, so a record outlives the identities it names. Holds no secret, token, password or code.
-/// System data, not exported.
+/// Append-only audit log of the admin domain (P10-02, ADR-0085; extended by P10-05, ADR-0087).
+/// Rows are never updated or deleted (trigger). `actor_type` `operator` (shell / CLI,
+/// `actor_label` = OS user), `admin` (`actor_admin_id`), `anonymous` (an unauthenticated admin
+/// request, e.g. a failed sign-in) or `system`. No foreign keys, so a record outlives the
+/// identities it names. A BEFORE INSERT trigger assigns `seq` under a lock and chains each row to
+/// the previous one (`prev_hash`, `hash` = SHA-256; rows written before P10-05 are unchained).
+/// Request context is minimised: the client address only as its network prefix, the user agent
+/// clipped. Holds no secret, token, password or code (redaction guard in `admin-audit.ts`).
+/// System data, not exported. Written only through `AdminAuditService` / `recordAdminAudit`.
 model AdminAuditEvent {
-  id            String   @id @default(uuid(7)) @db.Uuid
+  id             String   @id @default(uuid(7)) @db.Uuid
+  /// Insertion order (reassigned by the chain trigger): hash-chain order and viewer cursor.
+  seq            BigInt   @unique @default(autoincrement())
   /// Dotted name, e.g. `admin.owner.bootstrap` (CHECK).
-  action        String
+  action         String
   /// `success` | `refused` (CHECK).
-  outcome       String
-  /// `operator` | `admin` | `system` (CHECK).
-  actorType     String   @map("actor_type")
-  actorAdminId  String?  @map("actor_admin_id") @db.Uuid
-  actorLabel    String?  @map("actor_label")
-  targetAdminId String?  @map("target_admin_id") @db.Uuid
-  host          String?
-  details       Json     @default("{}")
-  occurredAt    DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  outcome        String
+  /// `operator` | `admin` | `anonymous` | `system` (CHECK).
+  actorType      String   @map("actor_type")
+  actorAdminId   String?  @map("actor_admin_id") @db.Uuid
+  actorLabel     String?  @map("actor_label")
+  /// The admin session the actor used, when there was one.
+  actorSessionId String?  @map("actor_session_id") @db.Uuid
+  /// Kept for admin-identity targets (also for rows written before P10-05).
+  targetAdminId  String?  @map("target_admin_id") @db.Uuid
+  /// Generic target, e.g. `admin_identity` + its id (CHECK: both or neither).
+  targetType     String?  @map("target_type")
+  targetId       String?  @map("target_id")
+  host           String?
+  /// The request's id (`x-request-id`), when the event came from an HTTP request.
+  requestId      String?  @map("request_id")
+  /// The client address minimised to its network (IPv4 /24, IPv6 /48), never the full address.
+  ipPrefix       String?  @map("ip_prefix")
+  /// The `User-Agent` header, clipped to 256 characters.
+  userAgent      String?  @map("user_agent")
+  details        Json     @default("{}")
+  /// Redacted state before / after a change (e.g. `{ role }`), when the action changes state.
+  before         Json?
+  after          Json?
+  /// SHA-256 chain (set by the trigger): the previous chained row's `hash`, and this row's.
+  prevHash       Bytes?   @map("prev_hash")
+  hash           Bytes?
+  occurredAt     DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
 
   @@index([action, occurredAt])
   @@index([targetAdminId, occurredAt])
+  @@index([actorAdminId, seq])
+  @@index([targetType, targetId, seq])
+  @@index([occurredAt])
   @@map("admin_audit_events")
 }

@@ -6,9 +6,8 @@ import { ApiException } from '../../common/errors/api-exception.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { RateLimit } from '../../rate-limit/index.js';
 import type { Env } from '../../config/env.js';
-import { PrismaService } from '../../database/index.js';
 import { LoginLockedError } from '../identity/index.js';
-import { recordAdminAudit } from './admin-audit.js';
+import { AdminAuditService } from './admin-audit.service.js';
 import { AdminAuthService } from './admin-auth.service.js';
 import { AdminMfaService } from './admin-mfa.service.js';
 import { permissionsOf, stepUpFreshUntil } from './admin-rbac.js';
@@ -55,7 +54,7 @@ export class AdminAuthController {
     private readonly auth: AdminAuthService,
     private readonly mfa: AdminMfaService,
     private readonly sessions: AdminSessionService,
-    private readonly prisma: PrismaService,
+    private readonly audit: AdminAuditService,
     config: ConfigService<Env, true>,
   ) {
     this.stepUpMaxAgeMs = config.get('ADMIN_STEP_UP_MAX_AGE_MINUTES', { infer: true }) * 60_000;
@@ -129,15 +128,15 @@ export class AdminAuthController {
     }
     const { adminId, sessionId } = current.session;
     const audit = (outcome: 'success' | 'refused', reason?: string) =>
-      recordAdminAudit(this.prisma, {
+      this.audit.record({
         action: 'admin.auth.step_up',
         outcome,
-        actor: { type: 'admin', adminId },
+        actor: { type: 'admin', adminId, sessionId },
         targetAdminId: adminId,
         details: reason ? { method: 'totp', reason } : { method: 'totp' },
       });
     try {
-      await this.mfa.verify(adminId, 'totp', body.code);
+      await this.mfa.verify(adminId, 'totp', body.code, new Date(), 'step_up');
     } catch (error) {
       const locked = error instanceof LoginLockedError;
       if (locked) res.setHeader('Retry-After', String(error.retryAfterSeconds));
@@ -165,7 +164,11 @@ export class AdminAuthController {
     @Req() req: IncomingMessage,
     @Res({ passthrough: true }) res: ServerResponse,
   ): Promise<void> {
-    await this.auth.logout(readAdminSessionCookie(req));
+    const current = resolvedAdminSession(req)?.session;
+    await this.auth.logout(
+      readAdminSessionCookie(req),
+      current ? { adminId: current.adminId, sessionId: current.sessionId } : undefined,
+    );
     clearAdminSessionCookie(res);
   }
 }

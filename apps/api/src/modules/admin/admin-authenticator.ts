@@ -11,7 +11,9 @@ import {
   type AdminRouteRequirement,
 } from '../../common/auth/index.js';
 import { ApiException } from '../../common/errors/api-exception.js';
+import { setRequestAdminSession, setRequestClient } from '../../common/request/request-context.js';
 import type { Env } from '../../config/env.js';
+import { AdminAuditService } from './admin-audit.service.js';
 import {
   adminCsrfTokenFor,
   adminCsrfTokenMatches,
@@ -59,6 +61,10 @@ export function resolvedAdminSession(
  *    `POST /admin/auth/step-up`) → else 403 `ADMIN_STEP_UP_REQUIRED`.
  * Then the admin principal is attached for `@CurrentAdmin()`. Logs only reasons, never cookies,
  * tokens, origins or addresses.
+ *
+ * Admin audit log (P10-05, ADR-0087): every admin request records its client (address and user
+ * agent, minimised by the audit writer) and resolved session in the request context, and every
+ * refusal at steps 6 and 7 is audited as `admin.access.denied` (permission, reason, route).
  */
 @Injectable()
 export class AdminRequestAuthenticator implements AdminAuthenticator {
@@ -68,6 +74,7 @@ export class AdminRequestAuthenticator implements AdminAuthenticator {
 
   constructor(
     private readonly sessions: AdminSessionService,
+    private readonly audit: AdminAuditService,
     config: ConfigService<Env, true>,
   ) {
     this.trustedOrigins = new Set(config.get('ADMIN_CORS_ORIGINS', { infer: true }));
@@ -80,6 +87,11 @@ export class AdminRequestAuthenticator implements AdminAuthenticator {
     access: AdminAccess,
     requirement: AdminRouteRequirement,
   ): Promise<void> {
+    const userAgent = req.headers['user-agent'];
+    setRequestClient({
+      ip: (req as IncomingMessage & { ip?: string }).ip ?? null,
+      userAgent: typeof userAgent === 'string' ? userAgent : null,
+    });
     const rejection = checkRequestOrigin(req, this.trustedOrigins);
     if (rejection) this.csrfFailed(req, rejection);
     if (access === 'public') return;
@@ -100,6 +112,7 @@ export class AdminRequestAuthenticator implements AdminAuthenticator {
         req.headers[CSRF_HEADER_LOWER] === undefined ? 'token-missing' : 'token-mismatch',
       );
     }
+    setRequestAdminSession({ adminId: session.adminId, sessionId: session.sessionId });
     if (access === 'mfa' && !session.mfaVerified) {
       throw new ApiException(
         HttpStatus.FORBIDDEN,
@@ -107,7 +120,7 @@ export class AdminRequestAuthenticator implements AdminAuthenticator {
         'Complete multi-factor authentication first.',
       );
     }
-    if (access === 'mfa') this.authorize(req, session, requirement);
+    if (access === 'mfa') await this.authorize(req, session, requirement);
     resolved.set(req, { session, token });
     attachAdminPrincipal(req, {
       adminId: session.adminId,
@@ -118,21 +131,19 @@ export class AdminRequestAuthenticator implements AdminAuthenticator {
   }
 
   /** Steps 6 and 7: the declared permission, held by the role, and a fresh step-up if needed. */
-  private authorize(
+  private async authorize(
     req: IncomingMessage,
     session: ActiveAdminSession,
     requirement: AdminRouteRequirement,
-  ): void {
+  ): Promise<void> {
     const { permission } = requirement;
     if (
       permission === null ||
       (permission !== 'self' && !roleHasPermission(session.role, permission))
     ) {
-      this.logger.log({
-        msg: 'admin permission denied',
-        reason: permission === null ? 'undeclared' : 'role',
-        method: req.method,
-      });
+      const reason = permission === null ? 'undeclared' : 'role';
+      this.logger.log({ msg: 'admin permission denied', reason, method: req.method });
+      await this.denied(req, session, permission, reason);
       throw new ApiException(
         HttpStatus.FORBIDDEN,
         'ADMIN_PERMISSION_DENIED',
@@ -140,12 +151,35 @@ export class AdminRequestAuthenticator implements AdminAuthenticator {
       );
     }
     if (requirement.stepUp && !isStepUpFresh(session, this.stepUpMaxAgeMs, new Date())) {
+      await this.denied(req, session, permission, 'step_up_required');
       throw new ApiException(
         HttpStatus.FORBIDDEN,
         'ADMIN_STEP_UP_REQUIRED',
         'Confirm your second factor again to continue.',
       );
     }
+  }
+
+  /** Audits a refused authorization (best effort: the refusal stands even if the write fails). */
+  private denied(
+    req: IncomingMessage,
+    session: ActiveAdminSession,
+    permission: string | null,
+    reason: 'undeclared' | 'role' | 'step_up_required',
+  ): Promise<void> {
+    const route = (req as IncomingMessage & { route?: { path?: unknown } }).route?.path;
+    return this.audit.recordBestEffort({
+      action: 'admin.access.denied',
+      outcome: 'refused',
+      actor: { type: 'admin', adminId: session.adminId, sessionId: session.sessionId },
+      details: {
+        reason,
+        permission,
+        role: session.role,
+        method: req.method ?? null,
+        route: typeof route === 'string' ? route : null,
+      },
+    });
   }
 
   private csrfFailed(req: IncomingMessage, reason: string): never {
