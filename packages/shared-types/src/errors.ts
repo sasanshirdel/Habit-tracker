@@ -110,6 +110,13 @@ export const API_ERROR_CODES = [
   'ADMIN_LAST_OWNER',
   'ADMIN_EMAIL_IN_USE',
   'ADMIN_STATE_CONFLICT',
+  // P10-03 passkeys (ADR-0088): an authentication options request for an identity with no
+  // passkey; a registration response that does not verify (wrong origin/RP, user verification
+  // missing, replayed or expired challenge, malformed attestation); the Owner-passkey policy
+  // (off by default, decision #78) refuses another factor for an Owner who has a passkey.
+  'ADMIN_PASSKEY_NOT_ENROLLED',
+  'ADMIN_PASSKEY_REGISTRATION_FAILED',
+  'ADMIN_PASSKEY_REQUIRED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

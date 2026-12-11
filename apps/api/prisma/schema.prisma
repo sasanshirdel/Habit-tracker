@@ -2398,10 +2398,12 @@ model AdminIdentity {
   createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  sessions        AdminSession[]
-  mfaFactors      AdminMfaFactor[]
-  recoveryCodes   AdminRecoveryCode[]
-  enrolmentTokens AdminEnrolmentToken[]
+  sessions           AdminSession[]
+  mfaFactors         AdminMfaFactor[]
+  recoveryCodes      AdminRecoveryCode[]
+  enrolmentTokens    AdminEnrolmentToken[]
+  passkeys           AdminPasskey[]
+  webauthnChallenges AdminWebauthnChallenge[]
 
   @@map("admin_identities")
 }
@@ -2426,14 +2428,16 @@ model AdminSession {
   revokedAt         DateTime?                     @map("revoked_at") @db.Timestamptz(3)
   revokedReason     AdminSessionRevocationReason? @map("revoked_reason")
 
-  admin AdminIdentity @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  admin              AdminIdentity            @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  webauthnChallenges AdminWebauthnChallenge[]
 
   @@index([adminId])
   @@index([expiresAt])
   @@map("admin_sessions")
 }
 
-/// Kind of an admin second factor (P10-03, ADR-0084). WebAuthn/passkeys are a recorded follow-up.
+/// Kind of an admin TOTP-style second factor (P10-03, ADR-0084). Passkeys live in `admin_passkeys`
+/// (ADR-0088), since an admin may hold several.
 enum AdminMfaFactorKind {
   totp
 
@@ -2471,6 +2475,68 @@ model AdminRecoveryCode {
 
   @@index([adminId])
   @@map("admin_recovery_codes")
+}
+
+/// An admin passkey (WebAuthn credential, P10-03, ADR-0088): a second factor next to TOTP; an
+/// admin may register several. Only public data is stored — the credential id, the COSE public
+/// key, the signature counter (clone detection) and authenticator flags; attestation `none`.
+/// System data of the admin domain: no link to `users`, not exported, cascades with the admin.
+model AdminPasskey {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  adminId        String    @map("admin_identity_id") @db.Uuid
+  /// The raw credential id (CHECK 16–1023 bytes), unique across all admins.
+  credentialId   Bytes     @unique @map("credential_id") @db.ByteA
+  /// COSE_Key public key (CHECK 32–2048 bytes).
+  publicKey      Bytes     @map("public_key") @db.ByteA
+  /// Last signature counter seen (CHECK ≥ 0); a counter that does not grow is refused.
+  signCount      BigInt    @default(0) @map("sign_count")
+  /// Transport hints from registration (`internal`, `usb`, `hybrid`, …), for the browser.
+  transports     String[]  @default([])
+  /// Backup eligible (a synced, multi-device passkey) and currently backed up.
+  backupEligible Boolean   @default(false) @map("backup_eligible")
+  backedUp       Boolean   @default(false) @map("backed_up")
+  /// The admin's own label for it (CHECK 1–64 characters).
+  name           String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt     DateTime? @map("last_used_at") @db.Timestamptz(3)
+
+  admin AdminIdentity @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("admin_passkeys")
+}
+
+/// What a WebAuthn challenge is for (P10-03, ADR-0088).
+enum AdminWebauthnChallengePurpose {
+  registration
+  sign_in
+  step_up
+
+  @@map("admin_webauthn_challenge_purpose")
+}
+
+/// A server-side WebAuthn challenge (P10-03, ADR-0088): 32 random bytes bound to one admin
+/// session and one purpose, valid for a short time and consumed (deleted) by its first
+/// verification attempt, so a response can never be replayed. One open challenge per session
+/// and purpose (a new options request replaces it).
+model AdminWebauthnChallenge {
+  id        String                        @id @default(uuid(7)) @db.Uuid
+  adminId   String                        @map("admin_identity_id") @db.Uuid
+  sessionId String                        @map("admin_session_id") @db.Uuid
+  purpose   AdminWebauthnChallengePurpose
+  /// Exactly 32 random bytes (CHECK).
+  challenge Bytes                         @unique @db.ByteA
+  createdAt DateTime                      @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// CHECK: after `created_at`, at most 10 minutes later.
+  expiresAt DateTime                      @map("expires_at") @db.Timestamptz(3)
+
+  admin   AdminIdentity @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  session AdminSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, purpose])
+  @@index([adminId])
+  @@index([expiresAt])
+  @@map("admin_webauthn_challenges")
 }
 
 /// A single-use enrolment token for a `pending` admin identity (P10-02, ADR-0085): created by the

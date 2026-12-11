@@ -141,6 +141,8 @@ export const envSchema = baseEnvSchema.extend({
   API_PUBLIC_URL: apiPublicUrlSchema,
   // Admin MFA (P10-03, ADR-0084): ADMIN_MFA_ENCRYPTION_KEY (base64 of 32 bytes, server-side only,
   // wrapped so it never serialises) encrypts admin TOTP secrets. Unset = TOTP unavailable.
+  // Passkeys (ADR-0088): ADMIN_WEBAUTHN_RP_ID (+ RP_NAME), bound to ADMIN_CORS_ORIGINS; unset =
+  // passkeys unavailable. ADMIN_OWNER_PASSKEY_REQUIRED (default false, decision #78).
   ...adminMfaEnvShape,
   // Administrative identity (P10-01, ADR-0083). Origins of the admin app (`apps/admin`, its own
   // origin — P10-06): the CORS allow-list **and** CSRF trust list of `/api/v1/admin/*` only. Must
@@ -175,7 +177,8 @@ export function adminEnvProblems(
     | 'ADMIN_CORS_ORIGINS'
     | 'ADMIN_SESSION_IDLE_TIMEOUT_MINUTES'
     | 'ADMIN_SESSION_ABSOLUTE_TIMEOUT_MINUTES'
-  >,
+  > &
+    Partial<Pick<Env, 'ADMIN_WEBAUTHN_RP_ID'>>,
 ): string[] {
   const problems: string[] = [];
   const customer = new Set(env.CORS_ORIGINS.map((o) => new URL(o).origin));
@@ -187,7 +190,24 @@ export function adminEnvProblems(
       'ADMIN_SESSION_IDLE_TIMEOUT_MINUTES: must not exceed ADMIN_SESSION_ABSOLUTE_TIMEOUT_MINUTES',
     );
   }
-  return problems;
+  const rpId = env.ADMIN_WEBAUTHN_RP_ID;
+  if (rpId !== undefined) {
+    if (env.ADMIN_CORS_ORIGINS.length === 0) {
+      problems.push('ADMIN_WEBAUTHN_RP_ID: needs ADMIN_CORS_ORIGINS (the accepted passkey origins)');
+    }
+    for (const origin of env.ADMIN_CORS_ORIGINS) {
+      const url = new URL(origin);
+      const host = url.hostname;
+      if (host !== rpId && !host.endsWith(`.${rpId}`)) {
+        problems.push('ADMIN_CORS_ORIGINS: every origin must be on ADMIN_WEBAUTHN_RP_ID or below it');
+      }
+      const local = host === 'localhost' || host.endsWith('.localhost');
+      if (url.protocol !== 'https:' && !local) {
+        problems.push('ADMIN_CORS_ORIGINS: passkeys need https origins (http only on localhost)');
+      }
+    }
+  }
+  return [...new Set(problems)];
 }
 
 /** Whether the API serves its OpenAPI document (see `API_DOCS_ENABLED`). */
