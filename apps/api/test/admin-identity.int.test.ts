@@ -442,6 +442,8 @@ describe('administrative identity (real PostgreSQL + Redis)', () => {
         .expect(200);
       expect(read.body).toEqual({
         admin: null,
+        permissions: [],
+        stepUpExpiresAt: null,
         mfaVerified: false,
         expiresAt: expect.any(String),
         idleExpiresAt: expect.any(String),
