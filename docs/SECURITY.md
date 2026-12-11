@@ -60,12 +60,41 @@ then `--reissue`); no `--recover` flag exists (decision #75 (4)).
 - **Customer data** is owner-scoped: every query filters by the authenticated `userId`; cross-tenant access tests for each module.
 - **Support access** to sensitive user content (journal, private goals) requires a purpose-bound, time-limited, audited grant; content is not casually visible to admins.
 
+**Done for the admin API (P10-04, ADR-0086), with interim choices (ROADMAP decision #76):** a
+29-permission catalogue (`apps/api/src/common/auth/admin-permissions.ts`) and a role matrix
+(`modules/admin/admin-rbac.ts`) unit-tested against a hand-written expected matrix — Owner all;
+Super Admin all but the owner-only `admins.roles.change` / `system.security.write`; payment
+credentials Owner + Super Admin only; Read-Only Analyst aggregates only (no `users.read`); an
+unknown role holds nothing. Every admin route after MFA declares `@RequireAdminPermission()` or
+`@AdminSelfService()` (own account): **deny by default** — an undeclared route answers 403
+`ADMIN_PERMISSION_DENIED` and the API refuses to start with one. The role is read on every request,
+so a role change or disable applies at once. The role × endpoint matrix is integration-tested
+(`admin-rbac.int.test.ts`) and every admin route's declaration is pinned by the route-guards test.
+Admin management (`/api/v1/admin/admins`): invite, re-issue, role change (Owner only), disable /
+enable — only on identities and roles strictly below the actor, **never granting `owner`** over
+HTTP (no ownership transfer yet), never leaving zero active Owners, serialised by the bootstrap's
+advisory lock and audited (success and refusal). Disabling an admin revokes its sessions at once
+(`admin_disabled`). Invitations reuse the ADR-0085 enrolment (≤ 30-min single-use token, re-issue
+voids earlier ones); **interim:** the token is returned once in the API response because no email
+provider exists. Resource scope (purpose-bound support access) arrives with P10-07.
+
 ## 4. Sensitive operations (step-up)
 
 Require fresh re-authentication (passkey/TOTP within the last few minutes) and explicit confirmation:
 changing owner identity · MFA settings · payment credentials · security settings · creating/promoting
 privileged admins · deleting critical data · high-value refunds · critical billing configuration.
 These operations also require a trusted online connection (never queued offline).
+
+**Done for the admin API (P10-04, ADR-0086):** permissions flagged `stepUp` (admin invite / disable /
+role change, user suspension and support access, plan / subscription / refund / payment-provider
+writes, AI configuration, feature flags, maintenance, security settings) and the own-account MFA
+changes (`@RequireAdminStepUp()`: new recovery codes, removing TOTP) need a second factor verified
+within `ADMIN_STEP_UP_MAX_AGE_MINUTES` (1–15, default **5**) — at sign-in or with
+`POST /api/v1/admin/auth/step-up` — or answer 403 `ADMIN_STEP_UP_REQUIRED`. Step-up accepts **TOTP
+only** (recovery codes are refused; passkeys later, decision #74), uses the `admin-mfa` rate limit
+and per-admin lockout, **rotates the session token** and is audited (`admin.auth.step_up`, success
+and refusal). Explicit confirmation is the admin UI's job (P10-06); "deleting critical data" and
+"changing owner identity" have no route yet.
 
 ## 5. Sessions, cookies, CSRF
 
