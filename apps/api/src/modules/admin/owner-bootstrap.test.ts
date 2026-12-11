@@ -117,17 +117,33 @@ describe('no known admin password (source guard)', () => {
     text: readFileSync(path, 'utf8'),
   }));
 
-  it('only the owner bootstrap creates an admin identity, always pending and password-less', () => {
+  it('only the owner bootstrap and the admin invitation create an admin identity, always pending and password-less', () => {
     const creators = files
       .filter((f) => /adminIdentity\.(create|createMany|createManyAndReturn|upsert)\b/.test(f.text))
-      .map((f) => f.path);
-    expect(creators).toEqual(['modules/admin/owner-bootstrap.ts']);
-    const bootstrap = files.find((f) => f.path === 'modules/admin/owner-bootstrap.ts')!.text;
-    expect(bootstrap).toMatch(/status: 'pending', passwordHash: null/);
+      .map((f) => f.path)
+      .sort();
+    // P10-04 (ADR-0086): invitations use the same pending + single-use enrolment flow.
+    expect(creators).toEqual([
+      'modules/admin/admin-management.service.ts',
+      'modules/admin/owner-bootstrap.ts',
+    ]);
+    for (const path of creators) {
+      const text = files.find((f) => f.path === path)!.text;
+      expect(text).toMatch(/status: 'pending', passwordHash: null/);
+    }
+    // Nothing else the management service says about a password hash: it only ever writes
+    // `null` (invite) and reads `{ not: null }` (re-enable needs a finished enrolment).
+    const management = files.find((f) => f.path === 'modules/admin/admin-management.service.ts')!;
+    expect(
+      [...management.text.matchAll(/passwordHash: (\{ not: null \}|null\b|[^\n,]+)/g)].map(
+        (m) => m[1],
+      ),
+    ).toEqual(['null', '{ not: null }']);
   });
 
   it('an admin password hash is only ever derived from the person’s own input', () => {
     const writers = files
+      .filter((f) => f.path !== 'modules/admin/admin-management.service.ts')
       .filter((f) => f.path.startsWith('modules/admin/') && /\bpasswordHash\b[^\n]*:/.test(f.text))
       .filter((f) => /\.(update|updateMany)\(/.test(f.text))
       .map((f) => f.path)

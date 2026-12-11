@@ -162,6 +162,9 @@ export const envSchema = baseEnvSchema.extend({
   // enforced here and the 12-hour ceiling also by a database CHECK. Idle ≤ absolute.
   ADMIN_SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
   ADMIN_SESSION_ABSOLUTE_TIMEOUT_MINUTES: z.coerce.number().int().min(30).max(720).default(480),
+  // Admin step-up (P10-04, ADR-0086): sensitive admin permissions need a second-factor
+  // verification (MFA at sign-in or POST /admin/auth/step-up) at most this many minutes old.
+  ADMIN_STEP_UP_MAX_AGE_MINUTES: z.coerce.number().int().min(1).max(15).default(5),
 });
 
 /** Cross-field rules of the admin settings (P10-01), reported by variable name only. */

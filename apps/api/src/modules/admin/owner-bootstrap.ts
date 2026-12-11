@@ -27,8 +27,12 @@ import {
  * the documented break-glass reset (docs/runbooks/admin-break-glass.md). Same lock, same audit.
  */
 
-/** Session-independent advisory lock key of every owner-bootstrap write (`hashtextextended`). */
-const LOCK_NAME = 'habit/admin-owner-bootstrap';
+/**
+ * Session-independent advisory lock key of every owner-bootstrap write (`hashtextextended`) —
+ * also taken by admin management (P10-04), so identity creation and role changes serialise.
+ */
+export const ADMIN_IDENTITY_LOCK_NAME = 'habit/admin-owner-bootstrap';
+const LOCK_NAME = ADMIN_IDENTITY_LOCK_NAME;
 
 export interface OperatorContext {
   /** OS user running the CLI (`SUDO_USER` when elevated). */

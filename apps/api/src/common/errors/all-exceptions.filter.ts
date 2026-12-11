@@ -74,6 +74,12 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   ADMIN_MFA_LAST_FACTOR: 'The last second factor cannot be removed.',
   ADMIN_MFA_ENROLMENT_REQUIRED: 'Enrol a second factor first.',
   ADMIN_ENROLMENT_INVALID_TOKEN: 'The enrolment token is invalid or has expired.',
+  ADMIN_PERMISSION_DENIED: 'Your admin role does not allow this action.',
+  ADMIN_STEP_UP_REQUIRED: 'Confirm your second factor again to continue.',
+  ADMIN_ROLE_ESCALATION: 'You cannot grant or change a role at or above your own.',
+  ADMIN_LAST_OWNER: 'The last active Owner cannot be demoted or disabled.',
+  ADMIN_EMAIL_IN_USE: 'This address already belongs to an admin.',
+  ADMIN_STATE_CONFLICT: 'This admin is not in a state that allows the change.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

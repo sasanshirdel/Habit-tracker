@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { DiscoveryModule } from '@nestjs/core';
 import { ADMIN_AUTHENTICATOR } from '../../common/auth/index.js';
 import type { Env } from '../../config/env.js';
 import { LOGIN_THROTTLE_STORE, LoginThrottle, type LoginThrottleStore } from '../identity/index.js';
@@ -8,7 +9,10 @@ import { AdminEnrolmentController } from './admin-enrolment.controller.js';
 import { AdminEnrolmentService } from './admin-enrolment.service.js';
 import { ADMIN_LOGIN_THROTTLE, AdminAuthService } from './admin-auth.service.js';
 import { AdminRequestAuthenticator } from './admin-authenticator.js';
+import { AdminManagementController } from './admin-management.controller.js';
+import { AdminManagementService } from './admin-management.service.js';
 import { AdminMfaController } from './admin-mfa.controller.js';
+import { AdminRouteDeclarationCheck } from './admin-route-declarations.js';
 import { ADMIN_MFA_THROTTLE, AdminMfaService } from './admin-mfa.service.js';
 import { adminSessionPolicyFrom } from './admin-session.policy.js';
 import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.service.js';
@@ -18,7 +22,8 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  * sessions (their own tables), admin sign-in / session read / sign-out under `/api/v1/admin/auth`,
  * admin MFA under `/api/v1/admin/mfa` (P10-03, ADR-0084: TOTP + recovery codes), single-use
  * enrolment of a pending identity under `/api/v1/admin/enrolment` (P10-02, ADR-0085),
- * and the {@link ADMIN_AUTHENTICATOR} the global `AuthGuard` calls for every admin route.
+ * role-based permissions, step-up and admin management under `/api/v1/admin/admins` (P10-04,
+ * ADR-0086; the start-up check refuses an admin route without a permission declaration), and the {@link ADMIN_AUTHENTICATOR} the global `AuthGuard` calls for every admin route.
  *
  * `@Global()` only so the identity module's `AuthGuard` can inject {@link ADMIN_AUTHENTICATOR} (a
  * platform token) without importing this module; nothing else is exported. Uses the identity
@@ -27,7 +32,13 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  */
 @Global()
 @Module({
-  controllers: [AdminAuthController, AdminMfaController, AdminEnrolmentController],
+  imports: [DiscoveryModule],
+  controllers: [
+    AdminAuthController,
+    AdminMfaController,
+    AdminEnrolmentController,
+    AdminManagementController,
+  ],
   providers: [
     {
       provide: ADMIN_SESSION_POLICY,
@@ -57,6 +68,8 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminAuthService,
     AdminMfaService,
     AdminEnrolmentService,
+    AdminManagementService,
+    AdminRouteDeclarationCheck,
     AdminRequestAuthenticator,
     { provide: ADMIN_AUTHENTICATOR, useExisting: AdminRequestAuthenticator },
   ],

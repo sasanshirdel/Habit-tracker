@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/index.js';
+import type { AdminRole } from '../../generated/prisma/client.js';
 import { hashSecretToken, issueSecretToken } from '../identity/index.js';
 import {
   ADMIN_ENDED_SESSION_RETENTION_MS,
@@ -18,6 +19,11 @@ export interface ActiveAdminSession {
   readonly sessionId: string;
   readonly adminId: string;
   readonly mfaVerified: boolean;
+  /** When MFA completed, and when the session last stepped up (P10-04); `null` if never. */
+  readonly mfaVerifiedAt: Date | null;
+  readonly reauthenticatedAt: Date | null;
+  /** The identity's current role (read on every request). */
+  readonly role: AdminRole;
   /** Hard end (absolute or MFA-pending); the session never lasts longer. */
   readonly expiresAt: Date;
   /** End if unused from now on (this request counted as use). */
@@ -87,8 +93,9 @@ export class AdminSessionService {
         lastUsedAt: true,
         expiresAt: true,
         mfaVerifiedAt: true,
+        reauthenticatedAt: true,
         revokedAt: true,
-        admin: { select: { status: true } },
+        admin: { select: { status: true, role: true } },
       },
     });
     if (!row) return null;
@@ -108,6 +115,9 @@ export class AdminSessionService {
       sessionId: row.id,
       adminId: row.adminId,
       mfaVerified: row.mfaVerifiedAt !== null,
+      mfaVerifiedAt: row.mfaVerifiedAt,
+      reauthenticatedAt: row.reauthenticatedAt,
+      role: row.admin.role,
       expiresAt: verdict.expiresAt,
       idleExpiresAt: idleDeadlineAfterUse(verdict.expiresAt, this.policy, now),
     };
@@ -125,13 +135,49 @@ export class AdminSessionService {
     sessionId: string,
     now = new Date(),
   ): Promise<{ token: string; expiresAt: Date } | null> {
+    return this.rotate(sessionId, now, () => ({ mfaVerifiedAt: now, reauthenticatedAt: null }));
+  }
+
+  /**
+   * Records a step-up re-verification (backlog P10-04, ADR-0086) for an MFA-complete session:
+   * like {@link upgradeToMfa} the token is rotated (old row `rotated`, same sign-in time and hard
+   * end — a step-up never extends the session), and the new row carries the original
+   * `mfa_verified_at` and `reauthenticated_at = now`. `null` when the session is no longer open or
+   * never completed MFA.
+   */
+  async stepUp(
+    sessionId: string,
+    now = new Date(),
+  ): Promise<{ token: string; expiresAt: Date } | null> {
+    return this.rotate(sessionId, now, (row) =>
+      row.mfaVerifiedAt === null
+        ? null
+        : { mfaVerifiedAt: row.mfaVerifiedAt, reauthenticatedAt: now },
+    );
+  }
+
+  private async rotate(
+    sessionId: string,
+    now: Date,
+    next: (row: {
+      mfaVerifiedAt: Date | null;
+    }) => { mfaVerifiedAt: Date; reauthenticatedAt: Date | null } | null,
+  ): Promise<{ token: string; expiresAt: Date } | null> {
     const { token, hash } = issueSecretToken();
-    const upgraded = await this.prisma.$transaction(async (tx) => {
+    const rotated = await this.prisma.$transaction(async (tx) => {
       const row = await tx.adminSession.findUnique({
         where: { id: sessionId },
-        select: { adminId: true, createdAt: true, expiresAt: true, revokedAt: true },
+        select: {
+          adminId: true,
+          createdAt: true,
+          expiresAt: true,
+          mfaVerifiedAt: true,
+          revokedAt: true,
+        },
       });
       if (!row || row.revokedAt !== null) return null;
+      const levels = next(row);
+      if (!levels) return null;
       const { count } = await tx.adminSession.updateMany({
         where: { id: sessionId, revokedAt: null },
         data: { revokedAt: now, revokedReason: 'rotated' },
@@ -144,14 +190,15 @@ export class AdminSessionService {
           createdAt: row.createdAt,
           lastUsedAt: now,
           expiresAt: row.expiresAt,
-          mfaVerifiedAt: now,
+          mfaVerifiedAt: levels.mfaVerifiedAt,
+          reauthenticatedAt: levels.reauthenticatedAt,
         },
         select: { id: true },
       });
-      return row;
+      return { createdAt: row.createdAt, expiresAt: row.expiresAt, ...levels };
     });
-    if (!upgraded) return null;
-    const hard = adminSessionHardEnd({ ...upgraded, mfaVerifiedAt: now }, this.policy);
+    if (!rotated) return null;
+    const hard = adminSessionHardEnd(rotated, this.policy);
     if (hard.at.getTime() <= now.getTime()) return null;
     return { token, expiresAt: hard.at };
   }

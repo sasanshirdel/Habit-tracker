@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Body, Delete, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
-import { AdminBeforeMfa } from '../../common/auth/index.js';
+import { AdminBeforeMfa, AdminSelfService, RequireAdminStepUp } from '../../common/auth/index.js';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
 import { RateLimit } from '../../rate-limit/index.js';
@@ -30,7 +30,8 @@ import {
  * totp/enrolment/confirm` and `POST verify`. A successful confirmation or verification completes
  * MFA: the session token is **rotated** and a new cookie and CSRF token are returned.
  * MFA-complete only (default level): `POST recovery-codes` (new set, old ones void) and
- * `DELETE totp` (never the last factor). Code-checking routes use the `admin-mfa` rate-limit class
+ * `DELETE totp` (never the last factor) — own-account routes (`@AdminSelfService()`) that change
+ * MFA settings, so they also need a fresh step-up (P10-04, ADR-0086, PRD §4.5). Code-checking routes use the `admin-mfa` rate-limit class
  * on top of the per-admin lockout.
  */
 @AdminController('mfa')
@@ -86,6 +87,8 @@ export class AdminMfaController {
     return this.complete(session, res);
   }
 
+  @AdminSelfService()
+  @RequireAdminStepUp()
   @RateLimit('admin-mfa')
   @HttpCode(HttpStatus.OK)
   @Post('recovery-codes')
@@ -93,6 +96,8 @@ export class AdminMfaController {
     return { recoveryCodes: await this.mfa.regenerateRecoveryCodes(currentSession(req).adminId) };
   }
 
+  @AdminSelfService()
+  @RequireAdminStepUp()
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete('totp')
   async removeTotp(@Req() req: IncomingMessage): Promise<void> {

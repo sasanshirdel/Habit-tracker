@@ -28,6 +28,13 @@ export {
 export {
   ADMIN_ACCESS_METADATA,
   ADMIN_AUTHENTICATOR,
+  ADMIN_PERMISSION_METADATA,
+  ADMIN_STEP_UP_METADATA,
+  AdminSelfService,
+  RequireAdminPermission,
+  RequireAdminStepUp,
+  adminRouteRequirement,
+  type AdminRouteRequirement,
   ADMIN_ROUTE_METADATA,
   AdminBeforeMfa,
   AdminPublic,
@@ -41,3 +48,10 @@ export {
   type AdminAuthenticator,
   type AdminPrincipal,
 } from './admin.metadata.js';
+// Admin permission catalogue (backlog P10-04, ADR-0086).
+export {
+  ADMIN_PERMISSIONS,
+  ADMIN_PERMISSION_NAMES,
+  isAdminPermissionName,
+  type AdminPermissionName,
+} from './admin-permissions.js';
