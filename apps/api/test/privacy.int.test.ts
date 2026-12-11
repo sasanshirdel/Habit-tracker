@@ -372,7 +372,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       admin_enrolment_tokens:
         'Admin enrolment tokens (ADR-0085): hashes of single-use tokens for pending admin identities only; system data, not exported.',
       admin_audit_events:
-        'Append-only admin audit trail (ADR-0085): operator / admin actions on admin identities, no user data; system data, not exported.',
+        'Append-only, hash-chained admin audit log (ADR-0085, ADR-0087): operator / admin actions and admin security events, request id, client network prefix and clipped user agent of staff; no user data; system data, not exported.',
       coupons:
         'Coupon catalog (ADR-0081): codes, terms and limits authored by operators; system data, not exported (a user’s own redemptions are, in billing.couponRedemptions).',
       coupon_audit_events:
