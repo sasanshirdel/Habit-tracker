@@ -69,8 +69,8 @@ describe('admin passkeys (real PostgreSQL + Redis, software authenticator)', () 
     s: Session,
     body?: object,
   ): request.Test {
-    let req = http()
-      [method](`/api/v1${path}`)
+    const agent = http();
+    let req = agent[method](`/api/v1${path}`)
       .set('X-Forwarded-For', freshIp())
       .set('Cookie', `__Host-admin_session=${s.token}`);
     if (method !== 'get') req = req.set('X-CSRF-Token', s.csrf);
@@ -597,8 +597,8 @@ describe('admin passkeys (real PostgreSQL + Redis, software authenticator)', () 
         ['delete', '/admin/mfa/passkeys/0190a000-0000-7000-8000-00000000abcd'],
       ];
       for (const [method, path] of routes) {
-        const res = await http()
-          [method](`/api/v1${path}`)
+        const agent = http();
+        const res = await agent[method](`/api/v1${path}`)
           .set('X-Forwarded-For', freshIp())
           .set('Cookie', `__Host-session=${token}`)
           .set('X-CSRF-Token', login.body.csrfToken as string)
