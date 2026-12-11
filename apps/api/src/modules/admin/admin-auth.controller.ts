@@ -9,7 +9,7 @@ import type { Env } from '../../config/env.js';
 import { LoginLockedError } from '../identity/index.js';
 import { AdminAuditService } from './admin-audit.service.js';
 import { AdminAuthService } from './admin-auth.service.js';
-import { AdminMfaService } from './admin-mfa.service.js';
+import { AdminMfaService, AdminPasskeyRequiredError } from './admin-mfa.service.js';
 import { permissionsOf, stepUpFreshUntil } from './admin-rbac.js';
 import { AdminSessionService } from './admin-session.service.js';
 import { resolvedAdminSession } from './admin-authenticator.js';
@@ -41,7 +41,8 @@ import {
  * - `POST logout` — `@AdminPublic({ session: 'optional' })`: 204 with or without a session; the
  *   admin CSRF token is required when a live session is presented.
  * - `POST step-up` — `@AdminSelfService()` (P10-04, ADR-0086): an MFA-complete session re-verifies
- *   a TOTP code; sensitive permissions then work for `ADMIN_STEP_UP_MAX_AGE_MINUTES`. Rotates the
+ *   a TOTP code or a passkey assertion (`{ method: "passkey", response }` after
+ *   `POST /admin/mfa/passkeys/authentication/options` with purpose `step_up`, ADR-0088); sensitive permissions then work for `ADMIN_STEP_UP_MAX_AGE_MINUTES`. Rotates the
  *   session token (new cookie and CSRF token), rate-limit class `admin-mfa` + the per-admin MFA
  *   lockout, audited (`admin.auth.step_up`, success and refusal).
  * No sign-up, password reset or admin creation exists over HTTP (P10-02 is an operator CLI).
@@ -127,20 +128,32 @@ export class AdminAuthController {
       throw new ApiException(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Not signed in.');
     }
     const { adminId, sessionId } = current.session;
+    const method = 'code' in body ? 'totp' : 'passkey';
     const audit = (outcome: 'success' | 'refused', reason?: string) =>
       this.audit.record({
         action: 'admin.auth.step_up',
         outcome,
         actor: { type: 'admin', adminId, sessionId },
         targetAdminId: adminId,
-        details: reason ? { method: 'totp', reason } : { method: 'totp' },
+        details: reason ? { method, reason } : { method },
       });
     try {
-      await this.mfa.verify(adminId, 'totp', body.code, new Date(), 'step_up');
+      if ('code' in body) {
+        await this.mfa.verify(adminId, 'totp', body.code, new Date(), 'step_up');
+      } else {
+        await this.mfa.verifyPasskey(adminId, sessionId, body.response, 'step_up');
+      }
     } catch (error) {
       const locked = error instanceof LoginLockedError;
       if (locked) res.setHeader('Retry-After', String(error.retryAfterSeconds));
-      await audit('refused', locked ? 'locked' : 'invalid_code');
+      const reason = locked
+        ? 'locked'
+        : error instanceof AdminPasskeyRequiredError
+          ? 'passkey_required'
+          : error instanceof ApiException && error.getStatus() === 503
+            ? 'unavailable'
+            : 'invalid_code';
+      await audit('refused', reason);
       throw error;
     }
     const now = new Date();

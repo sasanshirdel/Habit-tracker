@@ -102,6 +102,14 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'POST /admin/mfa/verify': 'session',
   'POST /admin/mfa/recovery-codes': 'mfa',
   'DELETE /admin/mfa/totp': 'mfa',
+  // P10-03 passkeys (ADR-0088): registration and authentication options/verification are MFA
+  // steps (the service refuses a password-only session once a factor exists, and requires a
+  // fresh step-up to add a passkey after that); list and removal need MFA.
+  'POST /admin/mfa/passkeys/registration/options': 'session',
+  'POST /admin/mfa/passkeys/registration/verify': 'session',
+  'POST /admin/mfa/passkeys/authentication/options': 'session',
+  'GET /admin/mfa/passkeys': 'mfa',
+  'DELETE /admin/mfa/passkeys/:id': 'mfa',
   // P10-02 (ADR-0085): enrolment with the CLI's single-use token (the token is the credential).
   'POST /admin/enrolment/start': 'public',
   'POST /admin/enrolment/complete': 'public',
@@ -126,6 +134,8 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
 const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
   'POST /admin/mfa/recovery-codes': { permission: 'self', stepUp: true },
   'DELETE /admin/mfa/totp': { permission: 'self', stepUp: true },
+  'GET /admin/mfa/passkeys': { permission: 'self', stepUp: false },
+  'DELETE /admin/mfa/passkeys/:id': { permission: 'self', stepUp: true },
   'POST /admin/auth/step-up': { permission: 'self', stepUp: false },
   'GET /admin/admins': { permission: 'admins.read', stepUp: false },
   'POST /admin/admins/invitations': { permission: 'admins.invite', stepUp: true },
@@ -319,6 +329,9 @@ describe('route inventory: deny by default (AppModule)', () => {
       const path = `/api/v1${route.path.replace(/:[A-Za-z0-9_]+/g, '0190a000-0000-7000-8000-00000000abcd')}`;
       const method = route.method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
       for (const cookie of [undefined, `__Host-session=${LIVE}`]) {
+        // One client address sends every request: keep the `admin-mfa` class (10 / 15 min) out of
+        // the way — this test is about authentication (rate limits have their own tests).
+        rateLimits.reset();
         let req = request(app.getHttpServer())[method](path);
         if (cookie) req = req.set('Cookie', cookie).set('X-CSRF-Token', csrfTokenFor(LIVE));
         const res = await req;

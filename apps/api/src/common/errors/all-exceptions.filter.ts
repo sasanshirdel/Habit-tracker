@@ -80,6 +80,9 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   ADMIN_LAST_OWNER: 'The last active Owner cannot be demoted or disabled.',
   ADMIN_EMAIL_IN_USE: 'This address already belongs to an admin.',
   ADMIN_STATE_CONFLICT: 'This admin is not in a state that allows the change.',
+  ADMIN_PASSKEY_NOT_ENROLLED: 'No passkey is registered.',
+  ADMIN_PASSKEY_REGISTRATION_FAILED: 'The passkey could not be registered.',
+  ADMIN_PASSKEY_REQUIRED: 'Use your passkey for this step.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

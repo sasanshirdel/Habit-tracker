@@ -181,9 +181,13 @@ describe('admin MFA (real PostgreSQL + Redis)', () => {
       const status = await http().get('/api/v1/admin/mfa').set('Cookie', cookie(pre)).expect(200);
       expect(status.body).toEqual({
         totp: { enrolled: false, pending: false },
+        // Passkeys (ADR-0088) are not configured in this file: unavailable, and fail closed.
+        passkeys: { count: 0, available: false },
         recoveryCodesRemaining: 0,
         enrolmentRequired: true,
       });
+      const passkeyOptions = await post('/passkeys/registration/options', pre).expect(503);
+      expect(passkeyOptions.body.error.code).toBe('SERVICE_UNAVAILABLE');
 
       const begun = await post('/totp/enrolment', pre).expect(200);
       expect(begun.body.secret).toMatch(/^[A-Z2-7]{32}$/);
