@@ -72,6 +72,8 @@ const MFA_ROUTES: {
 }[] = [
   { method: 'post', path: '/admin/mfa/recovery-codes', permission: 'self' },
   { method: 'delete', path: '/admin/mfa/totp', permission: 'self' },
+  { method: 'get', path: '/admin/mfa/passkeys', permission: 'self' },
+  { method: 'delete', path: `/admin/mfa/passkeys/${ANY_ID}`, permission: 'self' },
   { method: 'post', path: '/admin/auth/step-up', permission: 'self' },
   { method: 'get', path: '/admin/admins', permission: 'admins.read' },
   { method: 'post', path: '/admin/admins/invitations', permission: 'admins.invite' },

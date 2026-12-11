@@ -367,6 +367,10 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'Admin browser sessions (ADR-0083): hashed tokens of admin identities only; system data, not exported.',
       admin_mfa_factors:
         'Admin second factors (ADR-0084): encrypted TOTP secrets of admin identities only; system data, not exported.',
+      admin_passkeys:
+        'Admin passkeys (ADR-0088): public WebAuthn credential data (credential id, COSE public key, signature counter) of admin identities only; system data, not exported.',
+      admin_webauthn_challenges:
+        'Admin WebAuthn challenges (ADR-0088): short-lived single-use random challenges bound to admin sessions only; system data, not exported.',
       admin_recovery_codes:
         "Admin recovery codes (ADR-0084): hashes of admin identities' single-use codes only; system data, not exported.",
       admin_enrolment_tokens:
