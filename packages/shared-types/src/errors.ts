@@ -99,6 +99,17 @@ export const API_ERROR_CODES = [
   // P10-02 (ADR-0085): admin enrolment with the operator CLI's single-use token. One answer for an
   // unknown, malformed, expired or spent token and for an identity that is no longer pending.
   'ADMIN_ENROLMENT_INVALID_TOKEN',
+  // P10-04 (ADR-0086): admin RBAC and step-up. The admin's role lacks the route's permission (or
+  // the route declares none — deny by default); a sensitive action needs a fresh second-factor
+  // verification (`POST /admin/auth/step-up`); an admin-management change would grant or touch a
+  // role at or above the actor's own (or grant `owner`); it would leave no active Owner; the
+  // address already belongs to an admin; the identity is not in a state that allows the change.
+  'ADMIN_PERMISSION_DENIED',
+  'ADMIN_STEP_UP_REQUIRED',
+  'ADMIN_ROLE_ESCALATION',
+  'ADMIN_LAST_OWNER',
+  'ADMIN_EMAIL_IN_USE',
+  'ADMIN_STATE_CONFLICT',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

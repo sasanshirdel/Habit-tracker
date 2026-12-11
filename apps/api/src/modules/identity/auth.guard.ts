@@ -13,6 +13,7 @@ import { Reflector } from '@nestjs/core';
 import {
   ADMIN_AUTHENTICATOR,
   adminRouteAccess,
+  adminRouteRequirement,
   attachPrincipal,
   checkRequestOrigin,
   isUnsafeMethod,
@@ -83,7 +84,12 @@ export class AuthGuard implements CanActivate {
       if (!this.admin) {
         throw new ApiException(HttpStatus.UNAUTHORIZED, 'UNAUTHENTICATED', 'Not signed in.');
       }
-      await this.admin.authenticate(req, res, adminAccess);
+      await this.admin.authenticate(
+        req,
+        res,
+        adminAccess,
+        adminRouteRequirement(this.reflector, context.getHandler(), context.getClass()),
+      );
       return true;
     }
     const policy = routeAuthPolicy(this.reflector, context.getHandler(), context.getClass());
