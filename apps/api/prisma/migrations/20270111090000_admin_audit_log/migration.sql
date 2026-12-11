@@ -69,7 +69,11 @@ ALTER TABLE "admin_audit_events" ADD CONSTRAINT "admin_audit_events_actor_sessio
 ALTER TABLE "admin_audit_events" ADD CONSTRAINT "admin_audit_events_target_check"
     CHECK (
       ("target_type" IS NULL AND "target_id" IS NULL)
-      OR ("target_type" ~ '^[a-z][a-z_]{0,39}$' AND char_length("target_id") BETWEEN 1 AND 100)
+      OR (
+        "target_type" ~ '^[a-z][a-z_]{0,39}$'
+        AND "target_id" IS NOT NULL
+        AND char_length("target_id") BETWEEN 1 AND 100
+      )
     );
 
 ALTER TABLE "admin_audit_events" ADD CONSTRAINT "admin_audit_events_request_id_check"
