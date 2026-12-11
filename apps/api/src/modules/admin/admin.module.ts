@@ -16,6 +16,7 @@ import { AdminManagementService } from './admin-management.service.js';
 import { AdminMfaController } from './admin-mfa.controller.js';
 import { AdminRouteDeclarationCheck } from './admin-route-declarations.js';
 import { ADMIN_MFA_THROTTLE, AdminMfaService } from './admin-mfa.service.js';
+import { AdminPasskeyService } from './admin-passkey.service.js';
 import { adminSessionPolicyFrom } from './admin-session.policy.js';
 import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.service.js';
 
@@ -72,6 +73,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminAuditService,
     AdminSessionService,
     AdminAuthService,
+    AdminPasskeyService,
     AdminMfaService,
     AdminEnrolmentService,
     AdminManagementService,

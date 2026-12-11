@@ -41,15 +41,122 @@ export const adminTotpConfirmBodySchema = z.strictObject({
 });
 export type AdminTotpConfirmInput = z.output<typeof adminTotpConfirmBodySchema>;
 
-/** `POST /admin/mfa/verify` (P10-03, ADR-0084): a TOTP code or a recovery code. */
-export const adminMfaVerifyBodySchema = z.strictObject({
-  method: z.enum(['totp', 'recovery_code']),
-  code: z.string().min(1).max(64),
+// --- Passkeys / WebAuthn (P10-03, ADR-0088) ------------------------------------------------------
+
+/** base64url (no padding), bounded. */
+const b64url = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .regex(/^[A-Za-z0-9_-]+$/);
+
+const transportSchema = z.enum(['ble', 'cable', 'hybrid', 'internal', 'nfc', 'smart-card', 'usb']);
+
+/**
+ * The browser's `PublicKeyCredential.toJSON()` of `navigator.credentials.create()` (WebAuthn L3).
+ * Shape and sizes only — the WebAuthn library verifies the content. Unknown keys are dropped.
+ */
+export const adminPasskeyRegistrationResponseSchema = z.object({
+  id: b64url(1400),
+  rawId: b64url(1400),
+  type: z.literal('public-key'),
+  response: z.object({
+    clientDataJSON: b64url(4096),
+    attestationObject: b64url(16384),
+    transports: z.array(transportSchema).max(8).optional(),
+    publicKeyAlgorithm: z.number().int().optional(),
+    publicKey: b64url(4096).optional(),
+    authenticatorData: b64url(8192).optional(),
+  }),
+  authenticatorAttachment: z.enum(['platform', 'cross-platform']).optional(),
+  clientExtensionResults: z.record(z.string(), z.unknown()).default({}),
 });
+
+/** The browser's `PublicKeyCredential.toJSON()` of `navigator.credentials.get()`. */
+export const adminPasskeyAuthenticationResponseSchema = z.object({
+  id: b64url(1400),
+  rawId: b64url(1400),
+  type: z.literal('public-key'),
+  response: z.object({
+    clientDataJSON: b64url(4096),
+    authenticatorData: b64url(8192),
+    signature: b64url(1024),
+    userHandle: b64url(128).optional(),
+  }),
+  authenticatorAttachment: z.enum(['platform', 'cross-platform']).optional(),
+  clientExtensionResults: z.record(z.string(), z.unknown()).default({}),
+});
+export type AdminPasskeyAuthenticationResponse = z.output<
+  typeof adminPasskeyAuthenticationResponseSchema
+>;
+export type AdminPasskeyRegistrationResponse = z.output<
+  typeof adminPasskeyRegistrationResponseSchema
+>;
+
+/** `POST /admin/mfa/passkeys/registration/verify`: the new credential and the admin's label. */
+export const adminPasskeyRegistrationBodySchema = z.strictObject({
+  response: adminPasskeyRegistrationResponseSchema,
+  name: z.string().trim().min(1).max(64).optional(),
+});
+export type AdminPasskeyRegistrationInput = z.output<typeof adminPasskeyRegistrationBodySchema>;
+
+/** `POST /admin/mfa/passkeys/authentication/options`: for sign-in MFA or for a step-up. */
+export const adminPasskeyAuthenticationOptionsBodySchema = z.strictObject({
+  purpose: z.enum(['sign_in', 'step_up']),
+});
+export type AdminPasskeyAuthenticationOptionsInput = z.output<
+  typeof adminPasskeyAuthenticationOptionsBodySchema
+>;
+
+/** A registered passkey as the admin sees it (no key material). */
+export interface AdminPasskeyView {
+  readonly id: string;
+  readonly name: string;
+  readonly transports: readonly string[];
+  readonly backupEligible: boolean;
+  readonly backedUp: boolean;
+  readonly createdAt: string;
+  readonly lastUsedAt: string | null;
+}
+
+export interface AdminPasskeyListResponse {
+  readonly passkeys: readonly AdminPasskeyView[];
+}
+
+/**
+ * `POST /admin/mfa/passkeys/registration/verify`: the new passkey; when it was the identity's
+ * first factor (password-only session), MFA is complete too — new cookie, CSRF token and the
+ * recovery codes (shown once).
+ */
+export interface AdminPasskeyRegisteredResponse {
+  readonly passkey: AdminPasskeyView;
+  readonly mfaVerified?: true;
+  readonly expiresAt?: string;
+  readonly csrfToken?: string;
+  readonly recoveryCodes?: readonly string[];
+}
+
+/**
+ * `POST /admin/mfa/verify` (P10-03, ADR-0084, ADR-0088): a TOTP code, a recovery code, or a
+ * passkey assertion (after `POST /admin/mfa/passkeys/authentication/options`).
+ */
+export const adminMfaVerifyBodySchema = z.union([
+  z.strictObject({
+    method: z.enum(['totp', 'recovery_code']),
+    code: z.string().min(1).max(64),
+  }),
+  z.strictObject({
+    method: z.literal('passkey'),
+    response: adminPasskeyAuthenticationResponseSchema,
+  }),
+]);
 export type AdminMfaVerifyInput = z.output<typeof adminMfaVerifyBodySchema>;
 
 export interface AdminMfaStatusResponse {
   readonly totp: { readonly enrolled: boolean; readonly pending: boolean };
+  /** Registered passkeys (P10-03, ADR-0088) and whether passkeys are configured on the server. */
+  readonly passkeys: { readonly count: number; readonly available: boolean };
   readonly recoveryCodesRemaining: number;
   readonly enrolmentRequired: boolean;
 }
@@ -111,10 +218,16 @@ const adminRoleSchema = z.enum([
   'read_only_analyst',
 ]);
 
-/** `POST /admin/auth/step-up`: a fresh TOTP code. */
-export const adminStepUpBodySchema = z.strictObject({
-  code: z.string().min(1).max(16),
-});
+/** `POST /admin/auth/step-up`: a fresh TOTP code, or a passkey assertion (ADR-0088). */
+export const adminStepUpBodySchema = z.union([
+  z.strictObject({
+    code: z.string().min(1).max(16),
+  }),
+  z.strictObject({
+    method: z.literal('passkey'),
+    response: adminPasskeyAuthenticationResponseSchema,
+  }),
+]);
 export type AdminStepUpInput = z.output<typeof adminStepUpBodySchema>;
 
 export interface AdminStepUpResponse {

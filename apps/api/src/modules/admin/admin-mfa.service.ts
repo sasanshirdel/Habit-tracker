@@ -8,6 +8,12 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { LoginLockedError, type LoginThrottle } from '../identity/index.js';
 import type { AdminAuditAction, AdminAuditPayload } from './admin-audit.js';
 import { AdminAuditService } from './admin-audit.service.js';
+import { AdminPasskeyService } from './admin-passkey.service.js';
+import type {
+  AdminPasskeyAuthenticationResponse,
+  AdminPasskeyRegistrationResponse,
+  AdminPasskeyView,
+} from './admin.schemas.js';
 import { openTotpSecret, sealTotpSecret } from './mfa-secret-box.js';
 import { generateRecoveryCodes, hashRecoveryCode } from './recovery-codes.js';
 import { base32Encode, generateTotpSecret, totpProvisioningUri, verifyTotp } from './totp.js';
@@ -17,12 +23,22 @@ export const ADMIN_MFA_THROTTLE = Symbol('ADMIN_MFA_THROTTLE');
 
 export type AdminMfaMethod = 'totp' | 'recovery_code';
 
+/** The session facts the passkey flows need (ADR-0088). */
+export interface AdminMfaSessionFacts {
+  readonly sessionId: string;
+  readonly mfaVerified: boolean;
+  /** Whether the session's last second-factor verification is within the step-up window. */
+  readonly stepUpFresh: boolean;
+}
+
 /** Why a second factor is verified (audit detail): sign-in, step-up or enrolment. */
 export type AdminMfaPurpose = 'sign_in' | 'step_up' | 'enrolment';
 
 /** What an admin has enrolled (no secrets). */
 export interface AdminMfaStatus {
   readonly totp: { readonly enrolled: boolean; readonly pending: boolean };
+  /** Registered passkeys (ADR-0088) and whether the server has passkeys configured. */
+  readonly passkeys: { readonly count: number; readonly available: boolean };
   readonly recoveryCodesRemaining: number;
   /** No usable factor yet: the next step is enrolment, not verification. */
   readonly enrolmentRequired: boolean;
@@ -32,6 +48,13 @@ export interface AdminMfaStatus {
 export class AdminMfaInvalidCodeError extends ApiException {
   constructor() {
     super(HttpStatus.UNAUTHORIZED, 'ADMIN_MFA_INVALID_CODE', 'The code is not valid.');
+  }
+}
+
+/** 403 when the Owner-passkey policy (decision #78, off by default) refuses another factor. */
+export class AdminPasskeyRequiredError extends ApiException {
+  constructor() {
+    super(HttpStatus.FORBIDDEN, 'ADMIN_PASSKEY_REQUIRED', 'Use your passkey for this step.');
   }
 }
 
@@ -66,42 +89,61 @@ const unavailable = () =>
  * `admin.mfa.recovery_code_used` (success / refused `invalid_code` or `locked`, with the purpose),
  * `admin.mfa.lockout` when a failure locks the admin, `admin.mfa.recovery_codes_regenerated`,
  * `admin.mfa.totp_removed` (success / refused `last_factor`).
+ *
+ * **Passkeys** (ADR-0088) are a second factor next to TOTP (an admin may register several):
+ * registration (`beginPasskeyRegistration` → `completePasskeyRegistration`, same first-enrolment
+ * rule as TOTP, and a fresh step-up to add one once a factor exists), verification for sign-in
+ * or step-up (`verifyPasskey`, same lockout and the same 401) and removal (`removePasskey`,
+ * never the last factor). The WebAuthn checks are {@link AdminPasskeyService}'s. Audited:
+ * `admin.mfa.passkey_registration_started`, `admin.mfa.passkey_registered` (success / refused),
+ * `admin.mfa.verify` with method `passkey`, `admin.mfa.passkey_clone_suspected` (counter did not
+ * grow), `admin.mfa.passkey_removed` (success / refused `last_factor`).
  */
 @Injectable()
 export class AdminMfaService {
   private readonly key: AdminMfaEncryptionKey | undefined;
+  private readonly ownerPasskeyRequired: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
     @Inject(ADMIN_MFA_THROTTLE) private readonly throttle: LoginThrottle,
     private readonly audit: AdminAuditService,
+    private readonly passkeys: AdminPasskeyService,
     config: ConfigService<Env, true>,
   ) {
     this.key = config.get('ADMIN_MFA_ENCRYPTION_KEY', { infer: true });
+    this.ownerPasskeyRequired = config.get('ADMIN_OWNER_PASSKEY_REQUIRED', { infer: true });
   }
 
+
   async status(adminId: string): Promise<AdminMfaStatus> {
-    const [totp, recoveryCodesRemaining] = await Promise.all([
+    const [totp, recoveryCodesRemaining, passkeyCount] = await Promise.all([
       this.prisma.adminMfaFactor.findUnique({
         where: { adminId_kind: { adminId, kind: 'totp' } },
         select: { confirmedAt: true },
       }),
       this.prisma.adminRecoveryCode.count({ where: { adminId, usedAt: null } }),
+      this.passkeys.count(adminId),
     ]);
     const enrolled = totp?.confirmedAt != null;
     return {
       totp: { enrolled, pending: totp != null && !enrolled },
+      passkeys: { count: passkeyCount, available: this.passkeys.available },
       recoveryCodesRemaining,
-      enrolmentRequired: !enrolled,
+      enrolmentRequired: !enrolled && passkeyCount === 0,
     };
   }
 
   /** Whether the identity has at least one confirmed (usable) second factor. */
-  async hasConfirmedFactor(adminId: string): Promise<boolean> {
-    const count = await this.prisma.adminMfaFactor.count({
-      where: { adminId, confirmedAt: { not: null } },
-    });
-    return count > 0;
+  async hasConfirmedFactor(
+    adminId: string,
+    tx: Prisma.TransactionClient = this.prisma,
+  ): Promise<boolean> {
+    const [factors, passkeys] = await Promise.all([
+      tx.adminMfaFactor.count({ where: { adminId, confirmedAt: { not: null } } }),
+      this.passkeys.count(adminId, tx),
+    ]);
+    return factors + passkeys > 0;
   }
 
   /**
@@ -206,6 +248,10 @@ export class AdminMfaService {
     const action = method === 'totp' ? 'admin.mfa.verify' : 'admin.mfa.recovery_code_used';
     const details = { method, purpose };
     await this.assertNotLocked(adminId, action, details);
+    if (method === 'totp' && purpose !== 'enrolment' && (await this.ownerMustUsePasskey(adminId))) {
+      await this.event(action, 'refused', adminId, { ...details, reason: 'passkey_required' });
+      throw new AdminPasskeyRequiredError();
+    }
     const ok =
       method === 'totp'
         ? await this.consumeTotp(adminId, code, now)
@@ -258,7 +304,7 @@ export class AdminMfaService {
         const others = await tx.adminMfaFactor.count({
           where: { adminId, confirmedAt: { not: null }, id: { not: factor.id } },
         });
-        if (others === 0) return true;
+        if (others + (await this.passkeys.count(adminId, tx)) === 0) return true;
       }
       await tx.adminMfaFactor.delete({ where: { id: factor.id } });
       await this.event(
@@ -276,6 +322,205 @@ export class AdminMfaService {
         HttpStatus.CONFLICT,
         'ADMIN_MFA_LAST_FACTOR',
         'The last second factor cannot be removed.',
+      );
+    }
+  }
+
+  // --- Passkeys (ADR-0088) ------------------------------------------------------------------
+
+  /**
+   * Registration options for a new passkey. Like TOTP, a password-only session may register
+   * only the identity's **first** factor; once a factor exists, adding a passkey needs an
+   * MFA-complete session with a fresh step-up (403 `ADMIN_MFA_REQUIRED` /
+   * `ADMIN_STEP_UP_REQUIRED`) — a stolen session must not plant its own passkey.
+   */
+  async beginPasskeyRegistration(adminId: string, session: AdminMfaSessionFacts) {
+    this.passkeys.assertAvailable();
+    await this.assertMayRegister(adminId, session);
+    const options = await this.passkeys.registrationOptions(adminId, session.sessionId);
+    await this.event('admin.mfa.passkey_registration_started', 'success', adminId, {
+      existing: options.excludeCredentials?.length ?? 0,
+    });
+    return options;
+  }
+
+  /**
+   * Verifies and stores a new passkey (consuming the registration challenge). Returns it, and the
+   * recovery codes issued with it when it is the identity's first factor and none are unused.
+   * A response that does not verify: 400 `ADMIN_PASSKEY_REGISTRATION_FAILED` (audited).
+   */
+  async completePasskeyRegistration(
+    adminId: string,
+    session: AdminMfaSessionFacts,
+    response: AdminPasskeyRegistrationResponse,
+    name: string | undefined,
+  ): Promise<{ passkey: AdminPasskeyView; recoveryCodes: string[] | null }> {
+    this.passkeys.assertAvailable();
+    const action = 'admin.mfa.passkey_registered';
+    await this.assertMayRegister(adminId, session);
+    const verified = await this.passkeys.verifyRegistration(session.sessionId, response);
+    const stored = verified
+      ? await this.prisma.$transaction(async (tx) => {
+          // Re-check inside the transaction: a concurrent first enrolment may have won.
+          if (!session.mfaVerified && (await this.hasConfirmedFactor(adminId, tx))) {
+            return 'mfa_required' as const;
+          }
+          const passkey = await this.passkeys.store(tx, adminId, verified, name);
+          if (!passkey) return null;
+          const unused = await tx.adminRecoveryCode.count({ where: { adminId, usedAt: null } });
+          const recoveryCodes = unused > 0 ? null : await replaceRecoveryCodes(tx, adminId);
+          await this.event(
+            action,
+            'success',
+            adminId,
+            {
+              passkeyId: passkey.id,
+              backupEligible: passkey.backupEligible,
+              recoverySetIssued: recoveryCodes !== null,
+            },
+            tx,
+          );
+          return { passkey, recoveryCodes };
+        })
+      : null;
+    if (stored === 'mfa_required') throw mfaRequired();
+    if (!stored) {
+      await this.event(action, 'refused', adminId, { reason: 'invalid_response' });
+      throw new ApiException(
+        HttpStatus.BAD_REQUEST,
+        'ADMIN_PASSKEY_REGISTRATION_FAILED',
+        'The passkey could not be registered.',
+      );
+    }
+    return stored;
+  }
+
+  /**
+   * Authentication options for sign-in MFA or a step-up (409 `ADMIN_PASSKEY_NOT_ENROLLED` when
+   * the identity has no passkey; a step-up needs an MFA-complete session).
+   */
+  async passkeyAuthenticationOptions(
+    adminId: string,
+    session: AdminMfaSessionFacts,
+    purpose: 'sign_in' | 'step_up',
+  ) {
+    this.passkeys.assertAvailable();
+    if (purpose === 'step_up' && !session.mfaVerified) throw mfaRequired();
+    const options = await this.passkeys.authenticationOptions(
+      adminId,
+      session.sessionId,
+      purpose,
+    );
+    if (!options) {
+      throw new ApiException(
+        HttpStatus.CONFLICT,
+        'ADMIN_PASSKEY_NOT_ENROLLED',
+        'No passkey is registered.',
+      );
+    }
+    return options;
+  }
+
+  /**
+   * Verifies a passkey assertion for sign-in or step-up (consuming the session's challenge).
+   * Failures are the same 401 `ADMIN_MFA_INVALID_CODE` and count towards the same lockout as
+   * codes; a counter that did not grow is also audited as `admin.mfa.passkey_clone_suspected`.
+   */
+  async verifyPasskey(
+    adminId: string,
+    sessionId: string,
+    response: AdminPasskeyAuthenticationResponse,
+    purpose: 'sign_in' | 'step_up',
+    now = new Date(),
+  ): Promise<void> {
+    this.passkeys.assertAvailable();
+    const action = 'admin.mfa.verify';
+    const details = { method: 'passkey', purpose };
+    await this.assertNotLocked(adminId, action, details);
+    const result = await this.passkeys.verifyAssertion(adminId, sessionId, purpose, response, now);
+    if (result.kind === 'counter_regression') {
+      await this.audit.record({
+        action: 'admin.mfa.passkey_clone_suspected',
+        outcome: 'refused',
+        actor: { type: 'system' },
+        targetAdminId: adminId,
+        details: { passkeyId: result.passkeyId, purpose },
+      });
+    }
+    if (result.kind !== 'ok') {
+      const reason = result.kind === 'counter_regression' ? 'counter_regression' : 'invalid_code';
+      return this.fail(adminId, action, {
+        ...details,
+        ...(result.passkeyId ? { passkeyId: result.passkeyId } : {}),
+        reason,
+      });
+    }
+    await this.throttle.recordSuccess(adminId);
+    await this.event(action, 'success', adminId, { ...details, passkeyId: result.passkeyId });
+  }
+
+  listPasskeys(adminId: string): Promise<AdminPasskeyView[]> {
+    return this.passkeys.list(adminId);
+  }
+
+  /**
+   * Removes one of the admin's passkeys — never the identity's last factor (409
+   * `ADMIN_MFA_LAST_FACTOR`), and, with the Owner-passkey policy on, never an Owner's last
+   * passkey. Another admin's or an unknown passkey: 404 `NOT_FOUND`.
+   */
+  async removePasskey(adminId: string, passkeyId: string): Promise<void> {
+    const action = 'admin.mfa.passkey_removed';
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      const passkey = await tx.adminPasskey.findFirst({
+        where: { id: passkeyId, adminId },
+        select: { id: true },
+      });
+      if (!passkey) return 'not_found' as const;
+      const [totp, passkeys, admin] = await Promise.all([
+        tx.adminMfaFactor.count({ where: { adminId, confirmedAt: { not: null } } }),
+        this.passkeys.count(adminId, tx),
+        tx.adminIdentity.findUnique({ where: { id: adminId }, select: { role: true } }),
+      ]);
+      if (totp + passkeys - 1 === 0) return 'last_factor' as const;
+      if (this.ownerPasskeyRequired && admin?.role === 'owner' && passkeys === 1) {
+        return 'owner_passkey_required' as const;
+      }
+      await tx.adminPasskey.delete({ where: { id: passkey.id } });
+      await this.event(action, 'success', adminId, { passkeyId: passkey.id }, tx);
+      return 'removed' as const;
+    });
+    if (outcome === 'removed') return;
+    if (outcome === 'not_found') {
+      throw new ApiException(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Not found.');
+    }
+    await this.event(action, 'refused', adminId, { passkeyId, reason: outcome });
+    throw new ApiException(
+      HttpStatus.CONFLICT,
+      'ADMIN_MFA_LAST_FACTOR',
+      'The last second factor cannot be removed.',
+    );
+  }
+
+  /** Owner-passkey policy (decision #78, default off): an Owner with a passkey must use it. */
+  private async ownerMustUsePasskey(adminId: string): Promise<boolean> {
+    if (!this.ownerPasskeyRequired) return false;
+    const admin = await this.prisma.adminIdentity.findUnique({
+      where: { id: adminId },
+      select: { role: true },
+    });
+    return admin?.role === 'owner' && (await this.passkeys.count(adminId)) > 0;
+  }
+
+  private async assertMayRegister(adminId: string, session: AdminMfaSessionFacts): Promise<void> {
+    if (!session.mfaVerified) {
+      if (await this.hasConfirmedFactor(adminId)) throw mfaRequired();
+      return;
+    }
+    if (!session.stepUpFresh) {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'ADMIN_STEP_UP_REQUIRED',
+        'Confirm your second factor again to continue.',
       );
     }
   }
@@ -322,7 +567,7 @@ export class AdminMfaService {
     details: AdminAuditPayload,
   ): Promise<never> {
     const { lockSeconds } = await this.throttle.recordFailure(adminId);
-    await this.event(action, 'refused', adminId, { ...details, reason: 'invalid_code' });
+    await this.event(action, 'refused', adminId, { reason: 'invalid_code', ...details });
     if (lockSeconds > 0) {
       await this.audit.record({
         action: 'admin.mfa.lockout',
@@ -369,6 +614,14 @@ export class AdminMfaService {
     if (!this.key) throw unavailable();
     return this.key;
   }
+}
+
+function mfaRequired(): ApiException {
+  return new ApiException(
+    HttpStatus.FORBIDDEN,
+    'ADMIN_MFA_REQUIRED',
+    'Complete multi-factor authentication first.',
+  );
 }
 
 function alreadyEnrolled(): ApiException {

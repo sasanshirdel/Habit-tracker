@@ -41,6 +41,11 @@ export const ADMIN_AUDIT_ACTIONS = [
   'admin.mfa.lockout',
   'admin.mfa.recovery_codes_regenerated',
   'admin.mfa.totp_removed',
+  // Passkeys (P10-03 follow-up, ADR-0088).
+  'admin.mfa.passkey_registration_started',
+  'admin.mfa.passkey_registered',
+  'admin.mfa.passkey_clone_suspected',
+  'admin.mfa.passkey_removed',
   // Admin management (P10-04).
   'admin.admins.invited',
   'admin.admins.invitation_reissued',
