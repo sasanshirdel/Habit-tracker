@@ -7,7 +7,16 @@ import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
  * names identities by id only.
  */
 export type AdminAuditAction =
-  'admin.owner.bootstrap' | 'admin.owner.enrolment_reissued' | 'admin.enrolment.completed';
+  | 'admin.owner.bootstrap'
+  | 'admin.owner.enrolment_reissued'
+  | 'admin.enrolment.completed'
+  // P10-04 (ADR-0086): admin management and step-up.
+  | 'admin.admins.invited'
+  | 'admin.admins.invitation_reissued'
+  | 'admin.admins.role_changed'
+  | 'admin.admins.disabled'
+  | 'admin.admins.enabled'
+  | 'admin.auth.step_up';
 
 export type AdminAuditActor =
   | { readonly type: 'operator'; readonly label: string; readonly host: string | null }
