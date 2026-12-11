@@ -115,7 +115,6 @@ export class AdminMfaService {
     this.ownerPasskeyRequired = config.get('ADMIN_OWNER_PASSKEY_REQUIRED', { infer: true });
   }
 
-
   async status(adminId: string): Promise<AdminMfaStatus> {
     const [totp, recoveryCodesRemaining, passkeyCount] = await Promise.all([
       this.prisma.adminMfaFactor.findUnique({
@@ -406,11 +405,7 @@ export class AdminMfaService {
   ) {
     this.passkeys.assertAvailable();
     if (purpose === 'step_up' && !session.mfaVerified) throw mfaRequired();
-    const options = await this.passkeys.authenticationOptions(
-      adminId,
-      session.sessionId,
-      purpose,
-    );
+    const options = await this.passkeys.authenticationOptions(adminId, session.sessionId, purpose);
     if (!options) {
       throw new ApiException(
         HttpStatus.CONFLICT,

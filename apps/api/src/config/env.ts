@@ -193,13 +193,17 @@ export function adminEnvProblems(
   const rpId = env.ADMIN_WEBAUTHN_RP_ID;
   if (rpId !== undefined) {
     if (env.ADMIN_CORS_ORIGINS.length === 0) {
-      problems.push('ADMIN_WEBAUTHN_RP_ID: needs ADMIN_CORS_ORIGINS (the accepted passkey origins)');
+      problems.push(
+        'ADMIN_WEBAUTHN_RP_ID: needs ADMIN_CORS_ORIGINS (the accepted passkey origins)',
+      );
     }
     for (const origin of env.ADMIN_CORS_ORIGINS) {
       const url = new URL(origin);
       const host = url.hostname;
       if (host !== rpId && !host.endsWith(`.${rpId}`)) {
-        problems.push('ADMIN_CORS_ORIGINS: every origin must be on ADMIN_WEBAUTHN_RP_ID or below it');
+        problems.push(
+          'ADMIN_CORS_ORIGINS: every origin must be on ADMIN_WEBAUTHN_RP_ID or below it',
+        );
       }
       const local = host === 'localhost' || host.endsWith('.localhost');
       if (url.protocol !== 'https:' && !local) {

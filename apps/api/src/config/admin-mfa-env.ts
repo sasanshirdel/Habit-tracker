@@ -44,7 +44,8 @@ const emptyToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === 
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 /** A WebAuthn relying-party id: a lowercase registrable host name, no scheme, port or path. */
-const RP_ID = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+const RP_ID =
+  /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
 
 const booleanFlag = z.preprocess(
   emptyToUndefined,

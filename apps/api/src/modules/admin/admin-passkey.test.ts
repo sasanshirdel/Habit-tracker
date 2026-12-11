@@ -55,7 +55,9 @@ describe('software authenticator × @simplewebauthn/server', () => {
     await expect(register(auth, { origin: 'https://evil.example' })).rejects.toThrow();
     await expect(register(auth, { rpId: 'evil.example' })).rejects.toThrow();
     await expect(register(auth, { userVerified: false })).rejects.toThrow();
-    await expect(register(auth, { challenge: Buffer.alloc(32).toString('base64url') })).rejects.toThrow();
+    await expect(
+      register(auth, { challenge: Buffer.alloc(32).toString('base64url') }),
+    ).rejects.toThrow();
   });
 
   it('verifies an assertion signed by the registered key, and only that', async () => {
@@ -78,8 +80,12 @@ describe('software authenticator × @simplewebauthn/server', () => {
     const other = new SoftAuthenticator(RP_ID, ORIGIN);
     const forged = { ...other.authenticate({ challenge }), id: auth.id, rawId: auth.id };
     expect((await verify(forged).catch(() => ({ verified: false }))).verified).toBe(false);
-    await expect(verify(auth.authenticate({ challenge }, { origin: 'https://evil.example' }))).rejects.toThrow();
-    await expect(verify(auth.authenticate({ challenge }, { userVerified: false }))).rejects.toThrow();
+    await expect(
+      verify(auth.authenticate({ challenge }, { origin: 'https://evil.example' })),
+    ).rejects.toThrow();
+    await expect(
+      verify(auth.authenticate({ challenge }, { userVerified: false })),
+    ).rejects.toThrow();
   });
 });
 
@@ -147,17 +153,17 @@ describe('passkey request schemas', () => {
     expect(
       adminMfaVerifyBodySchema.safeParse({ method: 'passkey', response: assertion }).success,
     ).toBe(true);
-    expect(adminStepUpBodySchema.safeParse({ method: 'passkey', response: assertion }).success).toBe(
-      true,
-    );
+    expect(
+      adminStepUpBodySchema.safeParse({ method: 'passkey', response: assertion }).success,
+    ).toBe(true);
     expect(adminStepUpBodySchema.safeParse({ code: '123456' }).success).toBe(true);
   });
 
   it('refuses mixed, oversized or non-base64url input', () => {
     const assertion = auth.authenticate({ challenge });
-    expect(
-      adminMfaVerifyBodySchema.safeParse({ method: 'passkey', code: '123456' }).success,
-    ).toBe(false);
+    expect(adminMfaVerifyBodySchema.safeParse({ method: 'passkey', code: '123456' }).success).toBe(
+      false,
+    );
     expect(
       adminMfaVerifyBodySchema.safeParse({ method: 'totp', response: assertion }).success,
     ).toBe(false);

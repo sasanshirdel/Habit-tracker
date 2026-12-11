@@ -105,9 +105,7 @@ describe('admin passkeys (real PostgreSQL + Redis, software authenticator)', () 
   async function passkeyAdmin(label: string, role?: AdminRole): Promise<PasskeyAdmin> {
     const { id, email } = await createIdentity(label, role);
     const pre = await signIn(email);
-    const options = await call('post', '/admin/mfa/passkeys/registration/options', pre).expect(
-      200,
-    );
+    const options = await call('post', '/admin/mfa/passkeys/registration/options', pre).expect(200);
     const authenticator = new SoftAuthenticator(RP_ID, ADMIN_ORIGIN);
     const res = await call('post', '/admin/mfa/passkeys/registration/verify', pre, {
       response: authenticator.register(options.body),

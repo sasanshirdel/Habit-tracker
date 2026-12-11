@@ -332,7 +332,12 @@ export class AdminPasskeyService {
     const challenge = new Uint8Array(randomBytes(CHALLENGE_BYTES));
     await this.prisma.$transaction([
       this.prisma.adminWebauthnChallenge.deleteMany({
-        where: { OR: [{ sessionId, purpose }, { adminId, expiresAt: { lte: now } }] },
+        where: {
+          OR: [
+            { sessionId, purpose },
+            { adminId, expiresAt: { lte: now } },
+          ],
+        },
       }),
       this.prisma.adminWebauthnChallenge.create({
         data: {
