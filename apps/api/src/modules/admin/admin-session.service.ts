@@ -50,10 +50,13 @@ export class AdminSessionService {
    * token ever exists — and its hard end for the cookie. In the same transaction the admin's
    * sessions that ended more than 30 days ago are deleted.
    */
-  async create(adminId: string, now = new Date()): Promise<{ token: string; expiresAt: Date }> {
+  async create(
+    adminId: string,
+    now = new Date(),
+  ): Promise<{ token: string; expiresAt: Date; sessionId: string }> {
     const { token, hash } = issueSecretToken();
     const expiresAt = new Date(now.getTime() + this.policy.absoluteLifetimeMs);
-    await this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       const cutoff = new Date(now.getTime() - ADMIN_ENDED_SESSION_RETENTION_MS);
       await tx.adminSession.deleteMany({
         where: {
@@ -65,7 +68,7 @@ export class AdminSessionService {
           ],
         },
       });
-      await tx.adminSession.create({
+      return tx.adminSession.create({
         data: { adminId, tokenHash: hash, createdAt: now, lastUsedAt: now, expiresAt },
         select: { id: true },
       });
@@ -74,7 +77,7 @@ export class AdminSessionService {
       { createdAt: now, expiresAt, mfaVerifiedAt: null },
       this.policy,
     );
-    return { token, expiresAt: hard.at };
+    return { token, expiresAt: hard.at, sessionId: created.id };
   }
 
   /**

@@ -217,12 +217,17 @@ export class LoginThrottle {
     if (ms > 0) throw new LoginLockedError(Math.max(1, Math.ceil(ms / 1000)));
   }
 
-  async recordFailure(email: string): Promise<void> {
+  /**
+   * Counts a failure. Returns how long the key is now locked (0 when this failure did not lock
+   * it) — the admin audit log records a lockout (P10-05, ADR-0087).
+   */
+  async recordFailure(email: string): Promise<{ lockSeconds: number }> {
     const { lockMs } = await this.guard(() =>
       this.store.recordFailure(keyFor(email, this.namespace)),
     );
     // No address or key in the line: the request id ties it to the access log.
     if (lockMs > 0) this.logger.warn({ msg: 'sign-in locked', lockSeconds: lockMs / 1000 });
+    return { lockSeconds: lockMs > 0 ? Math.max(1, Math.ceil(lockMs / 1000)) : 0 };
   }
 
   async recordSuccess(email: string): Promise<void> {

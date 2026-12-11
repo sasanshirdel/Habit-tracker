@@ -2,7 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { PrismaService } from '../../database/index.js';
 import { PasswordHasher } from '../identity/index.js';
-import { recordAdminAudit } from './admin-audit.js';
+import { AdminAuditService } from './admin-audit.service.js';
 import { AdminMfaService } from './admin-mfa.service.js';
 import { hashEnrolmentToken } from './enrolment-token.js';
 
@@ -48,6 +48,7 @@ export class AdminEnrolmentService {
     private readonly prisma: PrismaService,
     private readonly hasher: PasswordHasher,
     private readonly mfa: AdminMfaService,
+    private readonly audit: AdminAuditService,
   ) {}
 
   async start(
@@ -55,7 +56,7 @@ export class AdminEnrolmentService {
     password: string,
     now = new Date(),
   ): Promise<{ secret: string; otpauthUri: string; expiresAt: Date }> {
-    const resolved = await this.resolve(token, now);
+    const resolved = await this.resolve(token, now, 'admin.enrolment.started');
     if (await this.mfa.hasConfirmedFactor(resolved.adminId)) {
       throw new ApiException(
         HttpStatus.CONFLICT,
@@ -69,6 +70,13 @@ export class AdminEnrolmentService {
       data: { passwordHash },
     });
     if (count !== 1) throw new AdminEnrolmentInvalidTokenError();
+    await this.audit.record({
+      action: 'admin.enrolment.started',
+      outcome: 'success',
+      actor: { type: 'admin', adminId: resolved.adminId },
+      targetAdminId: resolved.adminId,
+      details: { passwordSet: true },
+    });
     const enrolment = await this.mfa.beginTotpEnrolment(resolved.adminId, { mfaVerified: false });
     return { ...enrolment, expiresAt: resolved.expiresAt };
   }
@@ -78,13 +86,13 @@ export class AdminEnrolmentService {
     code: string,
     now = new Date(),
   ): Promise<{ recoveryCodes: readonly string[] }> {
-    const resolved = await this.resolve(token, now);
+    const resolved = await this.resolve(token, now, 'admin.enrolment.completed');
     if (!resolved.hasPassword) throw enrolmentRequired();
     let recoveryCodes: string[] | null;
     if (await this.mfa.hasConfirmedFactor(resolved.adminId)) {
       // An earlier completion confirmed the factor but did not activate (interrupted): prove the
       // authenticator again and issue a fresh set (the earlier one was never shown for sure).
-      await this.mfa.verify(resolved.adminId, 'totp', code, now);
+      await this.mfa.verify(resolved.adminId, 'totp', code, now, 'enrolment');
       recoveryCodes = await this.mfa.regenerateRecoveryCodes(resolved.adminId);
     } else {
       const status = await this.mfa.status(resolved.adminId);
@@ -109,22 +117,41 @@ export class AdminEnrolmentService {
         data: { status: 'active' },
       });
       if (active.count !== 1) throw new AdminEnrolmentInvalidTokenError();
-      await recordAdminAudit(tx, {
-        action: 'admin.enrolment.completed',
-        outcome: 'success',
-        actor: { type: 'admin', adminId: resolved.adminId },
-        targetAdminId: resolved.adminId,
-        details: { factor: 'totp' },
-      });
+      await this.audit.record(
+        {
+          action: 'admin.enrolment.completed',
+          outcome: 'success',
+          actor: { type: 'admin', adminId: resolved.adminId },
+          targetAdminId: resolved.adminId,
+          details: { factor: 'totp' },
+          before: { status: 'pending' },
+          after: { status: 'active' },
+        },
+        tx,
+      );
       return true;
     });
     if (!activated) throw new AdminEnrolmentInvalidTokenError();
     return { recoveryCodes };
   }
 
-  private async resolve(token: string, now: Date): Promise<ResolvedToken> {
+  /** The token's identity, or 401 (an unusable token is audited as refused, `invalid_token`). */
+  private async resolve(
+    token: string,
+    now: Date,
+    action: 'admin.enrolment.started' | 'admin.enrolment.completed',
+  ): Promise<ResolvedToken> {
+    const refuse = async (): Promise<never> => {
+      await this.audit.record({
+        action,
+        outcome: 'refused',
+        actor: { type: 'anonymous' },
+        details: { reason: 'invalid_token' },
+      });
+      throw new AdminEnrolmentInvalidTokenError();
+    };
     const tokenHash = hashEnrolmentToken(token);
-    if (!tokenHash) throw new AdminEnrolmentInvalidTokenError();
+    if (!tokenHash) return refuse();
     const row = await this.prisma.adminEnrolmentToken.findUnique({
       where: { tokenHash },
       select: {
@@ -140,7 +167,7 @@ export class AdminEnrolmentService {
       row.expiresAt.getTime() <= now.getTime() ||
       row.admin.status !== 'pending'
     ) {
-      throw new AdminEnrolmentInvalidTokenError();
+      return refuse();
     }
     return {
       tokenId: row.id,
