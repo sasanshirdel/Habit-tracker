@@ -67,8 +67,8 @@ describe('module switches and maintenance mode (real PostgreSQL + Redis)', () =>
   const cacheKey = `${keyPrefix}sys:status:v1`;
 
   function admin(method: 'get' | 'put' | 'post', path: string, s: AdminSession) {
-    let req = http()
-      [method](`/api/v1${path}`)
+    const agent = http();
+    let req = agent[method](`/api/v1${path}`)
       .set('X-Forwarded-For', freshIp())
       .set('Cookie', `__Host-admin_session=${s.token}`);
     if (method !== 'get') req = req.set('X-CSRF-Token', s.csrf);
@@ -76,8 +76,8 @@ describe('module switches and maintenance mode (real PostgreSQL + Redis)', () =>
   }
 
   function customer(method: 'get' | 'post' | 'patch', path: string, who: Customer) {
-    const req = http()
-      [method](`/api/v1${path}`)
+    const agent = http();
+    const req = agent[method](`/api/v1${path}`)
       .set('X-Forwarded-For', freshIp())
       .set('Cookie', who.cookie)
       .set('Origin', WEB_ORIGIN);
@@ -491,8 +491,8 @@ describe('module switches and maintenance mode (real PostgreSQL + Redis)', () =>
       ['put', '/admin/system/modules/goals'],
       ['put', '/admin/system/maintenance'],
     ] as const) {
-      const res = await http()
-        [method](`/api/v1${path}`)
+      const agent = http();
+      const res = await agent[method](`/api/v1${path}`)
         .set('X-Forwarded-For', freshIp())
         .set('Cookie', who.cookie)
         .set('X-CSRF-Token', who.csrf)
