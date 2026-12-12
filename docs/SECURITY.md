@@ -15,13 +15,26 @@ reproduce and impact. We aim to acknowledge within 3 business days.
 |                | Customer                         | Administrative                                                                    |
 | -------------- | -------------------------------- | --------------------------------------------------------------------------------- |
 | Table          | `User`                           | `AdminIdentity` (separate; no link that confers privileges)                       |
-| App / origin   | `apps/web`                       | `apps/admin` on its own origin (Phase 10)                                         |
+| App / origin   | `apps/web`                       | `apps/admin` on its own origin (P10-06, ADR-0089)                                 |
 | API surface    | `/api/v1/*`                      | `/api/v1/admin/*` only                                                            |
 | Session cookie | `__Host-session`, `SameSite=Lax` | `__Host-admin_session`, `SameSite=Strict`, short idle + absolute timeout          |
 | MFA            | Optional (later)                 | **Mandatory**; owner requires passkey/WebAuthn, TOTP + recovery codes as fallback |
 
 - The owner uses a **dedicated admin identity/email**. The owner's customer account (if any) has no admin rights. There is no "isAdmin" flag on `User`.
 - Customer guards reject admin sessions and admin guards reject customer sessions. **Done (P10-01, ADR-0083):** separate `admin_identities` / `admin_sessions` tables (no link to `users`); `/api/v1/admin/*` routes are handed by the one global guard to the admin authenticator (fail closed when it is missing) — the customer session, customer CSRF token and `@Public()` never apply there, and the admin cookie and admin CSRF token never work on customer routes (integration-tested both ways, also with swapped cookie names). Cookie `__Host-admin_session` (`HttpOnly; Secure; SameSite=Strict; Path=/`, host-only); admin CSRF token `HMAC(token, "habit/admin-csrf/v1")`; `Origin` checked on every admin request against `ADMIN_CORS_ORIGINS`, which is also the admin-only CORS list and may not share an origin with `CORS_ORIGINS`. Idle timeout 15 min (5–60), absolute 8 h (30–720; a database CHECK caps every admin session at 12 h), 5 min for a session that has not completed MFA. Sign-in: rate-limit class `admin-auth` (5 / 15 min per address, fails closed) + progressive per-address lockout in its own namespace; one Argon2id verification and one 401 `INVALID_CREDENTIALS` for every failure (unknown, pending, disabled, wrong password, customer credentials). A password-only admin session can only read itself, sign out and take the MFA steps; every other admin route answers 403 `ADMIN_MFA_REQUIRED`. **MFA (P10-03, ADR-0084):** TOTP (RFC 6238, 30 s, 6 digits, ±1 step, each step accepted once — compare-and-set on the stored step) and 10 single-use recovery codes (80 bits, SHA-256 stored, shown once, regenerate voids all). The TOTP secret is stored only as AES-256-GCM ciphertext under `ADMIN_MFA_ENCRYPTION_KEY` (32 bytes, secret store only, wrapped so it never prints; AAD = admin id); without the key TOTP is unavailable (503), never weakened. A password-only session may enrol only while the identity has no confirmed factor; completing MFA rotates the session token (old row `rotated`, same sign-in time and hard end). Rate-limit class `admin-mfa` (10 / 15 min per address, fails closed) plus a per-admin progressive lockout (5 failed codes → 1 min … 15 min, even a valid code refused while locked); one 401 `ADMIN_MFA_INVALID_CODE` for wrong / malformed / replayed / spent / not-enrolled. No route or setting turns MFA off and the last factor cannot be removed. **Passkeys/WebAuthn (P10-03, ADR-0088):** an admin may register several passkeys (`@simplewebauthn/server` 14.1.0, pinned) — attestation `none`, **user verification required**, RP id `ADMIN_WEBAUTHN_RP_ID` and the accepted origins exactly `ADMIN_CORS_ORIGINS` (start-up checks they sit on the RP id and use https off localhost; unset → passkeys 503, TOTP unaffected). Challenges are 32 random bytes stored server-side, bound to the admin session and purpose (registration / sign-in / step-up), valid 2 min and **deleted by the first verification attempt** (no replay, no cross-session or cross-purpose use). A signature counter that does not grow is refused and audited as a suspected clone. Only public credential data is stored (credential id, COSE public key, counter). Registering the first factor follows the TOTP rule; adding a passkey once a factor exists needs MFA and a fresh step-up. Passkey failures share the MFA lockout and the one 401. The last factor (TOTP or passkey) can never be removed. **The Owner may still use TOTP:** `ADMIN_OWNER_PASSKEY_REQUIRED` (when true, an Owner who has a passkey must use it; recovery codes stay the break-glass path) is **off by default** — ROADMAP decision #78. No HTTP route, seed or env var creates an admin. Admin sign-in, sign-out, MFA, lockout and denial events are audited since P10-05 (ADR-0087, §6).
+
+**Admin console (P10-06 part 1, ADR-0089):** `apps/admin` runs on its own origin, never inside the
+customer app: no shared cookie, storage, service worker or CSP. It holds no secret (one public
+variable, `NEXT_PUBLIC_ADMIN_API_BASE_URL`), stores nothing in web storage, keeps the admin CSRF
+token in memory only, and relies on the API's `__Host-admin_session` cookie (the API host must be
+same-site with the console). Every response carries a per-request nonce CSP (`connect-src` self +
+the admin API only; `frame-ancestors`, `frame-src`, `object-src`, `worker-src`, `manifest-src`,
+`base-uri` all `'none'`), `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex`,
+`Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, HSTS and a
+Permissions-Policy allowing only WebAuthn on its own origin; `robots.txt` disallows everything.
+Enrolment and invitation tokens travel only in the URL fragment (`/{locale}/enrol#token=…`, removed
+from the address bar on load) and are shown once. Hiding a section the role lacks is UX only; the
+API decides every request.
 
 ## 2. Owner bootstrap (no default credentials)
 
@@ -93,7 +106,7 @@ within `ADMIN_STEP_UP_MAX_AGE_MINUTES` (1–15, default **5**) — at sign-in or
 `POST /api/v1/admin/auth/step-up` — or answer 403 `ADMIN_STEP_UP_REQUIRED`. Step-up accepts **TOTP
 or a passkey** (ADR-0088; recovery codes are refused), uses the `admin-mfa` rate limit
 and per-admin lockout, **rotates the session token** and is audited (`admin.auth.step_up`, success
-and refusal). Explicit confirmation is the admin UI's job (P10-06); "deleting critical data" and
+and refusal). Explicit confirmation is the admin UI's job (P10-06: the console asks for a fresh authenticator code or passkey in a step-up dialog whenever the API answers `ADMIN_STEP_UP_REQUIRED`, then repeats the action once — ADR-0089); "deleting critical data" and
 "changing owner identity" have no route yet.
 
 ## 5. Sessions, cookies, CSRF
