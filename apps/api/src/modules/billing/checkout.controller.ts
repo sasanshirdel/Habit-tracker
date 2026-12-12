@@ -63,7 +63,7 @@ export class CheckoutController {
   // and the provider portal stay available while it is off (a subscriber can always leave).
   @RequiresModule('payments')
   @Get('checkout/options')
-  options(): CheckoutOptions {
+  options(): Promise<CheckoutOptions> {
     return this.checkout.options();
   }
 

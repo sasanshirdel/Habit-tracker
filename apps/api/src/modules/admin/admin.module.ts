@@ -3,7 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { DiscoveryModule } from '@nestjs/core';
 import { ADMIN_AUTHENTICATOR } from '../../common/auth/index.js';
 import type { Env } from '../../config/env.js';
+import { BillingModule } from '../billing/index.js';
 import { LOGIN_THROTTLE_STORE, LoginThrottle, type LoginThrottleStore } from '../identity/index.js';
+import { AdminBillingController } from './admin-billing.controller.js';
+import { AdminBillingService } from './admin-billing.service.js';
 import { AdminAuditController } from './admin-audit.controller.js';
 import { AdminAuditService } from './admin-audit.service.js';
 import { AdminDashboardController } from './admin-dashboard.controller.js';
@@ -33,7 +36,9 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  * ADR-0086; the start-up check refuses an admin route without a permission declaration), the
  * admin audit log and its viewer under `/api/v1/admin/audit-events` (P10-05, ADR-0087), the
  * aggregate-only owner dashboard metrics under `/api/v1/admin/dashboard` (P10-06, ADR-0090), module
- * switches and maintenance mode under `/api/v1/admin/system` (P10-12, ADR-0091), and the
+ * switches and maintenance mode under `/api/v1/admin/system` (P10-12, ADR-0091), billing
+ * administration under `/api/v1/admin/billing` (P10-08 part 1, ADR-0092; uses the billing module's
+ * lifecycle service and payment registry), and the
  * {@link ADMIN_AUTHENTICATOR} the global `AuthGuard` calls for every admin route.
  *
  * `@Global()` only so the identity module's `AuthGuard` can inject {@link ADMIN_AUTHENTICATOR} (a
@@ -43,7 +48,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  */
 @Global()
 @Module({
-  imports: [DiscoveryModule],
+  imports: [DiscoveryModule, BillingModule],
   controllers: [
     AdminAuthController,
     AdminMfaController,
@@ -52,6 +57,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminAuditController,
     AdminDashboardController,
     AdminSystemController,
+    AdminBillingController,
   ],
   providers: [
     {
@@ -81,6 +87,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminAuditService,
     AdminDashboardService,
     AdminSystemService,
+    AdminBillingService,
     AdminSessionService,
     AdminAuthService,
     AdminPasskeyService,

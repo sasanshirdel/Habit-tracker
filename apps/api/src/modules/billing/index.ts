@@ -113,6 +113,12 @@ export {
   listCoupons,
   type CouponCreateInput,
 } from './coupon-admin.js';
+export {
+  gatewayOpen,
+  gatewaySwitchesIn,
+  switchAllows,
+  type GatewaySwitches,
+} from './payment-gateway-switches.js';
 export { CHECKOUT_POLICY, CheckoutService, toPaymentView } from './checkout.service.js';
 export {
   addInterval,

@@ -88,6 +88,28 @@ const MFA_ROUTES: {
   { method: 'put', path: `/admin/system/modules/${ANY_ID}`, permission: 'system.flags.write' },
   { method: 'get', path: '/admin/system/maintenance', permission: 'system.read' },
   { method: 'put', path: '/admin/system/maintenance', permission: 'system.maintenance.write' },
+  // P10-08 part 1 (ADR-0092): reads answer 200 (lookup without a query 400); writes with an empty
+  // body / a non-provider key fail validation (400), so nothing changes.
+  { method: 'get', path: '/admin/billing/plans', permission: 'plans.read' },
+  { method: 'get', path: '/admin/billing/subscriptions', permission: 'subscriptions.read' },
+  { method: 'get', path: '/admin/billing/payments', permission: 'payments.read' },
+  { method: 'get', path: '/admin/billing/gateways', permission: 'payments.read' },
+  {
+    method: 'put',
+    path: `/admin/billing/gateways/${ANY_ID}`,
+    permission: 'payments.providers.write',
+  },
+  { method: 'get', path: '/admin/billing/users/lookup', permission: 'subscriptions.read' },
+  {
+    method: 'post',
+    path: `/admin/billing/users/${ANY_ID}/plan/grant`,
+    permission: 'subscriptions.adjust',
+  },
+  {
+    method: 'post',
+    path: `/admin/billing/users/${ANY_ID}/plan/revoke`,
+    permission: 'subscriptions.adjust',
+  },
 ];
 
 /** An admin route that forgot its permission declaration. */

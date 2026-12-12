@@ -27,6 +27,7 @@ import {
   releaseCouponReservationIn,
   reserveCouponIn,
 } from './coupon.service.js';
+import { gatewayOpen, gatewaySwitchesIn } from './payment-gateway-switches.js';
 import { PAYMENT_REGISTRY } from './payments.providers.js';
 import { SubscriptionTransitionError } from './subscription-lifecycle.js';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service.js';
@@ -131,16 +132,24 @@ export class CheckoutService {
     this.webAppUrl = config.get('WEB_APP_URL', { infer: true });
   }
 
-  private gatewayFor(currency: PlanCurrency): PaymentGateway | null {
+  /**
+   * The gateway that may start a checkout in `currency`, or null: configured by the environment
+   * and not switched off by an admin (P10-08, ADR-0092 — the switch only narrows).
+   */
+  private async gatewayFor(currency: PlanCurrency): Promise<PaymentGateway | null> {
     const gateway = this.registry.forCurrency(currency);
-    return gateway.enabled ? gateway : null;
+    if (!gateway.enabled) return null;
+    return gatewayOpen(gateway, await gatewaySwitchesIn(this.prisma)) ? gateway : null;
   }
 
-  options(): CheckoutOptions {
-    const currencies = PLAN_CURRENCIES.filter((c) => this.gatewayFor(c) !== null);
+  async options(): Promise<CheckoutOptions> {
+    const switches = await gatewaySwitchesIn(this.prisma);
+    const open = PLAN_CURRENCIES.map((c) => [c, this.registry.forCurrency(c)] as const).filter(
+      ([, gateway]) => gatewayOpen(gateway, switches),
+    );
     return {
-      currencies: [...currencies],
-      autoRenewal: currencies.filter((c) => this.gatewayFor(c)!.supports('recurring')),
+      currencies: open.map(([c]) => c),
+      autoRenewal: open.filter(([, g]) => g.supports('recurring')).map(([c]) => c),
     };
   }
 
@@ -182,7 +191,7 @@ export class CheckoutService {
     body: CheckoutStartRequest,
     now: Date = new Date(),
   ): Promise<CheckoutStarted> {
-    const gateway = this.gatewayFor(body.currency);
+    const gateway = await this.gatewayFor(body.currency);
     if (!gateway) throw unavailable();
     const idempotencyKey = `checkout:${userId}:${body.checkoutKey}`;
 

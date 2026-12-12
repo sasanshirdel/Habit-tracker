@@ -53,6 +53,8 @@
     "ADMIN_PASSKEY_REGISTRATION_FAILED": "The passkey couldn't be verified. Try again.",
     "ADMIN_PASSKEY_REQUIRED": "Use your passkey for this.",
     "SYSTEM_MODULE_LOCKED": "Core modules are always on and can’t be switched off.",
+    "ADMIN_PLAN_CHANGE_REFUSED": "This plan change isn’t possible for the account right now.",
+    "PLAN_NOT_GRANTABLE": "This plan can’t be granted (unknown, unpublished or the free plan).",
     "PASSKEY_CANCELLED": "The passkey request was cancelled or timed out.",
     "PASSKEY_UNSUPPORTED": "This browser can't use passkeys here."
   },
