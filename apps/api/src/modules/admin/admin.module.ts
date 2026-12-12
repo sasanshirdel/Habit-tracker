@@ -6,6 +6,8 @@ import type { Env } from '../../config/env.js';
 import { LOGIN_THROTTLE_STORE, LoginThrottle, type LoginThrottleStore } from '../identity/index.js';
 import { AdminAuditController } from './admin-audit.controller.js';
 import { AdminAuditService } from './admin-audit.service.js';
+import { AdminDashboardController } from './admin-dashboard.controller.js';
+import { AdminDashboardService } from './admin-dashboard.service.js';
 import { AdminAuthController } from './admin-auth.controller.js';
 import { AdminEnrolmentController } from './admin-enrolment.controller.js';
 import { AdminEnrolmentService } from './admin-enrolment.service.js';
@@ -27,7 +29,8 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  * enrolment of a pending identity under `/api/v1/admin/enrolment` (P10-02, ADR-0085),
  * role-based permissions, step-up and admin management under `/api/v1/admin/admins` (P10-04,
  * ADR-0086; the start-up check refuses an admin route without a permission declaration), the
- * admin audit log and its viewer under `/api/v1/admin/audit-events` (P10-05, ADR-0087), and the
+ * admin audit log and its viewer under `/api/v1/admin/audit-events` (P10-05, ADR-0087), the
+ * aggregate-only owner dashboard metrics under `/api/v1/admin/dashboard` (P10-06, ADR-0090), and the
  * {@link ADMIN_AUTHENTICATOR} the global `AuthGuard` calls for every admin route.
  *
  * `@Global()` only so the identity module's `AuthGuard` can inject {@link ADMIN_AUTHENTICATOR} (a
@@ -44,6 +47,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminEnrolmentController,
     AdminManagementController,
     AdminAuditController,
+    AdminDashboardController,
   ],
   providers: [
     {
@@ -71,6 +75,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
       inject: [LOGIN_THROTTLE_STORE],
     },
     AdminAuditService,
+    AdminDashboardService,
     AdminSessionService,
     AdminAuthService,
     AdminPasskeyService,

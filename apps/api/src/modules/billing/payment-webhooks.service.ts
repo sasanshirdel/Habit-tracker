@@ -590,12 +590,16 @@ export class PaymentWebhookService {
     await tx.$executeRaw`
       INSERT INTO payments (
         id, user_id, provider, provider_ref, purpose, plan_key, amount_minor, currency, status,
-        idempotency_key, period_ends_at, created_at, updated_at
+        idempotency_key, period_ends_at, created_at, updated_at, billing_interval
       ) VALUES (
         ${id}::uuid, ${subscription.user_id}::uuid, ${row.provider}, ${row.provider_ref},
         ${row.purpose}, ${subscription.plan_key}, ${subscription.amount_minor},
         ${subscription.currency}, 'pending', ${`webhook:${row.id}`}, ${row.period_ends_at},
-        ${now}, ${now}
+        ${now}, ${now},
+        -- The renewal bills the interval the subscription was bought for (P10-06, MRR / ARR).
+        (SELECT p.billing_interval FROM payment_subscriptions s
+           JOIN payments p ON p.id = s.initial_payment_id
+          WHERE s.provider = ${row.provider} AND s.subscription_ref = ${row.subscription_ref})
       )`;
     const rows = await tx.$queryRaw<LockedPayment[]>`
       SELECT id, user_id, status, purpose, plan_key, amount_minor, currency, period_ends_at

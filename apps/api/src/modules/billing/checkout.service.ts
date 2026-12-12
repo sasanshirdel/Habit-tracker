@@ -318,6 +318,8 @@ export class CheckoutService {
           planKey: body.planKey,
           amountMinor,
           currency: body.currency,
+          // The price interval bought (P10-06): MRR / ARR normalise by it.
+          billingInterval: body.interval,
           idempotencyKey,
           periodEndsAt: decision.periodEnd,
           createdAt: now,

@@ -123,6 +123,10 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'POST /admin/admins/:id/enable': 'mfa',
   // P10-05 (ADR-0087): the audit log viewer.
   'GET /admin/audit-events': 'mfa',
+  // P10-06 part 2 (ADR-0090): aggregate-only owner dashboard metrics.
+  'GET /admin/dashboard/overview': 'mfa',
+  'GET /admin/dashboard/period': 'mfa',
+  'GET /admin/dashboard/health': 'mfa',
 };
 
 /**
@@ -144,6 +148,9 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
   'POST /admin/admins/:id/disable': { permission: 'admins.disable', stepUp: true },
   'POST /admin/admins/:id/enable': { permission: 'admins.disable', stepUp: true },
   'GET /admin/audit-events': { permission: 'audit.read', stepUp: false },
+  'GET /admin/dashboard/overview': { permission: 'dashboard.read', stepUp: false },
+  'GET /admin/dashboard/period': { permission: 'dashboard.read', stepUp: false },
+  'GET /admin/dashboard/health': { permission: 'dashboard.read', stepUp: false },
 };
 
 /**
