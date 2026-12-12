@@ -21,7 +21,17 @@ describe('permission-gated navigation', () => {
   });
 
   it('hides admin management and the audit log from a role without them (e.g. an analyst)', () => {
-    expect(keys(['dashboard.read', 'plans.read'])).toEqual(['overview', 'security']);
+    expect(keys(['dashboard.read', 'plans.read'])).toEqual(['overview', 'billing', 'security']);
+    expect(keys(['dashboard.read'])).toEqual(['overview', 'security']);
+  });
+
+  it('opens Billing with any one of its read permissions (P10-08)', () => {
+    for (const permission of ['plans.read', 'subscriptions.read', 'payments.read']) {
+      expect(keys([permission])).toContain('billing');
+      expect(canOpen('/billing', [permission])).toBe(true);
+    }
+    expect(canOpen('/billing', ['coupons.read', 'dashboard.read'])).toBe(false);
+    expect(keys(['content.read'])).not.toContain('billing');
   });
 
   it('shows only the self-service sections for no permissions at all', () => {
