@@ -36,6 +36,13 @@ Enrolment and invitation tokens travel only in the URL fragment (`/{locale}/enro
 from the address bar on load) and are shown once. Hiding a section the role lacks is UX only; the
 API decides every request.
 
+**Owner dashboard metrics (P10-06 part 2, ADR-0090):** `GET /api/v1/admin/dashboard/*` needs an
+MFA-complete admin session with `dashboard.read` (no step-up; a customer session is 401). Responses
+are aggregates only — counts, sums and rates over the whole population or by currency / provider;
+no user id, address, name or user content is selected into them (the integration test checks the
+responses for ids and addresses). No small-count suppression (owner decision #80 (4)). Every role
+holds `dashboard.read`, so revenue figures are visible to every admin role (decision #80 (5)).
+
 ## 2. Owner bootstrap (no default credentials)
 
 There are **no default, seeded, hardcoded or environment-provided admin credentials** — ever. The

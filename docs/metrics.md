@@ -1,5 +1,8 @@
 # Metrics: habit streaks and consistency, and the dashboard metric registry
 
+> The **owner (admin) dashboard** business metrics — users, MRR / ARR, churn, conversion,
+> payments, AI cost — are defined in [`admin-dashboard-metrics.md`](admin-dashboard-metrics.md).
+
 Precise definitions of the streak and consistency numbers the product shows for a habit (backlog
 P3-05, issue #35, [ADR-0034](decisions/0034-streaks-and-consistency-metrics.md)). They are computed
 by one pure function, `computeMetrics` in `@habit/habit-engine` (`packages/habit-engine/src/metrics.ts`),
