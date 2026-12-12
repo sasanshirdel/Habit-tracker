@@ -224,6 +224,8 @@ model User {
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
+  /// Registrations per UTC period (admin dashboard, P10-06).
+  @@index([createdAt])
   @@map("users")
 }
 
@@ -673,6 +675,8 @@ model HabitCheckIn {
 
   @@unique([userId, operationId])
   @@index([habitId, localDate])
+  /// Active users by check-in activity (admin dashboard, P10-06).
+  @@index([createdAt])
   @@map("habit_check_ins")
 }
 
@@ -1638,6 +1642,8 @@ model AiUsageEvent {
 
   @@unique([userId, requestId])
   @@index([userId, createdAt])
+  /// AI usage per UTC period (admin dashboard, P10-06).
+  @@index([createdAt])
   @@map("ai_usage_events")
 }
 
@@ -2136,6 +2142,9 @@ model Payment {
   amountMinor      BigInt                @map("amount_minor")
   /// `IRR` | `USD` (CHECK).
   currency         String
+  /// The price interval bought: `month` | `year` | `lifetime` (CHECK; P10-06). Null = unknown
+  /// (written before the column existed); MRR / ARR leave such payments out.
+  billingInterval  String?               @map("billing_interval")
   /// One of `PAYMENT_STATUSES` (CHECK). Moves forward only.
   status           String                @default("pending")
   refundedMinor    BigInt                @default(0) @map("refunded_minor")
@@ -2160,6 +2169,8 @@ model Payment {
 
   @@unique([provider, providerRef])
   @@index([userId, createdAt])
+  /// Payment outcomes per UTC period (admin dashboard, P10-06).
+  @@index([createdAt])
   @@map("payments")
 }
 

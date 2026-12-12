@@ -121,3 +121,104 @@ export interface AuditPage {
   readonly data: readonly AuditEvent[];
   readonly page: { readonly nextCursor: string | null; readonly hasMore: boolean };
 }
+
+/* ---- Owner dashboard metrics (P10-06 part 2, `GET /admin/dashboard/*`, ADR-0090) ---- */
+
+export interface UnavailableMetric {
+  readonly status: 'unavailable';
+  readonly reason: 'no_source' | 'no_denominator';
+}
+
+export type RateMetric =
+  | {
+      readonly status: 'ok';
+      readonly numerator: number;
+      readonly denominator: number;
+      readonly rate: number;
+    }
+  | (UnavailableMetric & { readonly numerator: number; readonly denominator: number });
+
+export interface CurrencyRevenue {
+  readonly currency: string;
+  readonly recurringSubscribers: number;
+  /** Integer minor units as a decimal string (rials for IRR, cents for USD). */
+  readonly mrrMinor: string;
+  readonly arrMinor: string;
+  readonly lifetimeCustomers: number;
+  readonly unknownIntervalSubscribers: number;
+}
+
+export interface DashboardOverview {
+  readonly definitionsVersion: number;
+  readonly generatedAt: string;
+  readonly users: {
+    readonly total: number;
+    readonly pendingDeletion: number;
+    readonly active: { readonly dau: number; readonly wau: number; readonly mau: number };
+  };
+  readonly subscriptions: {
+    readonly byStatus: Readonly<Record<string, number>>;
+    readonly paying: number;
+    readonly unpaid: number;
+  };
+  readonly revenue: { readonly byCurrency: readonly CurrencyRevenue[] };
+  readonly unavailable: Readonly<Record<string, UnavailableMetric>>;
+}
+
+export interface MoneyByCurrency {
+  readonly currency: string;
+  readonly amountMinor: string;
+}
+
+export interface DashboardPeriod {
+  readonly definitionsVersion: number;
+  readonly generatedAt: string;
+  readonly period: {
+    readonly from: string;
+    readonly to: string;
+    readonly startsAt: string;
+    readonly endsAt: string;
+  };
+  readonly registrations: {
+    readonly total: number;
+    readonly daily: readonly { readonly day: string; readonly count: number }[];
+  };
+  readonly churn: RateMetric & {
+    readonly subscribersAtStart: number;
+    readonly subscribersAtEnd: number;
+  };
+  readonly conversion: RateMetric & { readonly newPayingCustomers: number };
+  readonly payments: {
+    readonly successRate: RateMetric;
+    readonly pending: number;
+    readonly byProvider: readonly {
+      readonly provider: string;
+      readonly successRate: RateMetric;
+      readonly pending: number;
+    }[];
+    readonly paidMinor: readonly MoneyByCurrency[];
+    readonly refundedMinor: readonly MoneyByCurrency[];
+  };
+  readonly ai: {
+    readonly requests: number;
+    readonly succeeded: number;
+    readonly failed: number;
+    readonly blocked: number;
+    readonly users: number;
+    readonly inputTokens: string;
+    readonly outputTokens: string;
+    readonly totalTokens: string;
+    readonly costMicros: readonly { readonly currency: string; readonly amountMicros: string }[];
+    readonly errorRate: RateMetric;
+    readonly providers: readonly string[];
+  };
+}
+
+export interface DashboardHealth {
+  readonly generatedAt: string;
+  readonly database: 'up' | 'down';
+  readonly redis: 'up' | 'down';
+  readonly webhookBacklog: number | null;
+  readonly webhookDeadLast7Days: number | null;
+  readonly paymentsPendingOverOneHour: number | null;
+}

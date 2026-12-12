@@ -343,3 +343,38 @@ export interface AdminAuditListResponse {
     readonly limit: number;
   };
 }
+
+/** A UTC calendar day `YYYY-MM-DD` that exists. */
+const utcDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((day) => {
+    const date = new Date(`${day}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
+  }, 'Not a calendar day.');
+
+const DAY_MS = 86_400_000;
+
+/**
+ * `GET /admin/dashboard/period` (P10-06): inclusive UTC days, both or neither; `from ≤ to`, at
+ * most 366 days, and `to` not after today (UTC) — there is nothing to count in the future.
+ */
+export const adminDashboardPeriodQuerySchema = z
+  .strictObject({ from: utcDay.optional(), to: utcDay.optional() })
+  .refine((q) => (q.from === undefined) === (q.to === undefined), {
+    message: 'Give both from and to, or neither.',
+    path: ['from'],
+  })
+  .refine((q) => !q.from || !q.to || q.from <= q.to, {
+    message: 'from must not be after to.',
+    path: ['from'],
+  })
+  .refine((q) => !q.from || !q.to || (Date.parse(q.to) - Date.parse(q.from)) / DAY_MS + 1 <= 366, {
+    message: 'At most 366 days.',
+    path: ['to'],
+  })
+  .refine((q) => !q.to || q.to <= new Date().toISOString().slice(0, 10), {
+    message: 'to must not be after today (UTC).',
+    path: ['to'],
+  });
+export type AdminDashboardPeriodQuery = z.output<typeof adminDashboardPeriodQuerySchema>;
