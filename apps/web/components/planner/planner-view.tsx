@@ -18,6 +18,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { WeekPlanAction } from '@/components/ai/ai-planning';
+import { ModuleVisible } from '@/components/system/module-visible';
 import { QueryError } from '@/components/status/query-error';
 import { usePreferences } from '@/lib/account/preferences';
 import { useErrorMessage } from '@/lib/api/error-messages';
@@ -286,7 +287,11 @@ export function PlannerView() {
             <SparklesIcon aria-hidden="true" />
             {t('suggestions.button')}
           </Button>
-          {view === 'week' && <WeekPlanAction date={date} calendar={calendar} />}
+          {view === 'week' && (
+            <ModuleVisible module="ai_coach">
+              <WeekPlanAction date={date} calendar={calendar} />
+            </ModuleVisible>
+          )}
           <Button
             type="button"
             variant="outline"

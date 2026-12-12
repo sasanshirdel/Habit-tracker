@@ -58,7 +58,7 @@ const ONE = { description: 'The experiment.', schema: experimentSchema };
  * and at creation.
  */
 @ApiTag('Experiments', 'Try one change for a few weeks and compare a metric before and during.')
-@RequiresModule('recommendations')
+@RequiresModule('insights')
 @Controller('experiments')
 export class ExperimentsController {
   constructor(private readonly experiments: ExperimentService) {}

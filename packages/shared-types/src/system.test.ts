@@ -31,7 +31,6 @@ describe('system module registry', () => {
       'reviews',
       'wellbeing',
       'insights',
-      'recommendations',
       'ai_coach',
       'payments',
     ]);

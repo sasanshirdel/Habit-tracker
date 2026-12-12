@@ -10,14 +10,12 @@ import {
   analyticsMetricsSchema,
 } from './analytics.schemas.js';
 import { AnalyticsService } from './analytics.service.js';
-import { RequiresModule } from '../../common/system/index.js';
 
 /**
  * Analytics API (backlog P6-01, ADR-0055) under `/api/v1/analytics`. No `@Public`, so the global
  * `AuthGuard` requires a session; every value is computed from the caller's own rows only.
  */
 @ApiTag('Analytics', 'Metric definitions and per-period metric values.')
-@RequiresModule('insights')
 @Controller('analytics')
 export class AnalyticsController {
   constructor(private readonly analytics: AnalyticsService) {}

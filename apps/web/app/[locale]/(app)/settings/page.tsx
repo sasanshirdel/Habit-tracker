@@ -14,6 +14,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { ClearOfflineDataCard } from '@/components/offline/clear-offline-data-card';
 import { InstallAppCard } from '@/components/pwa/install-app-card';
+import { ModuleVisible } from '@/components/system/module-visible';
 import { sectionMetadata } from '@/components/shell/section-page';
 import { parseLocale } from '@/lib/i18n/config';
 import { Link } from '@/lib/i18n/navigation';
@@ -45,6 +46,12 @@ const PAGES: readonly {
   { key: 'ai', icon: SparklesIcon },
 ];
 
+/** Settings pages that belong to an optional module (hidden while it is switched off). */
+const PAGE_MODULES: Partial<Record<(typeof PAGES)[number]['key'], 'ai_coach' | 'wellbeing'>> = {
+  ai: 'ai_coach',
+  wellbeing: 'wellbeing',
+};
+
 /**
  * `/{locale}/settings` — the list of settings pages: Profile and Preferences (P2-07), Sessions and
  * security (P2-08), Your data — export and account deletion (P2-10, `/settings/privacy`); Wellbeing — the opt-in to
@@ -67,24 +74,35 @@ export default async function SettingsPage({ params }: PageProps) {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold text-text-primary md:text-3xl">{tNav('settings')}</h1>
       <ul className="flex flex-col gap-3" data-settings-pages="">
-        {PAGES.map(({ key, icon: Icon }) => (
-          <li key={key}>
-            <Link
-              href={`/settings/${key}`}
-              className="flex items-center gap-4 rounded-lg border border-border bg-surface p-4 outline-none hover:bg-surface-secondary focus-visible:ring-[3px] focus-visible:ring-accent/50"
-            >
-              <Icon aria-hidden="true" className="size-6 shrink-0 text-text-secondary" />
-              <span className="flex grow flex-col gap-1">
-                <span className="font-medium text-text-primary">{t(`${key}.title`)}</span>
-                <span className="text-sm text-text-secondary">{t(`${key}.summary`)}</span>
-              </span>
-              <ChevronRightIcon
-                aria-hidden="true"
-                className="size-5 shrink-0 text-text-secondary rtl:-scale-x-100"
-              />
-            </Link>
-          </li>
-        ))}
+        {PAGES.map(({ key, icon: Icon }) => {
+          const item = (
+            <li key={key}>
+              <Link
+                href={`/settings/${key}`}
+                className="flex items-center gap-4 rounded-lg border border-border bg-surface p-4 outline-none hover:bg-surface-secondary focus-visible:ring-[3px] focus-visible:ring-accent/50"
+              >
+                <Icon aria-hidden="true" className="size-6 shrink-0 text-text-secondary" />
+                <span className="flex grow flex-col gap-1">
+                  <span className="font-medium text-text-primary">{t(`${key}.title`)}</span>
+                  <span className="text-sm text-text-secondary">{t(`${key}.summary`)}</span>
+                </span>
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-text-secondary rtl:-scale-x-100"
+                />
+              </Link>
+            </li>
+          );
+          // P10-12 (ADR-0091): an optional module's settings hide while it is switched off.
+          const module = PAGE_MODULES[key];
+          return module ? (
+            <ModuleVisible key={key} module={module}>
+              {item}
+            </ModuleVisible>
+          ) : (
+            item
+          );
+        })}
       </ul>
       <InstallAppCard />
       <ClearOfflineDataCard />

@@ -110,8 +110,8 @@ const MAINTENANCE_EXEMPT_ROUTES = [
  * gain one.
  */
 const MODULE_PREFIXES: [prefix: string, module: string][] = [
+  // `/analytics` (the overview dashboard's metrics) is core: the overview never goes away.
   ['/ai', 'ai_coach'],
-  ['/analytics', 'insights'],
   ['/insights', 'insights'],
   // Only starting a payment: history, cancel / resume and the portal stay available.
   ['/billing/checkout', 'payments'],
@@ -121,8 +121,8 @@ const MODULE_PREFIXES: [prefix: string, module: string][] = [
   ['/goals', 'goals'],
   ['/journal', 'journal'],
   ['/planner', 'planner'],
-  ['/experiments', 'recommendations'],
-  ['/recommendations', 'recommendations'],
+  ['/experiments', 'insights'],
+  ['/recommendations', 'insights'],
   ['/reviews', 'reviews'],
   ['/tasks', 'tasks'],
   ['/task-tags', 'tasks'],

@@ -6,6 +6,7 @@ import { AccountMenu } from '@/components/auth/account-menu';
 import { QuickCapture, QuickCaptureHeader } from '@/components/capture/quick-capture';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import { SyncStatus } from '@/components/offline/sync-status';
+import { ModuleVisible } from '@/components/system/module-visible';
 import { ThemeSwitcher } from '@/components/theme-switcher';
 import { Brand } from './brand';
 import { LanguageSwitcher } from './language-switcher';
@@ -48,7 +49,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
             <Brand className="md:hidden" compact />
             <div className="ms-auto flex items-center gap-2">
               <SyncStatus />
-              <QuickCaptureHeader />
+              <ModuleVisible module="captures">
+                <QuickCaptureHeader />
+              </ModuleVisible>
               <LanguageSwitcher />
               <ThemeSwitcher
                 syncWithAccount
@@ -74,7 +77,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <MobileNav />
-      <QuickCapture />
+      <ModuleVisible module="captures">
+        <QuickCapture />
+      </ModuleVisible>
       <RouteFocus targetId={MAIN_ID} />
     </>
   );

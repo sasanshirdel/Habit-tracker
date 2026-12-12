@@ -29,8 +29,8 @@ export const SYSTEM_MODULES = {
   captures: { core: false, defaultEnabled: true },
   reviews: { core: false, defaultEnabled: true },
   wellbeing: { core: false, defaultEnabled: true },
+  // Insights page: insights, recommendations and experiments.
   insights: { core: false, defaultEnabled: true },
-  recommendations: { core: false, defaultEnabled: true },
   ai_coach: { core: false, defaultEnabled: true },
   payments: { core: false, defaultEnabled: true },
 } as const satisfies Record<string, { core: boolean; defaultEnabled: boolean }>;

@@ -4,6 +4,8 @@ import { cn } from '@habit/ui';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/lib/i18n/navigation';
 import { isActiveSection, type Section } from '@/lib/navigation/sections';
+import { isModuleAvailable, moduleForPath } from '@/lib/system/status';
+import { useSystemStatus } from '@/components/system/system-status-provider';
 import { sectionIcons } from './section-icons';
 
 export type NavLinkVariant = 'sidebar' | 'bar' | 'sheet';
@@ -53,5 +55,19 @@ export function NavLink({ section, variant, onNavigate }: NavLinkProps) {
       />
       <span className="min-w-0 break-words">{t(section.key)}</span>
     </Link>
+  );
+}
+
+/**
+ * A list item with a {@link NavLink}, or nothing while the section's optional module is switched
+ * off (P10-12, ADR-0091) — so lists never hold empty items. Core sections always show.
+ */
+export function NavItem(props: NavLinkProps) {
+  const { status } = useSystemStatus();
+  if (!isModuleAvailable(status, moduleForPath(props.section.href))) return null;
+  return (
+    <li>
+      <NavLink {...props} />
+    </li>
   );
 }

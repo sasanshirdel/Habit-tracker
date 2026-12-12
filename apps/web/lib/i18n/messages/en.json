@@ -364,7 +364,10 @@
     "UNKNOWN": "Something went wrong. Try again.",
     "reference": "Reference: {requestId}",
     "retry": "Try again",
-    "AI_INVALID_OUTPUT": "The AI answer could not be used. Try again."
+    "AI_INVALID_OUTPUT": "The AI answer could not be used. Try again.",
+    "FEATURE_UNAVAILABLE": "This part of the app is currently unavailable. Your data is safe and will be back when it returns.",
+    "MAINTENANCE": "We are doing maintenance right now. Please try again shortly.",
+    "SYSTEM_MODULE_LOCKED": "This part of the app cannot be switched off."
   },
   "status": {
     "title": "System status",
@@ -3497,6 +3500,20 @@
       "unsubscribe": "Unsubscribe from these emails",
       "manage": "Manage notification settings",
       "linkFallback": "If the button doesn’t work, copy this link into your browser:"
+    }
+  },
+  "system": {
+    "maintenance": {
+      "title": "We’ll be right back",
+      "description": "Habit Tracker is under maintenance. Your data is safe; anything you could not send will be sent once we are back.",
+      "banner": "Signing in is paused during maintenance.",
+      "retryIn": "Try again in about {minutes, plural, one {# minute} other {# minutes}}.",
+      "retry": "Try again"
+    },
+    "unavailable": {
+      "title": "Not available right now",
+      "description": "This part of the app is switched off for the moment. Your data is kept and will be here when it returns.",
+      "home": "Go to overview"
     }
   }
 }

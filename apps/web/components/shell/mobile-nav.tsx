@@ -10,7 +10,7 @@ import {
   mobileMoreSections,
   mobilePrimarySections,
 } from '@/lib/navigation/sections';
-import { NavLink } from './nav-link';
+import { NavItem } from './nav-link';
 
 /**
  * Primary navigation on phones (P1-11): a bottom bar with the four most used sections and "More",
@@ -35,9 +35,7 @@ export function MobileNav() {
     >
       <ul className="grid grid-cols-5">
         {mobilePrimarySections.map((section) => (
-          <li key={section.key}>
-            <NavLink section={section} variant="bar" />
-          </li>
+          <NavItem key={section.key} section={section} variant="bar" />
         ))}
         <li>
           <Dialog open={open} onOpenChange={setOpen}>
@@ -66,16 +64,15 @@ export function MobileNav() {
               <nav aria-label={t('moreTitle')}>
                 <ul className="flex flex-col gap-1">
                   {mobileMoreSections.map((section) => (
-                    <li key={section.key}>
-                      <NavLink
-                        section={section}
-                        variant="sheet"
-                        onNavigate={() => {
-                          leaving.current = !isActiveSection(pathname, section.href);
-                          setOpen(false);
-                        }}
-                      />
-                    </li>
+                    <NavItem
+                      key={section.key}
+                      section={section}
+                      variant="sheet"
+                      onNavigate={() => {
+                        leaving.current = !isActiveSection(pathname, section.href);
+                        setOpen(false);
+                      }}
+                    />
                   ))}
                 </ul>
               </nav>

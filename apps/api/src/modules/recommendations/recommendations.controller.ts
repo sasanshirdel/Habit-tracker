@@ -45,7 +45,7 @@ async function mapped<T>(work: () => Promise<T>): Promise<T> {
  * recommendations.
  */
 @ApiTag('Recommendations', 'The lifecycle of your insights: accept, set aside, experiment.')
-@RequiresModule('recommendations')
+@RequiresModule('insights')
 @Controller('recommendations')
 export class RecommendationsController {
   constructor(private readonly recommendations: RecommendationService) {}
