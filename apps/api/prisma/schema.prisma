@@ -2620,3 +2620,37 @@ model AdminAuditEvent {
   @@index([occurredAt])
   @@map("admin_audit_events")
 }
+
+/// A stored module switch (P10-12, ADR-0091). The registry of switchable modules lives in code
+/// (`SYSTEM_MODULES`, `@habit/shared-types`); a module without a row is at its registry default
+/// (on). Only optional modules may have a row (the API refuses core keys); a row whose key left
+/// the registry is ignored. Changed only through the admin API (`system.flags.write`, step-up,
+/// audited with before / after). Holds no user data; system data, not exported. Switching a module
+/// off never touches the module's own tables.
+model FeatureFlag {
+  /// Registry key, e.g. `ai_coach` (CHECK: snake case, ≤ 40 characters).
+  key       String   @id
+  enabled   Boolean
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("feature_flags")
+}
+
+/// Maintenance mode (P10-12, ADR-0091): exactly one row (`id` = 1, CHECK), created by the
+/// migration with maintenance off. While `enabled`, the customer API answers 503 `MAINTENANCE`
+/// (admin API, health probes, system status, payment webhooks / callbacks and email unsubscribe
+/// keep working). The optional notice is plain text per language (≤ 500 characters each, CHECK);
+/// `retry_after_seconds` (60–86400, CHECK) becomes the `Retry-After` header. Changed only through
+/// the admin API (`system.maintenance.write`, step-up, audited). System data, not exported.
+model SystemMaintenance {
+  id                Int       @id @default(1) @db.SmallInt
+  enabled           Boolean   @default(false)
+  messageEn         String?   @map("message_en")
+  messageFa         String?   @map("message_fa")
+  retryAfterSeconds Int?      @map("retry_after_seconds")
+  /// When the current maintenance started (set while `enabled`, cleared when it ends).
+  startedAt         DateTime? @map("started_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("system_maintenance")
+}
