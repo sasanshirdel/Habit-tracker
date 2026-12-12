@@ -10,6 +10,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P4-10, ADR-0048): schedule suggestions through the whole app on a real
 // PostgreSQL + Redis — the GET is read-only, the apply creates all confirmed blocks or none after
@@ -94,6 +95,7 @@ describe('planner suggestions (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

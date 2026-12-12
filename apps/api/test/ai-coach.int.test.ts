@@ -13,6 +13,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { AiGateway, type AiGatewayDeps } from '../src/modules/ai/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P7-03, ADR-0063): the AI coach on real PostgreSQL + Redis inside the whole
 // API — opt-in and consent, source toggles and the context preview (journal only with opt-in),
@@ -97,6 +98,7 @@ describe('AI coach (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     // The gateway's dependencies, to flip the budget kill switch for one test (same process).
     gatewayDeps = (app.get(AiGateway) as unknown as { deps: AiGatewayDeps }).deps as {

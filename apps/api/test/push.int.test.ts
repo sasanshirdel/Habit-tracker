@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { createTestSubscriptionKeys, decryptTestPayload } from '../src/push/testing.js';
 import { fromBase64Url, generateVapidKeys, toBase64Url } from '../src/push/web-push-crypto.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P8-05, ADR-0071): Web Push through the whole app on a real PostgreSQL +
 // Redis, with an ephemeral VAPID key pair and a local fake push service (an http server allowed
@@ -127,6 +128,7 @@ describe('Web Push (whole API on PostgreSQL + Redis + a fake push service)', () 
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     const service = app.get(NotificationService);
     deliver = (id) => service.deliver(id, new Date(), { attempt: 1, maxAttempts: 3 });
     notify = async (userId, dedupeKey) => {

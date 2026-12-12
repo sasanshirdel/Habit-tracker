@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { PrismaService } from '../src/database/index.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { AccountPurgeService } from '../src/modules/identity/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P3-10, ADR-0038): the template library and the batch add through the whole
 // app on a real PostgreSQL + Redis — session, CSRF, validation, atomicity, categories by name,
@@ -93,6 +94,7 @@ describe('habit templates API (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

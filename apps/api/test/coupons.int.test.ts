@@ -13,6 +13,7 @@ import {
 } from '@habit/payments';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type * as BillingModule from '../src/modules/billing/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P9-09, ADR-0081): coupons on a real PostgreSQL + Redis — the validate
 // route (auth, CSRF, strict rate limit, uniform errors), pricing, reservations keyed by the
@@ -191,6 +192,7 @@ describe('coupons (whole API, fake provider)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     const registry = app.get<PaymentRegistry>(billing.PAYMENT_REGISTRY);
     gateway = registry.byProvider('fake')!;
     coupons = app.get(billing.CouponService);

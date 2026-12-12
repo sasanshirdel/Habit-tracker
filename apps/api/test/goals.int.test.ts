@@ -17,6 +17,7 @@ import {
 } from '../src/modules/goals/index.js';
 import { AccountPurgeService } from '../src/modules/identity/index.js';
 import { assignPlan } from './integration/plans.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P4-01, ADR-0039): the goals API through the whole app on a real PostgreSQL
 // + Redis — session, CSRF, validation, error envelope, owner scoping (a cross-user 404 for every
@@ -93,6 +94,7 @@ describe('goals API (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

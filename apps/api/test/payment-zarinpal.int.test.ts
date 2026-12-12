@@ -13,6 +13,7 @@ import {
 } from '@habit/payments';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type { PaymentsReconcileService as PaymentsReconcileServiceType } from '../src/modules/billing/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P9-05, ADR-0079): the Zarinpal adapter end to end on a real PostgreSQL +
 // Redis — sandbox purchase → browser return callback → server-side verify → entitlement
@@ -130,6 +131,7 @@ describe('Zarinpal adapter: purchase → callback → verify → entitlement (HT
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     const registry = app.get<PaymentRegistry>(billing.PAYMENT_REGISTRY);
     gateway = registry.forCurrency('IRR');
     reconciler = new billing.PaymentsReconcileService(

@@ -9,6 +9,7 @@ import type { PrismaService } from '../src/database/index.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { AccountPurgeService } from '../src/modules/identity/index.js';
 import { TaskService, TasksDataExportContributor } from '../src/modules/tasks/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P4-05, ADR-0044): recurring tasks and reminder definitions through the whole
 // app on a real PostgreSQL + Redis — next occurrence on completion (copied fields, unticked
@@ -86,6 +87,7 @@ describe('recurring tasks (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

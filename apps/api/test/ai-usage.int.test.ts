@@ -18,6 +18,7 @@ import {
 } from '../src/modules/ai/index.js';
 import { RedisConnection } from '../src/queue/index.js';
 import { RedisRateLimitStore, type RateLimitStore } from '../src/rate-limit/index.js';
+import { awaitAppReady, waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P7-02, ADR-0062): AiGateway on real PostgreSQL + Redis inside the whole API —
 // the usage ledger, atomic quota reservations under concurrency, reconciliation and refunds, the
@@ -88,9 +89,7 @@ describe('AI usage, quotas, rate limits and cost (whole API on PostgreSQL + Redi
     const connection = new RedisConnection(config);
     extraConnections.push(connection);
     if (url === redisUrl) {
-      for (let i = 0; i < 200 && !connection.isReady; i++) {
-        await new Promise((r) => setTimeout(r, 25));
-      }
+      await waitForRedisReady(connection);
     }
     return new RedisRateLimitStore(connection, config);
   }
@@ -139,6 +138,7 @@ describe('AI usage, quotas, rate limits and cost (whole API on PostgreSQL + Redi
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     store = app.get(AiUsageStore);
     provider = app.get<AiProvider>(AI_PROVIDER);

@@ -15,6 +15,7 @@ import type { PrismaService } from '../src/database/index.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { HabitRepository } from '../src/modules/habits/index.js';
 import { AnalyticsRecomputeHandler, AnalyticsService } from '../src/modules/analytics/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P6-01, ADR-0055): the metric registry on a real PostgreSQL + Redis —
 // nightly materialisation served as snapshots, a correction marking them stale by trigger (read
@@ -117,6 +118,7 @@ describe('analytics (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     repo = new HabitRepository(db as unknown as PrismaService);
     analytics = app.get(AnalyticsService);

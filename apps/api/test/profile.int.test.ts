@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'v
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { throwawayDatabaseName, withDatabase } from './integration/database-url.js';
 import { prismaCli } from './integration/prisma-cli.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P2-07, ADR-0024): profile and preferences on real PostgreSQL and Redis
 // through the whole API (`createApp` + AppModule: AuthGuard, CSRF, rate limiter, validation, error
@@ -88,6 +89,7 @@ describe('profile and preferences (real PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

@@ -15,6 +15,7 @@ import {
 } from '@habit/payments';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type { PaymentsReconcileService as PaymentsReconcileServiceType } from '../src/modules/billing/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P9-06, ADR-0080): the Stripe adapter end to end on a real PostgreSQL +
 // Redis — sandbox subscribe → signed `checkout.session.completed` / `invoice.paid` → pro granted →
@@ -169,6 +170,7 @@ describe('Stripe adapter: subscribe → webhooks → pro → renew → cancel �
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     const registry = app.get<PaymentRegistry>(billing.PAYMENT_REGISTRY);
     gateway = registry.forCurrency('USD');
     reconciler = new billing.PaymentsReconcileService(

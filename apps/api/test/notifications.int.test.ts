@@ -9,6 +9,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P8-04, ADR-0070): notifications through the whole app on a real PostgreSQL +
 // Redis — `NotificationService.notify` as the producer, the centre endpoints (list with cursor and
@@ -99,6 +100,7 @@ describe('notifications (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     const service = app.get(NotificationService);
     notify = (userId, input, options) =>
       service.notify(userId, input as Parameters<typeof service.notify>[1], options);
