@@ -222,3 +222,22 @@ export interface DashboardHealth {
   readonly webhookDeadLast7Days: number | null;
   readonly paymentsPendingOverOneHour: number | null;
 }
+
+/** `GET /admin/system/modules` item (P10-12 part 1, ADR-0091). */
+export interface SystemModuleSetting {
+  readonly key: string;
+  /** Core modules are always on and cannot be switched off. */
+  readonly core: boolean;
+  readonly enabled: boolean;
+  readonly defaultEnabled: boolean;
+  readonly updatedAt: string | null;
+}
+
+/** `GET` / `PUT /admin/system/maintenance` (P10-12 part 1, ADR-0091). */
+export interface MaintenanceSetting {
+  readonly enabled: boolean;
+  readonly message: { readonly en: string | null; readonly fa: string | null };
+  readonly retryAfterSeconds: number | null;
+  readonly startedAt: string | null;
+  readonly updatedAt: string;
+}

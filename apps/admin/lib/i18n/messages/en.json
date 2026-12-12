@@ -52,6 +52,7 @@
     "ADMIN_PASSKEY_NOT_ENROLLED": "You have no passkey yet.",
     "ADMIN_PASSKEY_REGISTRATION_FAILED": "The passkey couldn't be verified. Try again.",
     "ADMIN_PASSKEY_REQUIRED": "Use your passkey for this.",
+    "SYSTEM_MODULE_LOCKED": "Core modules are always on and can’t be switched off.",
     "PASSKEY_CANCELLED": "The passkey request was cancelled or timed out.",
     "PASSKEY_UNSUPPORTED": "This browser can't use passkeys here."
   },
@@ -115,6 +116,7 @@
     "overview": "Overview",
     "admins": "Admins",
     "audit": "Audit log",
+    "system": "System",
     "security": "My security"
   },
   "roles": {
@@ -287,6 +289,53 @@
       "title": "Not available yet",
       "acquisitionChannels": "Registration sources and conversion by channel",
       "onboardingCompletion": "Onboarding completion"
+    }
+  },
+  "system": {
+    "title": "System settings",
+    "description": "Switch optional product areas on or off and put the customer app into maintenance. Changes reach every server within about 15 seconds.",
+    "modulesTitle": "Modules",
+    "modulesExplain": "Switching a module off hides it in the app and refuses its API calls. No customer data is deleted; switching it back on restores everything as it was.",
+    "core": "Core — always on",
+    "atDefault": "At its default",
+    "changedAt": "Changed {at}",
+    "on": "On",
+    "off": "Off",
+    "locked": "Always on",
+    "modules": {
+      "habits": "Habits",
+      "check_ins": "Check-ins",
+      "reminders": "Reminders",
+      "account": "Account",
+      "goals": "Goals",
+      "tasks": "Tasks",
+      "planner": "Planner",
+      "focus": "Focus",
+      "journal": "Journal",
+      "captures": "Quick capture",
+      "reviews": "Reviews",
+      "wellbeing": "Wellbeing",
+      "insights": "Insights and experiments",
+      "ai_coach": "AI coach",
+      "payments": "Payments (checkout and coupons)"
+    },
+    "maintenance": {
+      "title": "Maintenance mode",
+      "on": "Maintenance is ON since {since}. Customers see the maintenance screen.",
+      "off": "Maintenance is off.",
+      "explain": "While on, every customer route answers “under maintenance” except the status check. The admin console keeps working.",
+      "messageEn": "Notice (English)",
+      "messageFa": "Notice (Persian)",
+      "retryAfter": "Suggested wait (minutes)",
+      "retryHint": "Optional, 1–1440. Leave empty for no suggestion.",
+      "retryInvalid": "Enter whole minutes from 1 to 1440, or leave it empty.",
+      "save": "Save notice",
+      "turnOn": "Turn maintenance on",
+      "turnOff": "Turn maintenance off",
+      "confirmTitle": "Turn maintenance on?",
+      "confirmDescription": "Customers will see a maintenance screen and every customer request will be refused until you turn it off.",
+      "confirm": "Turn on",
+      "cancel": "Cancel"
     }
   }
 }

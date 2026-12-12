@@ -4,13 +4,20 @@ import { canOpen, visibleNavItems } from './nav';
 const keys = (permissions: string[]) => visibleNavItems(permissions).map((item) => item.key);
 
 describe('permission-gated navigation', () => {
-  it('shows every section to a role with admins.read and audit.read', () => {
-    expect(keys(['admins.read', 'audit.read', 'dashboard.read'])).toEqual([
+  it('shows every section to a role with admins.read, audit.read and system.read', () => {
+    expect(keys(['admins.read', 'audit.read', 'system.read', 'dashboard.read'])).toEqual([
       'overview',
       'admins',
       'audit',
+      'system',
       'security',
     ]);
+  });
+
+  it('shows System settings only with system.read (P10-12)', () => {
+    expect(keys(['system.read'])).toEqual(['overview', 'system', 'security']);
+    expect(canOpen('/system', ['system.read'])).toBe(true);
+    expect(canOpen('/system', ['audit.read'])).toBe(false);
   });
 
   it('hides admin management and the audit log from a role without them (e.g. an analyst)', () => {
