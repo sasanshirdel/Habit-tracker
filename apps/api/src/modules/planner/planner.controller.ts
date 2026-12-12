@@ -51,6 +51,7 @@ import {
   plannerViewSchema,
 } from './planner.schemas.js';
 import { PlannerService } from './planner.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -82,6 +83,7 @@ const blockId = () => Param('blockId', new ZodValidationPipe(blockIdParamSchema)
  * `AuthGuard` requires a session and, for writes, the CSRF token; every query is owner-scoped.
  */
 @ApiTag('Planner', 'Plan your days and weeks with time blocks, available hours and conflicts.')
+@RequiresModule('planner')
 @Controller('planner')
 export class PlannerController {
   constructor(private readonly planner: PlannerService) {}

@@ -15,6 +15,7 @@ import {
   aiToolActionSchema,
 } from './ai-coach.schemas.js';
 import { AiToolActionsService } from './ai-tool-actions.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -42,6 +43,7 @@ const actionId = () => Param('actionId', new ZodValidationPipe(aiToolActionIdPar
  * data until you confirm it here; a confirm runs the action exactly once.
  */
 @ApiTag('AI coach', 'Opt-in AI coach conversations over the data you choose to share.')
+@RequiresModule('ai_coach')
 @Controller('ai/tool-actions')
 export class AiToolActionsController {
   constructor(private readonly actions: AiToolActionsService) {}

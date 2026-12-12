@@ -83,6 +83,9 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   ADMIN_PASSKEY_NOT_ENROLLED: 'No passkey is registered.',
   ADMIN_PASSKEY_REGISTRATION_FAILED: 'The passkey could not be registered.',
   ADMIN_PASSKEY_REQUIRED: 'Use your passkey for this step.',
+  FEATURE_UNAVAILABLE: 'This feature is currently unavailable.',
+  MAINTENANCE: 'The service is under maintenance.',
+  SYSTEM_MODULE_LOCKED: 'Core modules cannot be switched off.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

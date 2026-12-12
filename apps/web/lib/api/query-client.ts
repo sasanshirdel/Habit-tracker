@@ -1,4 +1,4 @@
-import { QueryClient, isServer } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, isServer } from '@tanstack/react-query';
 import { isApiError, type ErrorCode } from './errors';
 
 /**
@@ -10,7 +10,18 @@ import { isApiError, type ErrorCode } from './errors';
  *   retried. Mutations are never retried automatically (not idempotent in general).
  * - `staleTime` 30 s so navigating between pages does not refetch everything; data still
  *   refreshes on window focus and reconnect.
+ * - A 503 `MAINTENANCE` or `FEATURE_UNAVAILABLE` from any query or mutation refreshes the system
+ *   status at once (P10-12, ADR-0091), so the maintenance screen or a hidden module follows the
+ *   API within one request. Neither code is retried.
  */
+const SYSTEM_STATUS_QUERY_KEY = ['system', 'status'] as const;
+
+function refreshSystemStatusOn(client: QueryClient, error: unknown): void {
+  if (!isApiError(error)) return;
+  if (error.code !== 'MAINTENANCE' && error.code !== 'FEATURE_UNAVAILABLE') return;
+  void client.invalidateQueries({ queryKey: SYSTEM_STATUS_QUERY_KEY });
+}
+
 const RETRYABLE: ReadonlySet<ErrorCode> = new Set([
   'NETWORK_ERROR',
   'TIMEOUT',
@@ -31,7 +42,15 @@ export function queryRetryDelay(attemptIndex: number): number {
 }
 
 export function makeQueryClient(): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        // The status read itself answers 200 during maintenance; never loop on it.
+        if (query.queryKey[0] === SYSTEM_STATUS_QUERY_KEY[0]) return;
+        refreshSystemStatusOn(client, error);
+      },
+    }),
+    mutationCache: new MutationCache({ onError: (error) => refreshSystemStatusOn(client, error) }),
     defaultOptions: {
       queries: {
         staleTime: 30_000,
@@ -41,6 +60,7 @@ export function makeQueryClient(): QueryClient {
       mutations: { retry: false },
     },
   });
+  return client;
 }
 
 let browserQueryClient: QueryClient | undefined;

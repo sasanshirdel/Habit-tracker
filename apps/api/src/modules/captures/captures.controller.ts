@@ -44,6 +44,7 @@ import {
   captureUpdateBodySchema,
   captureVersionBodyParamsSchema,
 } from './captures.schemas.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -71,6 +72,7 @@ const captureId = () => Param('captureId', new ZodValidationPipe(captureIdParamS
  * owner-scoped.
  */
 @ApiTag('Captures', 'Quick capture: an inbox of notes to triage into tasks or journal entries.')
+@RequiresModule('captures')
 @Controller('captures')
 export class CapturesController {
   constructor(private readonly captures: CaptureService) {}

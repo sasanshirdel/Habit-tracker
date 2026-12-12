@@ -43,6 +43,19 @@ no user id, address, name or user content is selected into them (the integration
 responses for ids and addresses). No small-count suppression (owner decision #80 (4)). Every role
 holds `dashboard.read`, so revenue figures are visible to every admin role (decision #80 (5)).
 
+**Module switches and maintenance (P10-12 part 1, ADR-0091):** reading needs `system.read`;
+switching a module needs `system.flags.write`, maintenance `system.maintenance.write` — both with a
+fresh step-up, both audited with before / after in the same transaction under one advisory lock.
+Core modules (habits, check-ins, reminders, account) cannot be switched off (409
+`SYSTEM_MODULE_LOCKED`). A switched-off module answers 503 `FEATURE_UNAVAILABLE` before
+authentication and runs nothing; its data is kept, exported and deleted as usual. Maintenance
+refuses every customer route with 503 `MAINTENANCE` except health, `GET /api/v1/system/status`,
+payment webhooks / callbacks and email unsubscribe; admin routes are never blocked. The public
+status endpoint returns only booleans and the maintenance notice (no configuration). The notice is
+plain text (≤ 500, no control characters) rendered as text, never HTML. The settings read fails
+open (Redis and database both unreadable → last known state, else defaults) so a cache outage
+cannot become a full outage (decision #81).
+
 ## 2. Owner bootstrap (no default credentials)
 
 There are **no default, seeded, hardcoded or environment-provided admin credentials** — ever. The

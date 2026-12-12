@@ -42,6 +42,7 @@ import {
   goalProgressRefusedErrorSchema,
   goalProgressSchema,
 } from './goals.schemas.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -75,6 +76,7 @@ const milestoneId = () => Param('milestoneId', new ZodValidationPipe(goalMilesto
  * one cache entry per goal.
  */
 @ApiTag('Goal progress', 'Milestones, measurable progress and its history for your goals.')
+@RequiresModule('goals')
 @Controller('goals/:goalId')
 export class GoalProgressController {
   constructor(private readonly progress: GoalProgressService) {}

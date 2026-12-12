@@ -31,6 +31,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState, type ReactNode } from 'react';
 import { GoalBreakdownAction } from '@/components/ai/ai-planning';
+import { ModuleVisible } from '@/components/system/module-visible';
 import { QueryError } from '@/components/status/query-error';
 import { usePreferences } from '@/lib/account/preferences';
 import { useErrorMessage } from '@/lib/api/error-messages';
@@ -243,7 +244,11 @@ function DetailBody({
               )}
               {archived ? t('actions.restore') : t('actions.archive')}
             </Button>
-            {archived ? null : <GoalBreakdownAction goalId={goal.id} calendar={calendar} />}
+            {archived ? null : (
+              <ModuleVisible module="ai_coach">
+                <GoalBreakdownAction goalId={goal.id} calendar={calendar} />
+              </ModuleVisible>
+            )}
             <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
               <DialogTrigger asChild>
                 <Button variant="outline" className="min-h-11 text-danger" data-goal-delete="">

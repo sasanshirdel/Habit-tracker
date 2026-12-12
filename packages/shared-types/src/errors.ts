@@ -117,6 +117,12 @@ export const API_ERROR_CODES = [
   'ADMIN_PASSKEY_NOT_ENROLLED',
   'ADMIN_PASSKEY_REGISTRATION_FAILED',
   'ADMIN_PASSKEY_REQUIRED',
+  // P10-12 (ADR-0091): an optional module is switched off (`details.module`; user data is kept);
+  // the service is in maintenance (`details.message`, `details.retryAfterSeconds`, `Retry-After`);
+  // an admin tried to switch off a core module (habits, check-ins, reminders, account).
+  'FEATURE_UNAVAILABLE',
+  'MAINTENANCE',
+  'SYSTEM_MODULE_LOCKED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

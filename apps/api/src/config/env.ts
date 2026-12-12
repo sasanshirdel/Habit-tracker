@@ -122,6 +122,14 @@ export const envSchema = baseEnvSchema.extend({
     .regex(/^[A-Za-z0-9_-]+(:[A-Za-z0-9_-]+)*$/, 'letters, digits, "_", "-" separated by ":"')
     .max(64)
     .default('habit:rl'),
+  // Module switches and maintenance mode (backlog P10-12, ADR-0091): the cached system status
+  // (stored switches + maintenance state, ≤ 15 s TTL, deleted on every change) lives in Redis
+  // under this namespace, shared by every API instance.
+  SYSTEM_CACHE_PREFIX: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]+(:[A-Za-z0-9_-]+)*$/, 'letters, digits, "_", "-" separated by ":"')
+    .max(64)
+    .default('habit:sys'),
   // Number of reverse proxies in front of the API whose `X-Forwarded-For` entry is trusted for
   // the client address (Express `trust proxy`). 0 (default) trusts none: the socket address is
   // the client. Set it to the real hop count behind a load balancer, or every client shares the

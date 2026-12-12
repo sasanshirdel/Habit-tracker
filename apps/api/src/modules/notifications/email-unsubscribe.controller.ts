@@ -11,6 +11,7 @@ import {
   EmailUnsubscribeService,
   UnsubscribeTokenInvalidError,
 } from './email-unsubscribe.service.js';
+import { AvailableDuringMaintenance } from '../../common/system/index.js';
 
 export const emailUnsubscribeQuerySchema = z.strictObject({
   token: z
@@ -69,6 +70,7 @@ async function mapped<T>(work: () => Promise<T>): Promise<T> {
 @ApiTag('Notifications', 'Your in-app notifications and notification preferences.')
 @Public()
 @RateLimit('auth')
+@AvailableDuringMaintenance()
 @Controller('notifications/unsubscribe')
 export class EmailUnsubscribeController {
   constructor(private readonly unsubscribes: EmailUnsubscribeService) {}

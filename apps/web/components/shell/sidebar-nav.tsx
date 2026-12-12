@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { sections } from '@/lib/navigation/sections';
 import { Brand } from './brand';
-import { NavLink } from './nav-link';
+import { NavItem } from './nav-link';
 
 /**
  * Primary navigation for tablet and desktop (P1-11): an icon rail from `md`, the full sidebar from
@@ -19,9 +19,7 @@ export async function SidebarNav() {
       <Brand className="justify-center lg:justify-start lg:px-3" />
       <ul className="flex flex-col gap-1">
         {sections.map((section) => (
-          <li key={section.key}>
-            <NavLink section={section} variant="sidebar" />
-          </li>
+          <NavItem key={section.key} section={section} variant="sidebar" />
         ))}
       </ul>
     </nav>

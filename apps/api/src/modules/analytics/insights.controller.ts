@@ -4,12 +4,14 @@ import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ApiDoc, ApiTag } from '../../openapi/index.js';
 import { insightsSchema } from './insights.schemas.js';
 import { InsightsService } from './insights.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 /**
  * Insights API (backlog P6-03, ADR-0057) under `/api/v1/insights`. No `@Public`, so the global
  * `AuthGuard` requires a session; insights are computed on read from the caller's own rows.
  */
 @ApiTag('Insights', 'Evidence-backed observations about your habits and tasks.')
+@RequiresModule('insights')
 @Controller('insights')
 export class InsightsController {
   constructor(private readonly insights: InsightsService) {}

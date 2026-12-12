@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { AuthGate } from '@/components/auth/auth-gate';
 import { AppShell } from '@/components/shell/app-shell';
+import { SystemGate } from '@/components/system/system-gate';
+import { SystemStatusProvider } from '@/components/system/system-status-provider';
 
 /**
  * Every page of the signed-in app renders inside the shell (backlog P1-11). The `(app)` group adds
@@ -21,8 +23,12 @@ export const viewport: Viewport = { viewportFit: 'cover' };
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <AppShell>
-      <AuthGate>{children}</AuthGate>
-    </AppShell>
+    <SystemStatusProvider>
+      <AppShell>
+        <SystemGate>
+          <AuthGate>{children}</AuthGate>
+        </SystemGate>
+      </AppShell>
+    </SystemStatusProvider>
   );
 }

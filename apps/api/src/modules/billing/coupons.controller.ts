@@ -11,6 +11,7 @@ import {
   couponValidateBodySchema,
 } from './billing.schemas.js';
 import { CouponService } from './coupon.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 /**
  * Coupons (backlog P9-09, ADR-0081): checking a code against an offered plan price. Signed in
@@ -19,6 +20,7 @@ import { CouponService } from './coupon.service.js';
  * (P9-08, #84) reserves with the payment's idempotency key.
  */
 @ApiTag('Coupons', 'Check a coupon code against a plan price (nothing is reserved).')
+@RequiresModule('payments')
 @Controller('billing/coupons')
 export class CouponsController {
   constructor(private readonly coupons: CouponService) {}

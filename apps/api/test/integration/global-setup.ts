@@ -65,6 +65,9 @@ export default async function setup(project: TestProject): Promise<() => Promise
   process.env.QUEUE_PREFIX = `${redisKeyPrefix}q`;
   // Same for rate-limit counters (P1-08).
   process.env.RATE_LIMIT_PREFIX = `${redisKeyPrefix}rl`;
+  // And for the cached system status (P10-12): a run's module switches and maintenance state live
+  // in its own database, so their cache must not outlive the run or leak into another.
+  process.env.SYSTEM_CACHE_PREFIX = `${redisKeyPrefix}sys`;
   // Recurring jobs (ADR-0026) stay off by default: a registered scheduler keeps a delayed job in
   // the `system` queue, which would make "wait until the queue is idle" helpers wait forever.
   // test/job-scheduling.int.test.ts turns them on under its own queue prefix.

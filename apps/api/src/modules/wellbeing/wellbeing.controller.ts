@@ -43,6 +43,7 @@ import {
   wellbeingSummarySchema,
 } from './wellbeing.schemas.js';
 import { WellbeingService } from './wellbeing.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -70,6 +71,7 @@ const recordId = () => Param('recordId', new ZodValidationPipe(moodRecordIdParam
  * `AuthGuard` requires a session and, for writes, the CSRF token; every query is owner-scoped.
  */
 @ApiTag('Wellbeing', 'Optional, off-by-default mood, energy and stress check-ins.')
+@RequiresModule('wellbeing')
 @Controller('wellbeing')
 export class WellbeingController {
   constructor(private readonly wellbeing: WellbeingService) {}

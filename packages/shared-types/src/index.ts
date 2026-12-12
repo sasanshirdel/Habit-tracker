@@ -555,3 +555,17 @@ export type {
   SubscriptionEvent,
   SubscriptionEventSource,
 } from './billing.js';
+export {
+  OPTIONAL_SYSTEM_MODULE_KEYS,
+  SYSTEM_MODULES,
+  SYSTEM_MODULE_KEYS,
+  isCoreSystemModule,
+  isSystemModuleKey,
+  type FeatureUnavailableErrorDetails,
+  type MaintenanceErrorDetails,
+  type MaintenanceMessage,
+  type MaintenanceStatus,
+  type OptionalSystemModuleKey,
+  type SystemModuleKey,
+  type SystemStatusResponse,
+} from './system.js';

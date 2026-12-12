@@ -28,6 +28,7 @@ import {
   paymentIdParamSchema,
 } from './billing.schemas.js';
 import { CheckoutService } from './checkout.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const NOTE =
   'Signed in only; unsafe methods need the CSRF token. Payment actions need a connection: they are never queued offline.';
@@ -58,6 +59,9 @@ export class CheckoutController {
     description: `The currencies with an enabled payment provider, and those that renew automatically. ${NOTE}`,
     responses: { 200: { description: 'The options.', schema: checkoutOptionsSchema } },
   })
+  // P10-12 (ADR-0091): starting a payment is the `payments` module; history, cancel / resume
+  // and the provider portal stay available while it is off (a subscriber can always leave).
+  @RequiresModule('payments')
   @Get('checkout/options')
   options(): CheckoutOptions {
     return this.checkout.options();
@@ -82,6 +86,7 @@ export class CheckoutController {
   })
   @RateLimit('expensive')
   @HttpCode(HttpStatus.CREATED)
+  @RequiresModule('payments')
   @Post('checkout')
   start(
     @CurrentUser() user: RequestPrincipal,

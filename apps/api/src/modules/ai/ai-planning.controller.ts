@@ -28,6 +28,7 @@ import {
   aiWeekPlanBodySchema,
 } from './ai-planning.schemas.js';
 import { AiPlanningService } from './ai-planning.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -63,6 +64,7 @@ const draftId = () => Param('draftId', new ZodValidationPipe(aiPlanDraftIdParamS
  * proposals are drafts: nothing changes until you apply one, and an apply runs exactly once.
  */
 @ApiTag('AI coach', 'Opt-in AI coach conversations over the data you choose to share.')
+@RequiresModule('ai_coach')
 @Controller('ai')
 export class AiPlanningController {
   constructor(private readonly planning: AiPlanningService) {}

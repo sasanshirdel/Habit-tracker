@@ -6,6 +6,7 @@ import { ApiDoc, ApiTag } from '../../openapi/index.js';
 import { AiGateway } from './ai-gateway.js';
 import { AI_PROVIDER } from './ai.providers.js';
 import { aiStatusSchema, aiUsageSchema } from './ai.schemas.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 /**
  * AI status (backlog P7-01, ADR-0061) under `/api/v1/ai`. No `@Public`: the global `AuthGuard`
@@ -13,6 +14,7 @@ import { aiStatusSchema, aiUsageSchema } from './ai.schemas.js';
  * config object — so no key, model hint or setting can leak into it.
  */
 @ApiTag('AI', 'Whether AI features are available on this deployment.')
+@RequiresModule('ai_coach')
 @Controller('ai')
 export class AiController {
   constructor(
