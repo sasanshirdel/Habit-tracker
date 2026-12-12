@@ -94,9 +94,9 @@ export default async function SettingsPage({ params }: PageProps) {
             </li>
           );
           // P10-12 (ADR-0091): an optional module's settings hide while it is switched off.
-          const module = PAGE_MODULES[key];
-          return module ? (
-            <ModuleVisible key={key} module={module}>
+          const pageModule = PAGE_MODULES[key];
+          return pageModule ? (
+            <ModuleVisible key={key} module={pageModule}>
               {item}
             </ModuleVisible>
           ) : (
