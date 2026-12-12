@@ -136,8 +136,7 @@
     "title": "Overview",
     "sessionEnds": "Session ends (UTC)",
     "stepUpUntil": "Sensitive actions confirmed until (UTC)",
-    "stepUpNone": "Not confirmed — you'll be asked when needed",
-    "metricsPending": "Business metrics (users, revenue, AI usage, health) arrive in the next release of the console. Nothing is shown until they are computed by the server."
+    "stepUpNone": "Not confirmed — you'll be asked when needed"
   },
   "admins": {
     "title": "Admins",
@@ -201,5 +200,93 @@
     "recoveryTitle": "Recovery codes",
     "recoveryIntro": "New codes replace all earlier ones.",
     "regenerate": "Create new recovery codes"
+  },
+  "dashboard": {
+    "loading": "Loading metrics…",
+    "retry": "Try again",
+    "asOf": "As of {time} (UTC)",
+    "aggregatesNote": "Aggregates only — no individual user is shown. Every number is computed by the server from recorded data; days and periods are in UTC.",
+    "unavailable": "Not available",
+    "reasonNoSource": "Not recorded by the product yet",
+    "reasonNoDenominator": "No data in this period",
+    "ratio": "{numerator} of {denominator}",
+    "users": {
+      "title": "Users",
+      "total": "Total users",
+      "pendingDeletion": "Deleted, awaiting purge",
+      "dau": "Active today (24 h)",
+      "wau": "Active this week (7 days)",
+      "mau": "Active this month (30 days)",
+      "activeNote": "Active = signed-in use or a habit check-in in the trailing window."
+    },
+    "subscriptions": {
+      "title": "Subscriptions and revenue",
+      "paying": "Paying subscribers",
+      "unpaid": "Granted without payment",
+      "trial": "On trial",
+      "pastDue": "Past due or in grace",
+      "suspended": "Suspended",
+      "noRevenue": "No paying subscribers yet.",
+      "currency": "Currency {currency}",
+      "mrr": "MRR",
+      "arr": "ARR",
+      "recurring": "Recurring subscribers",
+      "lifetime": "Lifetime purchases",
+      "unknownInterval": "{count, plural, one {# subscriber} other {# subscribers}} without a recorded interval (left out of MRR / ARR)",
+      "currencyNote": "Each currency is reported on its own; currencies are never added together."
+    },
+    "period": {
+      "title": "Period",
+      "label": "Period shown",
+      "days": "Last {days, plural, one {# day} other {# days}}",
+      "range": "{from} – {to} (UTC)",
+      "registrations": "New registrations",
+      "dailyTable": "Registrations per day",
+      "day": "Day (UTC)",
+      "count": "Registrations",
+      "churn": "Subscriber churn",
+      "churnDetail": "{churned} of {start} subscribers at the start left",
+      "conversion": "Free → paid conversion",
+      "conversionDetail": "{converted} of {registered} new users paid",
+      "newPaying": "First-time paying customers",
+      "paymentSuccess": "Payment success rate",
+      "pendingPayments": "Payments still pending",
+      "byProvider": "By provider",
+      "provider": "Provider",
+      "paid": "Paid in period",
+      "refunded": "Refunded so far",
+      "none": "None"
+    },
+    "ai": {
+      "title": "AI usage and cost",
+      "requests": "Requests",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "blocked": "Refused (quota, rate, budget)",
+      "users": "Users of AI",
+      "tokens": "Tokens (input / output)",
+      "tokensValue": "{input} / {output}",
+      "cost": "Estimated cost",
+      "errorRate": "Provider error rate",
+      "providers": "Providers: {providers}",
+      "fakeNote": "The test provider is in use: its costs are nominal, not real spend.",
+      "noUsage": "No AI requests in this period."
+    },
+    "health": {
+      "title": "System health",
+      "database": "Database",
+      "redis": "Redis",
+      "up": "Up",
+      "down": "Down",
+      "webhookBacklog": "Payment webhooks waiting",
+      "webhookDead": "Webhooks dead-lettered (7 days)",
+      "pendingPayments": "Payments pending over 1 hour",
+      "unknown": "Unknown"
+    },
+    "missing": {
+      "title": "Not available yet",
+      "acquisitionChannels": "Registration sources and conversion by channel",
+      "onboardingCompletion": "Onboarding completion"
+    }
   }
 }
