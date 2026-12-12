@@ -367,7 +367,9 @@
     "AI_INVALID_OUTPUT": "The AI answer could not be used. Try again.",
     "FEATURE_UNAVAILABLE": "This part of the app is currently unavailable. Your data is safe and will be back when it returns.",
     "MAINTENANCE": "We are doing maintenance right now. Please try again shortly.",
-    "SYSTEM_MODULE_LOCKED": "This part of the app cannot be switched off."
+    "SYSTEM_MODULE_LOCKED": "This part of the app cannot be switched off.",
+    "ADMIN_PLAN_CHANGE_REFUSED": "This plan change is not possible for the account right now.",
+    "PLAN_NOT_GRANTABLE": "This plan cannot be granted."
   },
   "status": {
     "title": "System status",

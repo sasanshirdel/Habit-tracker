@@ -86,6 +86,8 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   FEATURE_UNAVAILABLE: 'This feature is currently unavailable.',
   MAINTENANCE: 'The service is under maintenance.',
   SYSTEM_MODULE_LOCKED: 'Core modules cannot be switched off.',
+  ADMIN_PLAN_CHANGE_REFUSED: 'This plan change is not possible for the account now.',
+  PLAN_NOT_GRANTABLE: 'This plan cannot be granted.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

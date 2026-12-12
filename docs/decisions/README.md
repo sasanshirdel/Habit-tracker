@@ -96,5 +96,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0089](0089-admin-console-app.md)                             | Admin console `apps/admin` on its own origin: sign-in, MFA (TOTP / recovery / passkey), step-up prompt, permission-gated nav, admins, audit viewer; strict CSP + noindex    | Accepted          |
 | [0090](0090-owner-dashboard-metrics.md)                       | Owner dashboard metrics: aggregate-only `dashboard.read` endpoints recomputed on read, written definitions, MRR / ARR per currency, `payments.billing_interval`             | Accepted          |
 | [0091](0091-module-switches-maintenance-mode.md)              | Module switches and maintenance mode: one shared registry, Redis-cached status (15 s), global availability guard, public status, audited admin writes                       | Accepted          |
+| [0092](0092-billing-administration.md)                        | Billing administration part 1: read-only plans / subscriptions / payments, gateway on/off switches (never credentials), audited idempotent plan grant / revoke              | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

@@ -53,6 +53,8 @@
     "ADMIN_PASSKEY_REGISTRATION_FAILED": "The passkey couldn't be verified. Try again.",
     "ADMIN_PASSKEY_REQUIRED": "Use your passkey for this.",
     "SYSTEM_MODULE_LOCKED": "Core modules are always on and can’t be switched off.",
+    "ADMIN_PLAN_CHANGE_REFUSED": "This plan change isn’t possible for the account right now.",
+    "PLAN_NOT_GRANTABLE": "This plan can’t be granted (unknown, unpublished or the free plan).",
     "PASSKEY_CANCELLED": "The passkey request was cancelled or timed out.",
     "PASSKEY_UNSUPPORTED": "This browser can't use passkeys here."
   },
@@ -116,6 +118,7 @@
     "overview": "Overview",
     "admins": "Admins",
     "audit": "Audit log",
+    "billing": "Billing",
     "system": "System",
     "security": "My security"
   },
@@ -289,6 +292,76 @@
       "title": "Not available yet",
       "acquisitionChannels": "Registration sources and conversion by channel",
       "onboardingCompletion": "Onboarding completion"
+    }
+  },
+  "billing": {
+    "title": "Billing",
+    "description": "Plans, prices, subscriptions, payments and payment gateways. Every change asks for your second factor again and is written to the audit log.",
+    "source": "source: {source}",
+    "period": "{from} → {to}",
+    "emptyTitle": "Nothing here yet",
+    "emptyDescription": "No records match.",
+    "more": "Load more",
+    "gateways": {
+      "title": "Payment gateways",
+      "explain": "Gateways can only be switched on or off here. Provider keys and secrets are never entered or shown in the console; they stay in the server’s secret store. Switching a gateway off stops new checkouts only — payments already started still settle.",
+      "configured": "Configured ({mode}) · {currencies}",
+      "notConfigured": "Not configured on the server",
+      "open": "Accepting new checkouts",
+      "closed": "Not accepting new checkouts",
+      "changedAt": "changed {at}",
+      "on": "On",
+      "off": "Off"
+    },
+    "plans": {
+      "title": "Plans and prices",
+      "immutable": "Prices of a published plan version never change. A new price means a new plan version.",
+      "version": "Version {version} · {status} · {live} live subscriptions",
+      "notOnSale": "not on sale",
+      "interval": {
+        "month": "month",
+        "year": "year",
+        "lifetime": "lifetime"
+      }
+    },
+    "account": {
+      "title": "One account",
+      "explain": "Look up an account by its exact id or e-mail address to see its plan and billing history.",
+      "lookupLabel": "Account id or e-mail",
+      "lookup": "Look up",
+      "lookupInvalid": "Enter an account id or a full e-mail address.",
+      "account": "Account",
+      "current": "Current plan",
+      "freePlan": "Free plan (no subscription)",
+      "providerLive": "A payment provider subscription is still active for this account.",
+      "grantTitle": "Grant a plan",
+      "plan": "Plan",
+      "days": "Days (1–366)",
+      "reason": "Reason (shown in the audit log)",
+      "daysInvalid": "Enter a whole number of days from 1 to 366.",
+      "reasonInvalid": "Enter a reason of 3 to 200 characters.",
+      "grantExplain": "The plan ends automatically after the chosen days. No payment is taken.",
+      "grant": "Grant plan",
+      "revokeTitle": "Revoke the granted plan",
+      "revoke": "Revoke plan",
+      "notRevocable": "Only a plan granted by an admin can be revoked here. Paid plans are handled with refunds (coming later).",
+      "history": "Subscriptions",
+      "payments": "Payments",
+      "none": "None",
+      "confirmTitle": "Revoke this plan?",
+      "confirmDescription": "The account loses the plan’s features immediately. This is written to the audit log.",
+      "cancel": "Cancel",
+      "confirm": "Revoke"
+    },
+    "subscriptions": {
+      "title": "Recent subscriptions",
+      "status": "Status",
+      "any": "Any"
+    },
+    "payments": {
+      "title": "Recent payments",
+      "status": "Status",
+      "any": "Any"
     }
   },
   "system": {

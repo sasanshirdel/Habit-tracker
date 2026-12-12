@@ -241,3 +241,94 @@ export interface MaintenanceSetting {
   readonly startedAt: string | null;
   readonly updatedAt: string;
 }
+
+/** `GET /admin/billing/plans` item (P10-08 part 1, ADR-0092). Prices in integer minor units. */
+export interface BillingPlan {
+  readonly key: string;
+  readonly names: { readonly en: string; readonly fa: string };
+  readonly active: boolean;
+  readonly versions: readonly {
+    readonly id: string;
+    readonly version: number;
+    readonly status: string;
+    readonly publishedAt: string | null;
+    readonly retiredAt: string | null;
+    readonly entitlements: readonly {
+      readonly key: string;
+      readonly kind: string;
+      readonly enabled: boolean | null;
+      readonly limit: number | null;
+    }[];
+    readonly prices: readonly {
+      readonly currency: string;
+      readonly amountMinor: number;
+      readonly interval: string;
+      readonly active: boolean;
+      readonly placeholder: boolean;
+    }[];
+    readonly liveSubscriptions: number;
+  }[];
+}
+
+/** A payment gateway: on/off and whether it is configured — never a credential (ADR-0092). */
+export interface BillingGateway {
+  readonly provider: string;
+  readonly configured: boolean;
+  readonly mode: string | null;
+  readonly currencies: readonly string[];
+  readonly enabled: boolean;
+  readonly open: boolean;
+  readonly updatedAt: string | null;
+}
+
+export interface BillingSubscription {
+  readonly id: string;
+  readonly userId: string;
+  readonly planKey: string;
+  readonly planVersion: number;
+  readonly status: string;
+  readonly source: string;
+  readonly renewal: string;
+  readonly startsAt: string;
+  readonly endsAt: string | null;
+  readonly graceEndsAt: string | null;
+  readonly updatedAt: string;
+}
+
+export interface BillingPayment {
+  readonly id: string;
+  readonly userId: string;
+  readonly provider: string;
+  readonly providerRef: string;
+  readonly purpose: string;
+  readonly planKey: string | null;
+  readonly billingInterval: string | null;
+  readonly status: string;
+  readonly amountMinor: number;
+  readonly refundedMinor: number;
+  readonly currency: string;
+  readonly failureCode: string | null;
+  readonly createdAt: string;
+  readonly settledAt: string | null;
+}
+
+export interface BillingPage<T> {
+  readonly items: readonly T[];
+  readonly nextCursor: string | null;
+}
+
+/** `GET /admin/billing/users/lookup` and the answer of a plan grant / revoke. */
+export interface BillingAccount {
+  readonly userId: string;
+  readonly current: BillingSubscription | null;
+  readonly providerSubscriptionLive: boolean;
+  readonly subscriptions: readonly BillingSubscription[];
+  readonly events: readonly {
+    readonly event: string;
+    readonly fromStatus: string | null;
+    readonly toStatus: string;
+    readonly source: string;
+    readonly occurredAt: string;
+  }[];
+  readonly payments: readonly BillingPayment[];
+}

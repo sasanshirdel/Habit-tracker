@@ -177,6 +177,15 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'PUT /admin/system/modules/:key': 'mfa',
   'GET /admin/system/maintenance': 'mfa',
   'PUT /admin/system/maintenance': 'mfa',
+  // P10-08 part 1 (ADR-0092): billing administration.
+  'GET /admin/billing/plans': 'mfa',
+  'GET /admin/billing/subscriptions': 'mfa',
+  'GET /admin/billing/payments': 'mfa',
+  'GET /admin/billing/gateways': 'mfa',
+  'PUT /admin/billing/gateways/:provider': 'mfa',
+  'GET /admin/billing/users/lookup': 'mfa',
+  'POST /admin/billing/users/:userId/plan/grant': 'mfa',
+  'POST /admin/billing/users/:userId/plan/revoke': 'mfa',
 };
 
 /**
@@ -205,6 +214,20 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
   'PUT /admin/system/modules/:key': { permission: 'system.flags.write', stepUp: true },
   'GET /admin/system/maintenance': { permission: 'system.read', stepUp: false },
   'PUT /admin/system/maintenance': { permission: 'system.maintenance.write', stepUp: true },
+  'GET /admin/billing/plans': { permission: 'plans.read', stepUp: false },
+  'GET /admin/billing/subscriptions': { permission: 'subscriptions.read', stepUp: false },
+  'GET /admin/billing/payments': { permission: 'payments.read', stepUp: false },
+  'GET /admin/billing/gateways': { permission: 'payments.read', stepUp: false },
+  'PUT /admin/billing/gateways/:provider': { permission: 'payments.providers.write', stepUp: true },
+  'GET /admin/billing/users/lookup': { permission: 'subscriptions.read', stepUp: false },
+  'POST /admin/billing/users/:userId/plan/grant': {
+    permission: 'subscriptions.adjust',
+    stepUp: true,
+  },
+  'POST /admin/billing/users/:userId/plan/revoke': {
+    permission: 'subscriptions.adjust',
+    stepUp: true,
+  },
 };
 
 /**

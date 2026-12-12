@@ -55,6 +55,10 @@ export const ADMIN_AUDIT_ACTIONS = [
   // System management (P10-12, ADR-0091): module switches and maintenance mode.
   'admin.system.module_changed',
   'admin.system.maintenance_changed',
+  // Billing administration (P10-08 part 1, ADR-0092): gateway switches, manual plan changes.
+  'admin.billing.gateway_changed',
+  'admin.billing.plan_granted',
+  'admin.billing.plan_revoked',
   // Authorization refusals after MFA: missing permission, undeclared route, stale step-up.
   'admin.access.denied',
 ] as const;

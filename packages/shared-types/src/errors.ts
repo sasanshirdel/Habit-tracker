@@ -123,6 +123,11 @@ export const API_ERROR_CODES = [
   'FEATURE_UNAVAILABLE',
   'MAINTENANCE',
   'SYSTEM_MODULE_LOCKED',
+  // P10-08 part 1 (ADR-0092): a manual plan grant / revoke the account's state refuses
+  // (`details.reason`: `already_subscribed`, `no_subscription`, `not_admin_granted`,
+  // `provider_subscription_live`, …); a plan that cannot be granted (unknown, unpublished, free).
+  'ADMIN_PLAN_CHANGE_REFUSED',
+  'PLAN_NOT_GRANTABLE',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -2654,3 +2654,19 @@ model SystemMaintenance {
 
   @@map("system_maintenance")
 }
+
+/// Admin on/off switch of a payment gateway (P10-08 part 1, ADR-0092): one row per provider an
+/// admin has switched (`zarinpal`, `stripe`, `fake`); a provider without a row is on. A switch only
+/// narrows the environment's configuration: an off gateway refuses new checkouts, while callbacks,
+/// webhooks and the reconciliation still settle payments already started. Never holds a
+/// credential (secrets stay in the secret store / environment). Changed only through the admin API
+/// (`payments.providers.write`, Owner / Super Admin, step-up, audited with before / after).
+/// System data, not exported.
+model PaymentGatewaySwitch {
+  /// Provider id (CHECK `^[a-z][a-z0-9_-]{0,31}$`).
+  provider  String   @id
+  enabled   Boolean
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("payment_gateway_switches")
+}
