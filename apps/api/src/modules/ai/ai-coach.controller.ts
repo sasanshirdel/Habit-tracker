@@ -50,6 +50,7 @@ import {
   aiSettingsSchema,
 } from './ai-coach.schemas.js';
 import { AiCoachService } from './ai-coach.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -79,6 +80,7 @@ const conversationId = () =>
  * a session and, for writes, the CSRF token. Messages go through `AiGateway` (ADR-0062).
  */
 @ApiTag('AI coach', 'Opt-in AI coach conversations over the data you choose to share.')
+@RequiresModule('ai_coach')
 @Controller('ai')
 export class AiCoachController {
   constructor(private readonly coach: AiCoachService) {}

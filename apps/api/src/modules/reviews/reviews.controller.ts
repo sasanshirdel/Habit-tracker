@@ -41,6 +41,7 @@ import {
   reviewSchema,
 } from './reviews.schemas.js';
 import { ReviewsService } from './reviews.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -66,6 +67,7 @@ const reviewId = () => Param('reviewId', new ZodValidationPipe(reviewIdParamSche
  * `AuthGuard` requires a session and, for writes, the CSRF token; every query is owner-scoped.
  */
 @ApiTag('Reviews', 'Daily and weekly reviews: planned versus actual, and your reflections.')
+@RequiresModule('reviews')
 @Controller('reviews')
 export class ReviewsController {
   constructor(private readonly reviews: ReviewsService) {}

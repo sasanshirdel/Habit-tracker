@@ -32,6 +32,7 @@ import {
   experimentVersionBodySchema,
 } from './experiments.schemas.js';
 import { ExperimentService } from './experiments.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -57,6 +58,7 @@ const ONE = { description: 'The experiment.', schema: experimentSchema };
  * and at creation.
  */
 @ApiTag('Experiments', 'Try one change for a few weeks and compare a metric before and during.')
+@RequiresModule('recommendations')
 @Controller('experiments')
 export class ExperimentsController {
   constructor(private readonly experiments: ExperimentService) {}

@@ -52,6 +52,9 @@ export const ADMIN_AUDIT_ACTIONS = [
   'admin.admins.role_changed',
   'admin.admins.disabled',
   'admin.admins.enabled',
+  // System management (P10-12, ADR-0091): module switches and maintenance mode.
+  'admin.system.module_changed',
+  'admin.system.maintenance_changed',
   // Authorization refusals after MFA: missing permission, undeclared route, stale step-up.
   'admin.access.denied',
 ] as const;

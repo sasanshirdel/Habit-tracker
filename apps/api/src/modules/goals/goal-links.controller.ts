@@ -6,12 +6,14 @@ import { ApiDoc, ApiTag } from '../../openapi/index.js';
 import { GoalLinksService } from './goal-links.service.js';
 import { toGoalsApiError } from './goals-api.errors.js';
 import { goalIdParamSchema, goalLinksSchema, goalNotFoundErrorSchema } from './goals.schemas.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 /**
  * Links of a goal (backlog P4-03, ADR-0042) under `/api/v1/goals/{goalId}/links`: the habits and
  * tasks that contribute to it. Signed in only; owner-scoped (another user's goal answers 404).
  */
 @ApiTag('Goal links', 'The habits and tasks that contribute to your goals.')
+@RequiresModule('goals')
 @Controller('goals/:goalId')
 export class GoalLinksController {
   constructor(private readonly links: GoalLinksService) {}

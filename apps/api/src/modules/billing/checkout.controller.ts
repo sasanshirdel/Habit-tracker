@@ -28,6 +28,7 @@ import {
   paymentIdParamSchema,
 } from './billing.schemas.js';
 import { CheckoutService } from './checkout.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const NOTE =
   'Signed in only; unsafe methods need the CSRF token. Payment actions need a connection: they are never queued offline.';
@@ -48,6 +49,7 @@ const unavailableError = {
  * checkout uses a new `checkoutKey`, and the open-checkout guard prevents a double charge.
  */
 @ApiTag('Billing', 'Buy a plan, see your payments and receipts, cancel or resume.')
+@RequiresModule('payments')
 @Controller('billing')
 export class CheckoutController {
   constructor(private readonly checkout: CheckoutService) {}

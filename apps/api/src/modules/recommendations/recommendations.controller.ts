@@ -24,6 +24,7 @@ import {
   recommendationTransitionBodySchema,
 } from './recommendations.schemas.js';
 import { RecommendationService } from './recommendations.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -44,6 +45,7 @@ async function mapped<T>(work: () => Promise<T>): Promise<T> {
  * recommendations.
  */
 @ApiTag('Recommendations', 'The lifecycle of your insights: accept, set aside, experiment.')
+@RequiresModule('recommendations')
 @Controller('recommendations')
 export class RecommendationsController {
   constructor(private readonly recommendations: RecommendationService) {}

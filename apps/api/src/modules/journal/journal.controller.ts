@@ -48,6 +48,7 @@ import {
   journalUpdateBodySchema,
 } from './journal.schemas.js';
 import { JournalService } from './journal.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -75,6 +76,7 @@ const tagId = () => Param('tagId', new ZodValidationPipe(journalTagIdParamSchema
  * `AuthGuard` requires a session and, for writes, the CSRF token; every query is owner-scoped.
  */
 @ApiTag('Journal', 'Your private journal: entries, tags, search and calendar history.')
+@RequiresModule('journal')
 @Controller('journal')
 export class JournalController {
   constructor(private readonly journal: JournalService) {}
@@ -178,6 +180,7 @@ export class JournalController {
 
 /** Journal tags (backlog P5-03, ADR-0051) under `/api/v1/journal/tags`; created by naming them on an entry. */
 @ApiTag('Journal tags', 'List, rename and delete the tags of your journal.')
+@RequiresModule('journal')
 @Controller('journal/tags')
 export class JournalTagsController {
   constructor(private readonly journal: JournalService) {}

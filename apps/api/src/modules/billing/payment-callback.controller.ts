@@ -6,6 +6,7 @@ import { ApiException } from '../../common/errors/api-exception.js';
 import type { Env } from '../../config/env.js';
 import { ApiExclude } from '../../openapi/index.js';
 import { PaymentCallbackService } from './payment-callback.service.js';
+import { AvailableDuringMaintenance } from '../../common/system/index.js';
 
 /**
  * `GET /api/v1/billing/callback/:provider` (backlog P9-05, ADR-0079 §3) — the URL a redirect
@@ -26,6 +27,7 @@ import { PaymentCallbackService } from './payment-callback.service.js';
  */
 @Public()
 @ApiExclude()
+@AvailableDuringMaintenance()
 @Controller('billing/callback')
 export class PaymentCallbackController {
   private readonly webAppUrl: string;

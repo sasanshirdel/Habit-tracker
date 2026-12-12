@@ -58,6 +58,7 @@ import {
   taskTagSchema,
   taskUpdateBodySchema,
 } from './tasks.schemas.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -96,6 +97,7 @@ const versionQuery = () => Query(new ZodValidationPipe(taskExpectedVersionParams
   'Tasks',
   'Create, organise, complete, archive and delete your tasks, subtasks and checklists.',
 )
+@RequiresModule('tasks')
 @Controller('tasks')
 export class TasksController {
   constructor(private readonly tasks: TaskService) {}
@@ -371,6 +373,7 @@ export class TasksController {
 
 /** Task tags API (backlog P4-04, ADR-0040) under `/api/v1/task-tags`. Tags are created by naming them on a task. */
 @ApiTag('Task tags', 'List, rename and delete the tags of your tasks.')
+@RequiresModule('tasks')
 @Controller('task-tags')
 export class TaskTagsController {
   constructor(private readonly tasks: TaskService) {}

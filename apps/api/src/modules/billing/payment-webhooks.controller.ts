@@ -5,6 +5,7 @@ import { ApiException } from '../../common/errors/api-exception.js';
 import { rawBodyOf } from '../../common/request/raw-body.middleware.js';
 import { ApiExclude } from '../../openapi/index.js';
 import { PaymentWebhookService, WebhookRejected } from './payment-webhooks.service.js';
+import { AvailableDuringMaintenance } from '../../common/system/index.js';
 
 /** Only these headers reach an adapter (lower-cased); cookies and everything else never do. */
 const FORWARDED_HEADERS = /^(content-type|[a-z0-9-]*-signature|[a-z0-9-]*-timestamp)$/;
@@ -29,6 +30,7 @@ const FORWARDED_HEADERS = /^(content-type|[a-z0-9-]*-signature|[a-z0-9-]*-timest
  */
 @Public()
 @ApiExclude()
+@AvailableDuringMaintenance()
 @Controller('billing/webhooks')
 export class PaymentWebhooksController {
   constructor(private readonly webhooks: PaymentWebhookService) {}

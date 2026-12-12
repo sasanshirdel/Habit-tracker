@@ -19,6 +19,7 @@ import { PlannerModule } from './modules/planner/index.js';
 import { RecommendationsModule } from './modules/recommendations/index.js';
 import { ReviewsModule } from './modules/reviews/index.js';
 import { SyncModule } from './modules/sync/index.js';
+import { SystemModule } from './modules/system/index.js';
 import { TasksModule } from './modules/tasks/index.js';
 import { WellbeingModule } from './modules/wellbeing/index.js';
 import { QueueModule } from './queue/queue.module.js';
@@ -39,6 +40,9 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     // Registers the global rate-limit guard. Keep it before modules that add authentication
     // guards (P2-03): global guards run in registration order, and the limiter must run first.
     RateLimitModule,
+    // P10-12 (ADR-0091): module switches and maintenance mode. Its global availability guard runs
+    // after the rate limiter and before authentication (the identity module's guard).
+    SystemModule,
     HealthModule,
     // Global registry feature modules contribute their part of the user's data export to (P2-10).
     DataExportModule,

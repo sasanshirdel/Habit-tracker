@@ -34,6 +34,7 @@ import {
   goalSchema,
   goalUpdateBodySchema,
 } from './goals.schemas.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -59,6 +60,7 @@ async function mapped<T>(work: () => Promise<T>): Promise<T> {
  * `AuthGuard` requires a session and, for writes, the CSRF token; every query is owner-scoped.
  */
 @ApiTag('Goals', 'Create, prioritise, track the status of, archive and delete your goals.')
+@RequiresModule('goals')
 @Controller('goals')
 export class GoalsController {
   constructor(private readonly goals: GoalService) {}

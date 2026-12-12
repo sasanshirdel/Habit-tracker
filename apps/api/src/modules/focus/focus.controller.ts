@@ -46,6 +46,7 @@ import {
   focusStateSchema,
 } from './focus.schemas.js';
 import { FocusService } from './focus.service.js';
+import { RequiresModule } from '../../common/system/index.js';
 
 const PROTECTED_NOTE =
   'Signed in only; writes also need the CSRF token (ADR-0019). Rate-limit class `default` ' +
@@ -72,6 +73,7 @@ const sessionId = () => Param('sessionId', new ZodValidationPipe(focusSessionIdP
  * Every action answers the whole timer state; the client never sends elapsed time.
  */
 @ApiTag('Focus', 'Focus sessions and the Pomodoro timer.')
+@RequiresModule('focus')
 @Controller('focus')
 export class FocusController {
   constructor(private readonly focus: FocusService) {}

@@ -11,6 +11,7 @@ import {
   notReadyErrorSchema,
   readinessResponseSchema,
 } from './health.schemas.js';
+import { AvailableDuringMaintenance } from '../common/system/index.js';
 
 // Response contracts live in @habit/shared-types so web and api share one definition (P1-04).
 export type { HealthResponse, ReadinessResponse };
@@ -34,6 +35,7 @@ export type { HealthResponse, ReadinessResponse };
 @ApiTag('Health', 'Liveness and readiness probes for orchestrators and load balancers.')
 @Public()
 @SkipRateLimit()
+@AvailableDuringMaintenance()
 @Controller('health')
 export class HealthController {
   constructor(

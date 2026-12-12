@@ -1,0 +1,14 @@
+// Module switches and maintenance mode (backlog P10-12, ADR-0091): public entry of the module.
+export { SystemModule } from './system.module.js';
+export {
+  SYSTEM_STATUS_CACHE_TTL_SECONDS,
+  SystemStatusService,
+  maintenanceStateOf,
+} from './system-status.service.js';
+export {
+  availabilityDecision,
+  buildSnapshot,
+  defaultSnapshot,
+  type MaintenanceState,
+  type SystemSnapshot,
+} from './system-status.js';
