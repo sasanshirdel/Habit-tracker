@@ -82,6 +82,11 @@ const MFA_ROUTES: {
   { method: 'post', path: `/admin/admins/${ANY_ID}/disable`, permission: 'admins.disable' },
   { method: 'post', path: `/admin/admins/${ANY_ID}/enable`, permission: 'admins.disable' },
   { method: 'get', path: '/admin/audit-events', permission: 'audit.read' },
+  // P10-12 (ADR-0091): empty bodies / a non-registry key fail validation (400), so no change.
+  { method: 'get', path: '/admin/system/modules', permission: 'system.read' },
+  { method: 'put', path: `/admin/system/modules/${ANY_ID}`, permission: 'system.flags.write' },
+  { method: 'get', path: '/admin/system/maintenance', permission: 'system.read' },
+  { method: 'put', path: '/admin/system/maintenance', permission: 'system.maintenance.write' },
 ];
 
 /** An admin route that forgot its permission declaration. */

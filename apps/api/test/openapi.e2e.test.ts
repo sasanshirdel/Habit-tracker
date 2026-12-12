@@ -188,6 +188,7 @@ describe('GET /api/docs/openapi.json when enabled (NODE_ENV=test, API_DOCS_ENABL
       '/reviews/generated',
       '/reviews/generated/{generatedReviewId}',
       '/reviews/preview',
+      '/system/status',
       '/task-tags',
       '/task-tags/{tagId}',
       '/tasks',

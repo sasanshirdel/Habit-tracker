@@ -39,6 +39,7 @@ import {
   type ActiveSession,
 } from '../src/modules/identity/index.js';
 import { isIdempotentRoute } from '../src/common/idempotency/idempotent.js';
+import { isMaintenanceExempt, routeSystemModule } from '../src/common/system/index.js';
 import { MemoryRateLimitStore, RATE_LIMIT_STORE } from '../src/rate-limit/index.js';
 
 // Backlog P2-03 (ADR-0019): deny by default.
@@ -82,7 +83,51 @@ const PUBLIC_ROUTES: Record<string, Exclude<RouteAuthPolicy, 'required'>> = {
   // created, applied idempotently; 404 unless a redirect provider is configured (always with
   // `none`); answers a 303 to the web app.
   'GET /billing/callback/:provider': 'public',
+  // P10-12 (ADR-0091): which modules are available and whether maintenance is on — the web app
+  // needs it before sign-in. No configuration value, secret or admin data; default rate limit.
+  'GET /system/status': 'public',
 };
+
+/**
+ * The reviewed list of customer/platform routes that keep answering during maintenance (P10-12,
+ * ADR-0091): probes, the status the web app reads, money-carrying provider callbacks, and
+ * one-click unsubscribe. Every other non-admin route answers 503 `MAINTENANCE`.
+ */
+const MAINTENANCE_EXEMPT_ROUTES = [
+  'GET /health',
+  'GET /health/ready',
+  'GET /system/status',
+  'POST /billing/webhooks/:provider',
+  'GET /billing/callback/:provider',
+  'GET /notifications/unsubscribe',
+  'POST /notifications/unsubscribe',
+];
+
+/**
+ * The optional module each customer route belongs to (P10-12, ADR-0091), by path prefix; a route
+ * not matched here belongs to a core module (or the platform) and has no switch. Pinned so a new
+ * controller of an optional area cannot forget `@RequiresModule()`, and a core route can never
+ * gain one.
+ */
+const MODULE_PREFIXES: [prefix: string, module: string][] = [
+  ['/ai', 'ai_coach'],
+  ['/analytics', 'insights'],
+  ['/insights', 'insights'],
+  // Only starting a payment: history, cancel / resume and the portal stay available.
+  ['/billing/checkout', 'payments'],
+  ['/billing/coupons', 'payments'],
+  ['/captures', 'captures'],
+  ['/focus', 'focus'],
+  ['/goals', 'goals'],
+  ['/journal', 'journal'],
+  ['/planner', 'planner'],
+  ['/experiments', 'recommendations'],
+  ['/recommendations', 'recommendations'],
+  ['/reviews', 'reviews'],
+  ['/tasks', 'tasks'],
+  ['/task-tags', 'tasks'],
+  ['/wellbeing', 'wellbeing'],
+];
 
 /**
  * The reviewed list of **admin** routes (P10-01, ADR-0083) and what each requires. Admin routes are
@@ -127,6 +172,11 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'GET /admin/dashboard/overview': 'mfa',
   'GET /admin/dashboard/period': 'mfa',
   'GET /admin/dashboard/health': 'mfa',
+  // P10-12 (ADR-0091): module switches and maintenance mode.
+  'GET /admin/system/modules': 'mfa',
+  'PUT /admin/system/modules/:key': 'mfa',
+  'GET /admin/system/maintenance': 'mfa',
+  'PUT /admin/system/maintenance': 'mfa',
 };
 
 /**
@@ -151,6 +201,10 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
   'GET /admin/dashboard/overview': { permission: 'dashboard.read', stepUp: false },
   'GET /admin/dashboard/period': { permission: 'dashboard.read', stepUp: false },
   'GET /admin/dashboard/health': { permission: 'dashboard.read', stepUp: false },
+  'GET /admin/system/modules': { permission: 'system.read', stepUp: false },
+  'PUT /admin/system/modules/:key': { permission: 'system.flags.write', stepUp: true },
+  'GET /admin/system/maintenance': { permission: 'system.read', stepUp: false },
+  'PUT /admin/system/maintenance': { permission: 'system.maintenance.write', stepUp: true },
 };
 
 /**
@@ -185,6 +239,9 @@ interface RouteInfo {
   /** Declared admin permission and step-up (P10-04). */
   requirement: AdminRouteRequirement;
   idempotent: boolean;
+  /** Optional module (P10-12), and whether the route answers during maintenance. */
+  module: string | null;
+  maintenanceExempt: boolean;
 }
 
 /** Every routed handler of every controller in the app, with its auth policy. */
@@ -221,6 +278,8 @@ function listRoutes(app: INestApplication): RouteInfo[] {
             admin: adminRouteAccess(reflector, handler, controller),
             requirement: adminRouteRequirement(reflector, handler, controller),
             idempotent: isIdempotentRoute(reflector, handler),
+            module: routeSystemModule(reflector, handler, controller),
+            maintenanceExempt: isMaintenanceExempt(reflector, handler, controller),
           });
         }
       }
@@ -350,6 +409,24 @@ describe('route inventory: deny by default (AppModule)', () => {
         }).toEqual({ route: route.key, cookie, status: 401, code: 'UNAUTHENTICATED' });
       }
     }
+  });
+
+  it('answers during maintenance on exactly the reviewed routes, never an admin route marker (P10-12)', () => {
+    const exempt = routes.filter((r) => r.maintenanceExempt).map((r) => r.key);
+    expect(exempt.sort()).toEqual([...MAINTENANCE_EXEMPT_ROUTES].sort());
+    expect(routes.filter((r) => r.admin !== null && (r.maintenanceExempt || r.module))).toEqual([]);
+  });
+
+  it('every route of an optional module declares that module, and no other route does (P10-12)', () => {
+    const expected = (path: string) =>
+      MODULE_PREFIXES.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))?.[1] ??
+      null;
+    const mismatches = routes
+      .filter((r) => r.admin === null)
+      .filter((r) => r.module !== expected(r.path))
+      .map((r) => `${r.key}: declared ${r.module}, expected ${expected(r.path)}`);
+    expect(mismatches).toEqual([]);
+    expect(routes.some((r) => r.module === 'ai_coach')).toBe(true);
   });
 
   it('honours operation ids on exactly the reviewed routes (P8-03)', () => {

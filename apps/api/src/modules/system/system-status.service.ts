@@ -55,6 +55,7 @@ export class SystemStatusService {
   private readonly logger = new Logger('SystemStatus');
   private readonly key: string;
   private lastKnown: SystemSnapshot | null = null;
+  private readFailing = false;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -80,11 +81,19 @@ export class SystemStatusService {
     try {
       fresh = await this.read();
     } catch (error) {
-      this.logger.error({
-        msg: 'system status read failed; serving the last known state',
-        errorName: error instanceof Error ? error.name : 'unknown',
-      });
+      // Logged once per outage (the database's own outage is reported elsewhere).
+      if (!this.readFailing) {
+        this.readFailing = true;
+        this.logger.warn({
+          msg: 'system status read failed; serving the last known state until it recovers',
+          errorName: error instanceof Error ? error.name : 'unknown',
+        });
+      }
       return this.lastKnown ?? defaultSnapshot();
+    }
+    if (this.readFailing) {
+      this.readFailing = false;
+      this.logger.log({ msg: 'system status read recovered' });
     }
     this.lastKnown = fresh;
     if (this.redis.isReady) {

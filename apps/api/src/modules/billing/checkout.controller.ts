@@ -49,7 +49,6 @@ const unavailableError = {
  * checkout uses a new `checkoutKey`, and the open-checkout guard prevents a double charge.
  */
 @ApiTag('Billing', 'Buy a plan, see your payments and receipts, cancel or resume.')
-@RequiresModule('payments')
 @Controller('billing')
 export class CheckoutController {
   constructor(private readonly checkout: CheckoutService) {}
@@ -60,6 +59,9 @@ export class CheckoutController {
     description: `The currencies with an enabled payment provider, and those that renew automatically. ${NOTE}`,
     responses: { 200: { description: 'The options.', schema: checkoutOptionsSchema } },
   })
+  // P10-12 (ADR-0091): starting a payment is the `payments` module; history, cancel / resume
+  // and the provider portal stay available while it is off (a subscriber can always leave).
+  @RequiresModule('payments')
   @Get('checkout/options')
   options(): CheckoutOptions {
     return this.checkout.options();
@@ -84,6 +86,7 @@ export class CheckoutController {
   })
   @RateLimit('expensive')
   @HttpCode(HttpStatus.CREATED)
+  @RequiresModule('payments')
   @Post('checkout')
   start(
     @CurrentUser() user: RequestPrincipal,
