@@ -24,7 +24,7 @@ import { useSession } from './session-provider';
 import { StepUpCancelled, useStepUp } from './step-up-provider';
 
 /** Module keys with their own label in `system.modules.*`; any other key shows as-is. */
-const MODULE_LABELS = new Set([
+const MODULE_LABELS = [
   'habits',
   'check_ins',
   'reminders',
@@ -40,7 +40,12 @@ const MODULE_LABELS = new Set([
   'insights',
   'ai_coach',
   'payments',
-]);
+] as const;
+type LabelledModule = (typeof MODULE_LABELS)[number];
+
+function isLabelled(key: string): key is LabelledModule {
+  return (MODULE_LABELS as readonly string[]).includes(key);
+}
 
 interface MaintenanceDraft {
   en: string;
@@ -156,7 +161,7 @@ export function SystemSettings() {
     }
   }
 
-  const label = (key: string) => (MODULE_LABELS.has(key) ? t(`modules.${key}`) : key);
+  const label = (key: string) => (isLabelled(key) ? t(`modules.${key}`) : key);
   const loading = modules === null || maintenance === null;
 
   return (

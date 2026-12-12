@@ -53,7 +53,7 @@ const maintenanceOff: MaintenanceSetting = {
 function renderPage(locale: 'en' | 'fa' = 'en') {
   return render(
     <NextIntlClientProvider locale={locale} messages={messages[locale]} timeZone="UTC">
-      <UiProvider>
+      <UiProvider dir={locale === 'fa' ? 'rtl' : 'ltr'}>
         <SystemSettings />
       </UiProvider>
     </NextIntlClientProvider>,
