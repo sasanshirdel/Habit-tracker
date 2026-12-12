@@ -12,6 +12,7 @@ import { GoalPurgeService } from '../src/modules/goals/index.js';
 import { HabitsDataExportContributor } from '../src/modules/habits/index.js';
 import { AccountPurgeService } from '../src/modules/identity/index.js';
 import { TasksDataExportContributor } from '../src/modules/tasks/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P4-03, ADR-0042): links from habits and tasks to goals through the whole
 // app on a real PostgreSQL + Redis — session and CSRF, owner scoping (another user's goal, habit or
@@ -96,6 +97,7 @@ describe('goal ↔ habit ↔ task links (whole API on PostgreSQL + Redis)', () =
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

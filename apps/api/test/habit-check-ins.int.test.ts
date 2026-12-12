@@ -30,6 +30,7 @@ import {
 import { AccountPurgeService } from '../src/modules/identity/index.js';
 import { throwawayDatabaseName, withDatabase } from './integration/database-url.js';
 import { prismaCli } from './integration/prisma-cli.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P3-04, ADR-0031): check-ins and statuses on a real PostgreSQL — record /
 // update / skip / clear per habit type, idempotency by operation id (sequential and concurrent),
@@ -880,6 +881,7 @@ describe('check-in routes (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     repo = new HabitRepository(db as unknown as PrismaService);
   }, 60_000);

@@ -11,6 +11,7 @@ import { AdminController } from '../src/modules/admin/admin-controller.decorator
 import { AdminRequestAuthenticator } from '../src/modules/admin/admin-authenticator.js';
 import { ADMIN_ROLES, roleHasPermission } from '../src/modules/admin/admin-rbac.js';
 import { base32Decode, hotp, totpStep } from '../src/modules/admin/totp.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P10-04, ADR-0086): admin RBAC and step-up through the real app on a real
 // PostgreSQL and Redis — the role × endpoint authorization matrix over every MFA-level admin route,
@@ -195,8 +196,7 @@ describe('admin RBAC and step-up (real PostgreSQL + Redis)', () => {
     await app.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     const { PasswordHasher } = await import('../src/modules/identity/index.js');
     const hasher = app.get(PasswordHasher);
     hashPassword = (password) => hasher.hash(password);

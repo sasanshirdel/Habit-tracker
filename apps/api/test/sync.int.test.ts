@@ -6,6 +6,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P8-03, ADR-0069): server-side idempotency and the conflict matrix through
 // the whole app on a real PostgreSQL + Redis. A replayed capture is answered from the stored
@@ -75,6 +76,7 @@ describe('sync: idempotency and conflicts (whole API on PostgreSQL + Redis)', ()
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

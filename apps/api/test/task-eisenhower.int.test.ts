@@ -8,6 +8,7 @@ import { UserDataExportRegistry, UserDataExportService } from '../src/data-expor
 import type { PrismaService } from '../src/database/index.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { TasksDataExportContributor } from '../src/modules/tasks/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P4-08, ADR-0046): the Eisenhower flags of tasks through the whole app on a
 // real PostgreSQL + Redis — create / move (PATCH + expectedVersion) / clear, the both-or-neither
@@ -83,6 +84,7 @@ describe('tasks: Eisenhower matrix (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

@@ -7,6 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type * as MailApi from '../src/mail/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P8-06, ADR-0072): notification emails through the whole app on a real
 // PostgreSQL + Redis. The API raises a notification (`NotificationService.notify`), the worker
@@ -107,6 +108,7 @@ describe('Email notifications (whole API + worker on PostgreSQL + Redis)', () =>
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     mail = new mailApi.MemoryMailTransport();
     worker = await Test.createTestingModule({ imports: [WorkerModule] })
       .overrideProvider(mailApi.MAIL_TRANSPORT)

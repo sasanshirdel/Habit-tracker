@@ -19,6 +19,7 @@ import {
 } from '@habit/payments';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type * as BillingModule from '../src/modules/billing/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P9-08, ADR-0082): the checkout and customer billing portal routes on a
 // real PostgreSQL + Redis, with both payment channels configured and their HTTP mocked — IRR on
@@ -159,6 +160,7 @@ describe('Checkout and billing portal (P9-08, providers mocked)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     // Offer the seeded pro month / year prices for this file only (restored in afterAll).
     const prices = await db.planPrice.findMany({

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { AI_PROVIDER, AiPromptService, aiStatusSchema } from '../src/modules/ai/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P7-01, ADR-0061): the AI module inside the whole API on PostgreSQL + Redis —
 // the configured provider (fake, with a sentinel key set), `GET /ai/status`, and prompt versioning
@@ -62,6 +63,7 @@ describe('AI provider and prompt versions (whole API on PostgreSQL + Redis)', ()
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     prompts = app.get(AiPromptService);
   }, 60_000);

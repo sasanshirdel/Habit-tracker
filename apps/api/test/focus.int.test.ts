@@ -5,6 +5,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P5-01, ADR-0049): focus sessions through the whole app on a real
 // PostgreSQL + Redis — server-timed segments (time is simulated by moving `started_at` back, the
@@ -107,6 +108,7 @@ describe('focus (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

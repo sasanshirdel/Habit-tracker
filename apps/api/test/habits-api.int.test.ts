@@ -22,6 +22,7 @@ import {
   toDbDate,
 } from '../src/modules/habits/index.js';
 import { AccountPurgeService } from '../src/modules/identity/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P3-06, ADR-0032): the habits and categories API through the whole app on a
 // real PostgreSQL + Redis — session, CSRF, validation, error envelope, owner scoping (the
@@ -111,6 +112,7 @@ describe('habits API (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     const prisma = db as unknown as PrismaService;
     const schedules = new HabitScheduleService(prisma);

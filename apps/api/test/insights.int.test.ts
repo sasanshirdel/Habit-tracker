@@ -10,6 +10,7 @@ import type { PrismaService } from '../src/database/index.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { HabitRepository } from '../src/modules/habits/index.js';
 import { insightsSchema } from '../src/modules/analytics/insights.schemas.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P6-03, ADR-0057): `GET /insights` on a real PostgreSQL + Redis — a
 // session is required, an account with twelve weeks of data gets evidence-backed insights about
@@ -109,6 +110,7 @@ describe('insights (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     repo = new HabitRepository(db as unknown as PrismaService);
   }, 60_000);

@@ -5,6 +5,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P8-07, ADR-0073): the reminder scan through `NotificationService.notify` on a
 // real PostgreSQL — habit reminder times (API round trip), the due / checked-in skip rules, task
@@ -93,6 +94,7 @@ describe('reminders scan (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     const scanner = new ReminderScanService(app.get(PrismaService), app.get(NotificationService));
     scan = (now) => scanner.scan(now) as unknown as ReturnType<Scan>;
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });

@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { PrismaService } from '../src/database/index.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { HabitRepository } from '../src/modules/habits/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P3-09, ADR-0037): private habit notes and the activity log through the
 // whole API on PostgreSQL + Redis — session, CSRF, validation, error envelope, owner scoping
@@ -103,6 +104,7 @@ describe('habit notes and activity routes (whole API on PostgreSQL + Redis)', ()
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     repo = new HabitRepository(db as unknown as PrismaService);
   }, 60_000);

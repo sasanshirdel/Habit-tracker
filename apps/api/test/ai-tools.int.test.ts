@@ -5,6 +5,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P7-04, ADR-0064): controlled AI tools on real PostgreSQL + Redis inside the
 // whole API. The fake provider turns fixed test phrases into tool calls (no network, nothing is
@@ -87,6 +88,7 @@ describe('AI tools with confirmation (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

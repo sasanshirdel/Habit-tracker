@@ -9,6 +9,7 @@ import { PrismaClient } from '../src/generated/prisma/client.js';
 import type * as MailApi from '../src/mail/index.js';
 import type * as IdentityApi from '../src/modules/identity/index.js';
 import type * as QueueApi from '../src/queue/index.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P2-10, ADR-0025): data export, account deletion, restore and purge end to
 // end on real PostgreSQL and Redis — the API (`createApp` + AppModule: AuthGuard, CSRF, rate
@@ -138,8 +139,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
     worker.useLogger(logger);
     await worker.init();
     const connection = app.get(queueApi.RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

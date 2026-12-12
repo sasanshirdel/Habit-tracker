@@ -7,6 +7,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type { PlanCatalogService as PlanCatalogServiceType } from '../src/modules/billing/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P9-01, ADR-0074): the plan catalog on a real PostgreSQL + Redis — the
 // migration's seed (equal to PLAN_CATALOG_SEED, idempotent when re-run), versioning (a new
@@ -100,6 +101,7 @@ describe('plans and entitlements (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     catalog = app.get(PlanCatalogService);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);

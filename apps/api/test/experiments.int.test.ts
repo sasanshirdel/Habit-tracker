@@ -20,6 +20,7 @@ import {
   experimentSchema,
 } from '../src/modules/recommendations/experiments.schemas.js';
 import { ExperimentService } from '../src/modules/recommendations/experiments.service.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P6-05, ADR-0059): improvement experiments on a real PostgreSQL + Redis —
 // create (standalone or from an accepted recommendation, which moves to `experimenting`), the
@@ -154,6 +155,7 @@ describe('experiments (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     repo = new HabitRepository(db as unknown as PrismaService);
     service = app.get(ExperimentService);

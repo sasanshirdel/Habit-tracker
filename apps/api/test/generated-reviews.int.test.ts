@@ -14,6 +14,7 @@ import {
   generatedReviewListSchema,
   generatedReviewSchema,
 } from '../src/modules/reviews/generated-reviews.schemas.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P6-06, ADR-0060): generated weekly and monthly reviews on a real
 // PostgreSQL + Redis. The job runs at controlled instants: a review appears only once the user's
@@ -130,6 +131,7 @@ describe('generated reviews (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     repo = new HabitRepository(db as unknown as PrismaService);
     service = app.get(GeneratedReviewsService);

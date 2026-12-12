@@ -10,6 +10,7 @@ import type { PrismaService } from '../src/database/index.js';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { GoalPurgeService, GoalsDataExportContributor } from '../src/modules/goals/index.js';
 import { AccountPurgeService } from '../src/modules/identity/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P4-02, ADR-0041): goal milestones and the append-only progress history
 // through the whole app on a real PostgreSQL + Redis — session, CSRF, owner scoping (a cross-user
@@ -93,6 +94,7 @@ describe('goal milestones and progress API (whole API on PostgreSQL + Redis)', (
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

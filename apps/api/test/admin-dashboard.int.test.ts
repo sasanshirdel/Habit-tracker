@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient, type AdminRole } from '../src/generated/prisma/client.js';
 import { base32Decode, hotp, totpStep } from '../src/modules/admin/totp.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P10-06 part 2, ADR-0090, docs/admin-dashboard-metrics.md): the owner
 // dashboard endpoints through the real app on a real PostgreSQL and Redis — access (every role
@@ -251,8 +252,7 @@ describe('admin dashboard metrics (real PostgreSQL + Redis)', () => {
     await app.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     const { PasswordHasher } = await import('../src/modules/identity/index.js');
     const hasher = app.get(PasswordHasher);
     hashPassword = (password) => hasher.hash(password);

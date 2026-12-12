@@ -10,6 +10,7 @@ import { PrismaClient } from '../src/generated/prisma/client.js';
 import type * as MailApi from '../src/mail/index.js';
 import type * as IdentityApi from '../src/modules/identity/index.js';
 import { RespClient } from './integration/redis-resp.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P2-05, ADR-0022): password recovery end to end on real PostgreSQL and Redis
 // — the API (`createApp` + AppModule) answers the request and queues the reset email in the
@@ -132,8 +133,7 @@ describe('password recovery (real PostgreSQL + Redis + worker)', () => {
     await worker.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     redis = await RespClient.connect(redisUrl);
   }, 60_000);

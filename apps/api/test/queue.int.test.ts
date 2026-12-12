@@ -8,6 +8,7 @@ import { z } from 'zod';
 import type * as QueueApi from '../src/queue/index.js';
 import type * as WorkerApi from '../src/worker/index.js';
 import { waitForJobState } from './integration/queue-helpers.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P1-03): the API enqueues, a worker context consumes — both against the real
 // Redis (and PostgreSQL for readiness) provided by global setup. Queue keys live under the run's
@@ -88,8 +89,7 @@ describe('queues and worker (real Redis)', () => {
     await app.init();
     producer = app.get(queueApi.QueueProducer);
     // Wait for the shared connection so the first enqueue does not race the initial connect.
-    const redis = app.get(queueApi.RedisConnection);
-    for (let i = 0; i < 100 && !redis.isReady; i++) await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(app.get(queueApi.RedisConnection));
   });
 
   afterAll(async () => {

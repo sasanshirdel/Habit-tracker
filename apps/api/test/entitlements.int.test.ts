@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type { PlanCatalogService as PlanCatalogServiceType } from '../src/modules/billing/index.js';
 import { assignPlan, endPlanAssignments } from './integration/plans.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P9-02, ADR-0075): entitlement enforcement on a real PostgreSQL + Redis —
 // the free limits on every path that adds an active habit or goal, grandfathering of a user above
@@ -102,6 +103,7 @@ describe('entitlement enforcement (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     catalog = app.get(PlanCatalogService);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
