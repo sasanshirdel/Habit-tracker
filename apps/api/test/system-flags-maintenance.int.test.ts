@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient, type AdminRole } from '../src/generated/prisma/client.js';
 import { base32Decode, hotp, totpStep } from '../src/modules/admin/totp.js';
 import { systemStatusResponseSchema } from '../src/modules/system/system.schemas.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P10-12 part 1, ADR-0091): module switches and maintenance mode through the
 // whole app on a real PostgreSQL and Redis — switch a module off → its API answers 503
@@ -169,8 +170,7 @@ describe('module switches and maintenance mode (real PostgreSQL + Redis)', () =>
     await app.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     redisGet = (key) => connection.client.get(key);
     const { PasswordHasher } = await import('../src/modules/identity/index.js');
     const hasher = app.get(PasswordHasher);
