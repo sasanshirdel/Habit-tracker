@@ -70,6 +70,11 @@ jobs:
       - name: Web route tests (next start)
         run: pnpm --filter @habit/web test:e2e
 
+      # The built admin console (P10-06, ADR-0089) under `next start`: locale routing, the CSP
+      # nonce, noindex / no-store / no-referrer headers and robots.txt.
+      - name: Admin route tests (next start)
+        run: pnpm --filter @habit/admin test:e2e
+
       # OpenAPI document generated from the routes' zod schemas (backlog P1-06, ADR-0012). The
       # export scans the built app in Nest preview mode — no database, Redis or secret — and fails
       # the job if any route is undocumented, an admin route is published, or the document is

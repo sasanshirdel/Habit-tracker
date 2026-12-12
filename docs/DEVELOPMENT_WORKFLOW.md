@@ -18,6 +18,8 @@ pnpm build:deps                      # build packages/* and the API library the 
 pnpm --filter @habit/api dev         # :4000  GET /api/v1/health, /api/v1/health/ready
 pnpm --filter @habit/worker dev      # BullMQ consumers (rebuild the API with `pnpm --filter @habit/api build` after API changes)
 pnpm --filter @habit/web dev         # :3000  / → /en or /fa (cookie, Accept-Language)
+pnpm --filter @habit/admin dev       # :3100  admin console (ADR-0089); needs NEXT_PUBLIC_ADMIN_API_BASE_URL and the API with
+                                     #        ADMIN_CORS_ORIGINS=http://localhost:3100 (+ ADMIN_MFA_ENCRYPTION_KEY, ADMIN_WEBAUTHN_RP_ID=localhost)
 pnpm --filter @habit/web build && pnpm --filter @habit/web test:e2e   # route tests on next start
 # Browser tests (ADR-0015): needs DATABASE_URL + REDIS_URL, the built API (build:deps) and Chromium
 pnpm --filter @habit/web exec playwright install --only-shell chromium   # once per Playwright version
@@ -84,6 +86,7 @@ Step-by-step instructions per OS, with and without Docker, and troubleshooting: 
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` / `POSTGRES_PORT` | docker-compose           | for `dev:services`                      | Local dev database only                                                                                                                              |
 | `REDIS_PORT`                                                            | docker-compose           | no (`6379`)                             | Local Redis port                                                                                                                                     |
 | `NEXT_PUBLIC_API_BASE_URL`                                              | web                      | **yes** locally (else 404s)             | API base as the browser reaches it; unset = same-origin `/api/v1` (reverse proxy only)                                                               |
+| `NEXT_PUBLIC_ADMIN_API_BASE_URL`                                        | admin                    | **yes** locally (else 404s)             | Admin API base as the console reaches it (CSP connect-src); same-site with the console; unset = same-origin `/api/v1` (ADR-0089)                     |
 | `NEXT_PUBLIC_PWA_DISABLED`                                              | web (build time)         | no (unset = enabled)                    | `1` = PWA kill switch: clients unregister the service worker and delete its caches (P8-01, ADR-0067)                                                 |
 | `HABIT_SW_VERSION`                                                      | web (build time)         | no (the commit)                         | Service worker cache version; default `GITHUB_SHA` or git `HEAD`, else `dev` (ADR-0067)                                                              |
 

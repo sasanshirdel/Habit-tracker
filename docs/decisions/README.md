@@ -93,5 +93,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0086](0086-admin-rbac-step-up.md)                            | Admin RBAC: 29 permissions, six-role matrix, deny-by-default declarations, 5-min TOTP step-up with session rotation, audited admin management                               | Accepted          |
 | [0087](0087-admin-audit-log.md)                               | Admin audit log: one writer (`AdminAuditService`), minimised request context, redaction guard, database hash chain, `audit.read` viewer API                                 | Accepted          |
 | [0088](0088-admin-passkeys-webauthn.md)                       | Admin passkeys (WebAuthn) on `@simplewebauthn/server` 14.1.0: single-use session-bound challenges, UV required, clone detection, passkey step-up                            | Accepted          |
+| [0089](0089-admin-console-app.md)                             | Admin console `apps/admin` on its own origin: sign-in, MFA (TOTP / recovery / passkey), step-up prompt, permission-gated nav, admins, audit viewer; strict CSP + noindex    | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.
