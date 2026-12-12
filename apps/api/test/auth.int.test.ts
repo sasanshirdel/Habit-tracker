@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'v
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { csrfTokenFor } from '../src/modules/identity/csrf-token.js';
 import { RespClient } from './integration/redis-resp.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P2-02): registration, sign-in, lockout, rate limiting and sign-out through
 // the real app (`createApp` + AppModule) on a real PostgreSQL (migrated by global setup) and Redis
@@ -90,8 +91,7 @@ describe('email/password authentication (real PostgreSQL + Redis)', () => {
     await app.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     redis = await RespClient.connect(redisUrl);
   }, 60_000);

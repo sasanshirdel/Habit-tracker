@@ -16,6 +16,7 @@ import {
   toDbDate,
 } from '../src/modules/habits/index.js';
 import { assignPlan } from './integration/plans.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P3-07, ADR-0035): the weekly matrix read on real PostgreSQL — the same
 // statuses and streaks as the per-habit routes, the user's week start and calendar, filters,
@@ -321,6 +322,7 @@ describe('weekly matrix route (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

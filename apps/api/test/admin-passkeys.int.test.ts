@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { PrismaClient, type AdminRole } from '../src/generated/prisma/client.js';
 import { base32Decode, hotp, totpStep } from '../src/modules/admin/totp.js';
 import { SoftAuthenticator } from './support/soft-authenticator.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P10-03 passkeys, ADR-0088): admin passkeys through the real app on a real
 // PostgreSQL and Redis, with a software authenticator producing real WebAuthn responses —
@@ -181,8 +182,7 @@ describe('admin passkeys (real PostgreSQL + Redis, software authenticator)', () 
     await app.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     const { PasswordHasher } = await import('../src/modules/identity/index.js');
     const hasher = app.get(PasswordHasher);
     hashPassword = (password) => hasher.hash(password);

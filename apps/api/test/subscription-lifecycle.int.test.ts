@@ -10,6 +10,7 @@ import type {
   LifecycleScanService as LifecycleScanServiceType,
   SubscriptionLifecycleService as SubscriptionLifecycleServiceType,
 } from '../src/modules/billing/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P9-03, ADR-0076): the subscription lifecycle on a real PostgreSQL + Redis —
 // every transition persisted with its append-only history row, invalid transitions refused with
@@ -98,6 +99,7 @@ describe('subscription lifecycle (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     lifecycle = app.get(billing.SubscriptionLifecycleService);
     entitlements = app.get(billing.EntitlementService);
     scanner = new billing.LifecycleScanService(app.get(PrismaService), lifecycle);

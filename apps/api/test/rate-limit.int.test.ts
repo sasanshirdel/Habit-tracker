@@ -4,6 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type * as RateLimitApi from '../src/rate-limit/index.js';
 import { RespClient } from './integration/redis-resp.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P1-08): the rate-limit guard with its real Redis store, through the real app
 // (`createApp` + AppModule). Counters live under the run's key prefix (RATE_LIMIT_PREFIX is set by
@@ -79,8 +80,7 @@ describe('rate limiting with Redis (real Redis)', () => {
     await app.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     redis = await RespClient.connect(redisUrl);
   });
 

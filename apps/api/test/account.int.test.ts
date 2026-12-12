@@ -5,6 +5,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type * as IdentityApi from '../src/modules/identity/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P2-08, ADR-0023): session management and security events on real
 // PostgreSQL and Redis through the whole API (`createApp` + AppModule: AuthGuard, CSRF, rate
@@ -91,6 +92,7 @@ describe('session management and security events (real PostgreSQL + Redis)', () 
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

@@ -9,6 +9,7 @@ import { PrismaClient } from '../src/generated/prisma/client.js';
 import { AdminController } from '../src/modules/admin/admin-controller.decorator.js';
 import { adminCsrfTokenFor } from '../src/modules/admin/admin-session-cookie.js';
 import { base32Decode, hotp, totpStep } from '../src/modules/admin/totp.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P10-03, ADR-0084): admin MFA through the real app on a real PostgreSQL and
 // Redis — TOTP enrolment and confirmation, verification at sign-in, session upgrade with token
@@ -152,8 +153,7 @@ describe('admin MFA (real PostgreSQL + Redis)', () => {
     await app.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     const { PasswordHasher } = await import('../src/modules/identity/index.js');
     const hasher = app.get(PasswordHasher);
     hashPassword = (password) => hasher.hash(password);

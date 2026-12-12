@@ -19,6 +19,7 @@ import {
   recommendationSchema,
   recommendationSyncSchema,
 } from '../src/modules/recommendations/recommendations.schemas.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P6-04, ADR-0058): the recommendation lifecycle on a real PostgreSQL +
 // Redis — sync turns the caller's insights into recommendations (idempotent, concurrency-safe,
@@ -139,6 +140,7 @@ describe('recommendations (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     repo = new HabitRepository(db as unknown as PrismaService);
   }, 60_000);

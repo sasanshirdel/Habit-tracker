@@ -8,6 +8,7 @@ import { PrismaClient, type AdminRole } from '../src/generated/prisma/client.js'
 import { recordAdminAudit, REDACTED } from '../src/modules/admin/admin-audit.js';
 import { AdminAuditService } from '../src/modules/admin/admin-audit.service.js';
 import { base32Decode, hotp, totpStep } from '../src/modules/admin/totp.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P10-05, ADR-0087): the admin audit log through the real app on a real
 // PostgreSQL and Redis — an audit record for every admin flow (sign-in success / failure /
@@ -156,8 +157,7 @@ describe('admin audit log (real PostgreSQL + Redis)', () => {
     await app.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     const { PasswordHasher } = await import('../src/modules/identity/index.js');
     const hasher = app.get(PasswordHasher);
     hashPassword = (password) => hasher.hash(password);

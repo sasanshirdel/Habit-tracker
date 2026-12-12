@@ -15,6 +15,7 @@ import {
   TaskWriteError,
   TasksDataExportContributor,
 } from '../src/modules/tasks/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P4-04, ADR-0040): the tasks API through the whole app on a real PostgreSQL
 // + Redis — session, CSRF, validation, error envelope, owner scoping (a cross-user 404 for every
@@ -90,6 +91,7 @@ describe('tasks API (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   }, 60_000);
 

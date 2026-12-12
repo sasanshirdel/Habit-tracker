@@ -16,6 +16,7 @@ import type {
   PaymentsReconcileService as PaymentsReconcileServiceType,
   PaymentWebhookService as PaymentWebhookServiceType,
 } from '../src/modules/billing/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P9-07, ADR-0078): signed payment webhooks, dedupe and reconciliation on a
 // real PostgreSQL + Redis, with `PAYMENTS_PROVIDER=fake` (in-memory, no network, no money). The
@@ -160,6 +161,7 @@ describe('payment webhooks and reconciliation (whole API, fake provider)', () =>
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     registry = app.get<PaymentRegistry>(billing.PAYMENT_REGISTRY);
     gateway = registry.byProvider('fake')!;
     webhooks = app.get(billing.PaymentWebhookService);

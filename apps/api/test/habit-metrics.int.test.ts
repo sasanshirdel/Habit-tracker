@@ -14,6 +14,7 @@ import {
   HabitRepository,
   toDbDate,
 } from '../src/modules/habits/index.js';
+import { awaitAppReady } from './integration/app-readiness.js';
 
 // Integration (backlog P3-05, ADR-0034): streaks and consistency computed from real PostgreSQL
 // rows — records, vacations, archive, the user's time zone and calendar, the bounded history —
@@ -307,6 +308,7 @@ describe('metrics route (whole API on PostgreSQL + Redis)', () => {
     });
     app = await createApp(AppModule, { logger });
     await app.init();
+    await awaitAppReady(app);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     repo = new HabitRepository(db as unknown as PrismaService);
   }, 60_000);

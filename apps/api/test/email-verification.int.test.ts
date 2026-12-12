@@ -9,6 +9,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'v
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import type * as MailApi from '../src/mail/index.js';
 import { RespClient } from './integration/redis-resp.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P2-04, ADR-0021): email verification end to end on real PostgreSQL and
 // Redis — the API (`createApp` + AppModule) queues the email job, a real worker context
@@ -107,8 +108,7 @@ describe('email verification (real PostgreSQL + Redis + worker)', () => {
     await worker.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
     redis = await RespClient.connect(redisUrl);
   }, 60_000);

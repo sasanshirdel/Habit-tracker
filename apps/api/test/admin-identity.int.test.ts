@@ -9,6 +9,7 @@ import { PrismaClient } from '../src/generated/prisma/client.js';
 import { AdminController } from '../src/modules/admin/admin-controller.decorator.js';
 import { adminCsrfTokenFor } from '../src/modules/admin/admin-session-cookie.js';
 import { csrfTokenFor } from '../src/modules/identity/csrf-token.js';
+import { waitForRedisReady } from './integration/app-readiness.js';
 
 // Integration (backlog P10-01, ADR-0083): the separate administrative identity through the real
 // app (`createApp` + AppModule, plus one probe controller with the default MFA level) on a real
@@ -154,8 +155,7 @@ describe('administrative identity (real PostgreSQL + Redis)', () => {
     await app.init();
     const { RedisConnection } = await import('../src/queue/index.js');
     const connection = app.get(RedisConnection);
-    for (let i = 0; i < 100 && !connection.isReady; i++)
-      await new Promise((r) => setTimeout(r, 50));
+    await waitForRedisReady(connection);
     const { PasswordHasher } = await import('../src/modules/identity/index.js');
     const hasher = app.get(PasswordHasher);
     hashPassword = (password) => hasher.hash(password);
