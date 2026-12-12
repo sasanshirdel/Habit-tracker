@@ -92,6 +92,7 @@ describe('Stripe adapter: subscribe → webhooks → pro → renew → cancel �
         planKey: 'pro',
         amountMinor: BigInt(PRICE),
         currency: 'USD',
+        billingInterval: 'month',
         idempotencyKey: key,
         periodEndsAt: new Date(Date.now() + 30 * DAY),
       },
@@ -256,6 +257,8 @@ describe('Stripe adapter: subscribe → webhooks → pro → renew → cancel �
       purpose: 'renewal',
       status: 'succeeded',
       amountMinor: BigInt(PRICE),
+      // P10-06: copied from the subscription's initial payment.
+      billingInterval: 'month',
     });
     const after = (await assignmentOf(me.id)).endsAt!;
     expect(after.getTime()).toBeGreaterThan(before.getTime());

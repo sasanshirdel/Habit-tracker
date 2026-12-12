@@ -24,7 +24,7 @@ import {
 } from './admin-dashboard-metrics.js';
 
 /**
- * Owner dashboard metrics (backlog P10-06 part 2, ADR-0090, `docs/metrics/admin-dashboard.md`):
+ * Owner dashboard metrics (backlog P10-06 part 2, ADR-0090, `docs/admin-dashboard-metrics.md`):
  * aggregate-only reads for `GET /api/v1/admin/dashboard/*` (`dashboard.read`). Every query
  * returns counts and sums — never a user id, address, name or any other per-user value — and
  * nothing is stored or cached: each read recomputes from the source tables (the indexes of

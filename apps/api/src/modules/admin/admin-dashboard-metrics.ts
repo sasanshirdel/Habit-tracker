@@ -1,5 +1,5 @@
 /**
- * Owner dashboard metrics (backlog P10-06 part 2, ADR-0090, `docs/metrics/admin-dashboard.md`):
+ * Owner dashboard metrics (backlog P10-06 part 2, ADR-0090, `docs/admin-dashboard-metrics.md`):
  * the pure, deterministic arithmetic on top of the aggregate rows the dashboard service reads.
  * Every formula here is written out in the definitions document; the unit tests check it on
  * fixtures. Nothing here touches the database, the clock or a user.

@@ -262,6 +262,8 @@ describe('Checkout and billing portal (P9-08, providers mocked)', () => {
       purpose: 'initial',
       planKey: 'pro',
       amountMinor: BigInt(IRR_MONTH),
+      // P10-06: the interval bought, for MRR / ARR.
+      billingInterval: 'month',
     });
     expect(row.periodEndsAt!.getTime()).toBeGreaterThan(Date.now() + 27 * DAY);
 

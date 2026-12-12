@@ -14,18 +14,24 @@ import {
 import { summariseAi, summarisePayments } from './admin-dashboard.service.js';
 
 // Unit tests (P10-06 part 2, issue #92 "unit tests for financial metrics"): the dashboard's
-// arithmetic on fixtures, each expected value worked out by hand from docs/metrics/admin-dashboard.md.
+// arithmetic on fixtures, each expected value worked out by hand from docs/admin-dashboard-metrics.md.
+
+/** The rate of an available metric (throws on unavailable, so a wrong status fails loudly). */
+function rate(metric: ReturnType<typeof rateOf>): number {
+  if (metric.status !== 'ok') throw new Error('unavailable');
+  return metric.rate;
+}
 
 describe('rateOf', () => {
   it('rounds half-up to four decimals and keeps the counts', () => {
     expect(rateOf(1, 3)).toEqual({ status: 'ok', numerator: 1, denominator: 3, rate: 0.3333 });
-    expect(rateOf(2, 3).rate).toBe(0.6667);
+    expect(rate(rateOf(2, 3))).toBe(0.6667);
     // 1 / 8 = 0.125 exactly; 1 / 16000 = 0.0000625 → 0.0001 (half-up)
-    expect(rateOf(1, 8).rate).toBe(0.125);
-    expect(rateOf(1, 16_000).rate).toBe(0.0001);
-    expect(rateOf(1, 20_001).rate).toBe(0);
-    expect(rateOf(0, 5).rate).toBe(0);
-    expect(rateOf(5, 5).rate).toBe(1);
+    expect(rate(rateOf(1, 8))).toBe(0.125);
+    expect(rate(rateOf(1, 16_000))).toBe(0.0001);
+    expect(rate(rateOf(1, 20_001))).toBe(0);
+    expect(rate(rateOf(0, 5))).toBe(0);
+    expect(rate(rateOf(5, 5))).toBe(1);
   });
 
   it('is unavailable with a zero denominator, never 0 % or NaN', () => {

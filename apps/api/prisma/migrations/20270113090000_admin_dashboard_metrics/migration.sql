@@ -1,4 +1,4 @@
--- P10-06 part 2 (ADR-0090, docs/metrics/admin-dashboard.md): owner dashboard metrics.
+-- P10-06 part 2 (ADR-0090, docs/admin-dashboard-metrics.md): owner dashboard metrics.
 --
 -- 1. `payments.billing_interval` — the price interval a payment was bought for (`month`, `year`,
 --    `lifetime`). MRR / ARR normalise a subscriber's latest paid amount by it; until now the

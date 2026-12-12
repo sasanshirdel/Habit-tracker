@@ -16,7 +16,7 @@ import {
 
 /**
  * Owner dashboard metrics under `/api/v1/admin/dashboard` (backlog P10-06 part 2, ADR-0090,
- * `docs/metrics/admin-dashboard.md`). Aggregate-only — counts, sums and rates, never a per-user
+ * `docs/admin-dashboard-metrics.md`). Aggregate-only — counts, sums and rates, never a per-user
  * value — so every route needs `dashboard.read` and no step-up (read-only, ADR-0086). Not in the
  * OpenAPI document (ADR-0005). Recomputed on each read; nothing is cached or stored.
  *
