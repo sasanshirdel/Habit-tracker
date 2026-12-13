@@ -97,5 +97,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0090](0090-owner-dashboard-metrics.md)                       | Owner dashboard metrics: aggregate-only `dashboard.read` endpoints recomputed on read, written definitions, MRR / ARR per currency, `payments.billing_interval`             | Accepted          |
 | [0091](0091-module-switches-maintenance-mode.md)              | Module switches and maintenance mode: one shared registry, Redis-cached status (15 s), global availability guard, public status, audited admin writes                       | Accepted          |
 | [0092](0092-billing-administration.md)                        | Billing administration part 1: read-only plans / subscriptions / payments, gateway on/off switches (never credentials), audited idempotent plan grant / revoke              | Accepted          |
+| [0093](0093-background-jobs-and-error-views.md)               | Background jobs and server error views: redacted queue reads, one audited idempotent retry (`system.jobs.write`), identifier-only 5xx store (30 days)                       | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

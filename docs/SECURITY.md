@@ -56,6 +56,19 @@ plain text (≤ 500, no control characters) rendered as text, never HTML. The se
 open (Redis and database both unreadable → last known state, else defaults) so a cache outage
 cannot become a full outage (decision #81).
 
+**Background jobs and server errors (P10-12 part 2, ADR-0093):** reads need `system.read`. The
+jobs view never returns a job payload value or a stack trace — only job names, attempts, times,
+payload **key names** and the first line of the failure reason with e-mail addresses, URLs, UUIDs,
+long numbers, `key=value` secrets, bearer credentials and long opaque strings replaced. Retrying a
+failed job needs `system.jobs.write` (Owner / Super Admin) and a fresh step-up, is idempotent (only
+a job in the failed set moves; a repeat changes nothing) and is audited with before / after state;
+there is no bulk, clean, drain, pause or obliterate action. The error store
+(`system_error_events`) keeps, for unexpected 5xx only, the request id, method, matched route
+**template** (never the concrete URL or query string), status, API error code, error class and an
+optional driver code — never a message, stack trace, body, header, client address or user /
+session id (CHECK constraints); 30-day retention; capped at 120 writes per process per minute;
+recording can never change the error response. System data, not exported (decision #83).
+
 ## 2. Owner bootstrap (no default credentials)
 
 There are **no default, seeded, hardcoded or environment-provided admin credentials** — ever. The
