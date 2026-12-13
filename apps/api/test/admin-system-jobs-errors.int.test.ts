@@ -504,8 +504,8 @@ describe('admin jobs and error views (real PostgreSQL + Redis)', () => {
       ['post', '/admin/system/jobs/system/failed/it-fail-1/retry'],
       ['get', '/admin/system/errors'],
     ] as const) {
-      const res = await http()
-        [method](`/api/v1${path}`)
+      const agent = http();
+      const res = await agent[method](`/api/v1${path}`)
         .set('X-Forwarded-For', freshIp())
         .set('Cookie', customerCookie)
         .set('X-CSRF-Token', customerCsrf);
