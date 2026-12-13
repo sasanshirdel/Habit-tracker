@@ -11,6 +11,11 @@ import type { ApiErrorBody, ApiErrorCode } from '@habit/shared-types';
 import { REQUEST_ID_HEADER, resolveRequestId } from '../request/request-context.js';
 import type { RequestWithId } from '../request/request-id.middleware.js';
 import { ApiException, codeForStatus } from './api-exception.js';
+import {
+  serverErrorEventOf,
+  type ServerErrorRecorder,
+  type ServerErrorRequest,
+} from './server-error-recorder.js';
 
 /** Messages for errors that carry no API-authored message (never echo framework/driver text). */
 const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
@@ -190,12 +195,18 @@ export function mapException(exception: unknown): MappedError {
  * Unexpected errors are logged server-side as one structured line with the request id, the error
  * code and the error's name/code/stack frames — its message only in development, because
  * messages can echo input or driver details (P1-07). The response never contains internals.
+ * When the app provides a {@link ServerErrorRecorder} (the system module does), each unexpected
+ * 5xx is also handed to it as identifiers only — route template, codes, error class, request id —
+ * for the admin error view (P10-12 part 2, ADR-0093); recording never affects the response.
  */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('HttpError');
 
-  constructor(private readonly adapterHost: HttpAdapterHost) {}
+  constructor(
+    private readonly adapterHost: HttpAdapterHost,
+    private readonly recorder?: ServerErrorRecorder,
+  ) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
@@ -218,6 +229,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         status: mapped.status,
         err: exception instanceof Error ? exception : { type: typeof exception },
       });
+      this.record(exception, req, mapped, requestId);
     }
     if (httpAdapter.isHeadersSent(res)) return;
     const body: ApiErrorBody = { error: { ...mapped.error, requestId } };
@@ -226,5 +238,20 @@ export class AllExceptionsFilter implements ExceptionFilter {
       httpAdapter.setHeader(res, 'Retry-After', String(mapped.retryAfterSeconds));
     }
     httpAdapter.reply(res, body, mapped.status);
+  }
+
+  private record(exception: unknown, req: unknown, mapped: MappedError, requestId: string): void {
+    if (!this.recorder) return;
+    try {
+      const event = serverErrorEventOf(
+        exception,
+        req as ServerErrorRequest,
+        { status: mapped.status, code: mapped.error.code },
+        requestId,
+      );
+      if (event) this.recorder.record(event);
+    } catch {
+      // Recording is best-effort: it must never change the error response.
+    }
   }
 }

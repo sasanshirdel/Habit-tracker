@@ -12,6 +12,7 @@ import { AdminAuditService } from './admin-audit.service.js';
 import { AdminDashboardController } from './admin-dashboard.controller.js';
 import { AdminDashboardService } from './admin-dashboard.service.js';
 import { AdminSystemController } from './admin-system.controller.js';
+import { AdminJobsService } from './admin-jobs.service.js';
 import { AdminSystemService } from './admin-system.service.js';
 import { AdminAuthController } from './admin-auth.controller.js';
 import { AdminEnrolmentController } from './admin-enrolment.controller.js';
@@ -87,6 +88,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminAuditService,
     AdminDashboardService,
     AdminSystemService,
+    AdminJobsService,
     AdminBillingService,
     AdminSessionService,
     AdminAuthService,

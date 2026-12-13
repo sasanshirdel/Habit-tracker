@@ -12,3 +12,13 @@ export {
   type MaintenanceState,
   type SystemSnapshot,
 } from './system-status.js';
+export {
+  SYSTEM_ERROR_MAX_IN_FLIGHT,
+  SYSTEM_ERROR_MAX_PER_MINUTE,
+  SYSTEM_ERROR_RETENTION_DAYS,
+  SYSTEM_ERROR_WINDOWS_HOURS,
+  SystemErrorEventsService,
+  type SystemErrorGroup,
+  type SystemErrorRecent,
+  type SystemErrorWindowHours,
+} from './system-error-events.service.js';

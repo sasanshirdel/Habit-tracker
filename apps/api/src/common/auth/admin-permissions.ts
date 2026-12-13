@@ -59,6 +59,8 @@ export const ADMIN_PERMISSIONS = {
   'system.read': { stepUp: false, ownerOnly: false },
   'system.flags.write': { stepUp: true, ownerOnly: false },
   'system.maintenance.write': { stepUp: true, ownerOnly: false },
+  // Retry a failed background job (P10-12 part 2, ADR-0093).
+  'system.jobs.write': { stepUp: true, ownerOnly: false },
   'system.security.write': { stepUp: true, ownerOnly: true },
 } as const satisfies Record<string, { stepUp: boolean; ownerOnly: boolean }>;
 
