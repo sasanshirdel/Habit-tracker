@@ -410,5 +410,54 @@
       "confirm": "Turn on",
       "cancel": "Cancel"
     }
+  },
+  "systemJobs": {
+    "title": "Background jobs",
+    "description": "Queue sizes and the latest failed jobs. Job contents are never shown: only payload field names and a failure reason with personal data removed.",
+    "queue": "Queue: {name}",
+    "paused": "Paused",
+    "counts": {
+      "waiting": "Waiting",
+      "active": "Running",
+      "delayed": "Scheduled",
+      "failed": "Failed",
+      "completed": "Completed"
+    },
+    "retention": "Failed jobs are kept for {days} days, completed ones for {hours} hours.",
+    "failedTitle": "Latest failed jobs",
+    "queueSelect": "Queue",
+    "noFailed": "No failed jobs",
+    "noFailedDescription": "Jobs that fail after all their attempts appear here.",
+    "unnamed": "Unknown job",
+    "attempts": "Attempts: {made} of {max}",
+    "failedAt": "Failed {at}",
+    "fields": "Payload fields:",
+    "noFields": "No payload fields",
+    "noReason": "No reason recorded",
+    "retry": "Retry",
+    "retried": "Job {id} is queued again.",
+    "alreadyRetried": "Job {id} was not failed any more ({state}); nothing changed.",
+    "refresh": "Refresh"
+  },
+  "systemErrors": {
+    "title": "Server errors",
+    "description": "Unexpected server errors, grouped by route and error type. Only identifiers are stored: no messages, request contents or personal data. Kept for {days} days.",
+    "window": "Period",
+    "windows": {
+      "1": "Last hour",
+      "24": "Last 24 hours",
+      "168": "Last 7 days",
+      "720": "Last 30 days"
+    },
+    "total": "{count, plural, one {# error} other {# errors}} in this period",
+    "groupsTitle": "By route and error",
+    "recentTitle": "Latest errors",
+    "none": "No server errors",
+    "noneDescription": "Unexpected server errors in this period appear here.",
+    "unknownRoute": "(no route matched)",
+    "count": "{count, plural, one {# time} other {# times}}",
+    "lastSeen": "Last {at}",
+    "requestId": "Request {id}",
+    "refresh": "Refresh"
   }
 }
