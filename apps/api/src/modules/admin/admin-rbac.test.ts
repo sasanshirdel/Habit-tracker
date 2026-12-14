@@ -64,6 +64,7 @@ const EXPECTED: Record<AdminPermissionName, string> = {
   'system.read': 'OS',
   'system.flags.write': 'OS',
   'system.maintenance.write': 'OS',
+  'system.jobs.write': 'OS',
   'system.security.write': 'O',
 };
 
@@ -90,6 +91,7 @@ const EXPECTED_STEP_UP: AdminPermissionName[] = [
   'ai.config.write',
   'system.flags.write',
   'system.maintenance.write',
+  'system.jobs.write',
   'system.security.write',
 ];
 

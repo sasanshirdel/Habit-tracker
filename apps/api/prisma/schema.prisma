@@ -2670,3 +2670,29 @@ model PaymentGatewaySwitch {
 
   @@map("payment_gateway_switches")
 }
+
+/// An unexpected server error (P10-12 part 2, ADR-0093): one row per request that ended in an
+/// unexpected 5xx, written best-effort by the global exception filter and read by the admin error
+/// view (`system.read`). Holds identifiers only — request id, method, the matched route
+/// **template** (never the concrete URL or query), status, API error code, error class name and an
+/// optional driver code — never a message, stack, body, header, address or user / session id
+/// (CHECKs). Kept at most 30 days. System data, no user data, not exported.
+model SystemErrorEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  requestId  String   @map("request_id")
+  /// Upper-case HTTP method, or `OTHER` (CHECK).
+  method     String
+  /// Matched route template, e.g. `/api/v1/habits/:id`; null when no route matched.
+  route      String?
+  status     Int      @db.SmallInt
+  /// API error code of the response, e.g. `INTERNAL_ERROR`.
+  code       String
+  /// Class name of what was thrown, e.g. `TypeError` (identifier only).
+  errorClass String?  @map("error_class")
+  /// Driver / library error code when the error carried one, e.g. `P2034`.
+  errorCode  String?  @map("error_code")
+
+  @@index([occurredAt])
+  @@map("system_error_events")
+}

@@ -88,6 +88,14 @@ const MFA_ROUTES: {
   { method: 'put', path: `/admin/system/modules/${ANY_ID}`, permission: 'system.flags.write' },
   { method: 'get', path: '/admin/system/maintenance', permission: 'system.read' },
   { method: 'put', path: '/admin/system/maintenance', permission: 'system.maintenance.write' },
+  { method: 'get', path: '/admin/system/jobs', permission: 'system.read' },
+  { method: 'get', path: '/admin/system/jobs/system/failed', permission: 'system.read' },
+  {
+    method: 'post',
+    path: '/admin/system/jobs/system/failed/no-such-job/retry',
+    permission: 'system.jobs.write',
+  },
+  { method: 'get', path: '/admin/system/errors', permission: 'system.read' },
   // P10-08 part 1 (ADR-0092): reads answer 200 (lookup without a query 400); writes with an empty
   // body / a non-provider key fail validation (400), so nothing changes.
   { method: 'get', path: '/admin/billing/plans', permission: 'plans.read' },

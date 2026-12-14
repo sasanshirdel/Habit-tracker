@@ -1,9 +1,18 @@
 import { SYSTEM_MODULE_KEYS } from '@habit/shared-types';
 import { z } from 'zod';
+import { QUEUE_NAMES } from '../../queue/index.js';
+import {
+  SYSTEM_ERROR_WINDOWS_HOURS,
+  type SystemErrorGroup,
+  type SystemErrorRecent,
+  type SystemErrorWindowHours,
+} from '../system/index.js';
+import { JOB_ID_PATTERN } from './admin-jobs.policy.js';
 
 /**
- * Admin system settings (backlog P10-12 part 1, ADR-0091): module switches and maintenance mode
- * under `/api/v1/admin/system`. Not in the OpenAPI document (ADR-0005).
+ * Admin system management under `/api/v1/admin/system` (backlog P10-12): module switches and
+ * maintenance mode (part 1, ADR-0091), background jobs and server errors (part 2, ADR-0093). Not
+ * in the OpenAPI document (ADR-0005).
  */
 
 /** `:key` — a registry key; anything else is refused (400) before the route runs. */
@@ -49,4 +58,81 @@ export interface AdminMaintenanceResponse {
   retryAfterSeconds: number | null;
   startedAt: string | null;
   updatedAt: string;
+}
+
+// --- Background jobs and server errors (P10-12 part 2, ADR-0093) ---------------------------------
+
+/** `:queue` — a queue the API knows; anything else → 400. */
+export const adminQueueParamSchema = z.enum(QUEUE_NAMES as unknown as [string, ...string[]]);
+
+/** `:jobId` — a BullMQ job id (numeric, deterministic or scheduler ids). */
+export const adminJobIdParamSchema = z.string().regex(JOB_ID_PATTERN);
+
+export const adminFailedJobsQuerySchema = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+export type AdminFailedJobsQuery = z.output<typeof adminFailedJobsQuerySchema>;
+
+export const adminSystemErrorsQuerySchema = z.strictObject({
+  hours: z
+    .enum(SYSTEM_ERROR_WINDOWS_HOURS.map(String) as [string, ...string[]])
+    .default('24')
+    .transform((v) => Number(v) as SystemErrorWindowHours),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type AdminSystemErrorsQuery = z.output<typeof adminSystemErrorsQuerySchema>;
+
+export interface AdminQueueCounts {
+  waiting: number;
+  active: number;
+  delayed: number;
+  failed: number;
+  completed: number;
+}
+
+export interface AdminQueueResponse {
+  name: string;
+  paused: boolean;
+  counts: AdminQueueCounts;
+}
+
+export interface AdminQueuesResponse {
+  items: AdminQueueResponse[];
+  /** Failed jobs are kept this many days, completed ones this many hours (queue defaults). */
+  retention: { failedDays: number; completedHours: number };
+}
+
+export interface AdminFailedJobResponse {
+  id: string;
+  name: string | null;
+  attemptsMade: number;
+  maxAttempts: number;
+  createdAt: string | null;
+  processedAt: string | null;
+  failedAt: string | null;
+  /** First line of the failure reason with personal data and secrets replaced. */
+  reason: string | null;
+  /** Top-level payload key names only — never values. */
+  payloadKeys: string[];
+}
+
+export interface AdminFailedJobsResponse {
+  queue: string;
+  items: AdminFailedJobResponse[];
+}
+
+export interface AdminJobRetryResponse {
+  queue: string;
+  id: string;
+  /** `false` when the job was no longer failed (already retried, running or done) — idempotent. */
+  retried: boolean;
+  state: string;
+}
+
+export interface AdminSystemErrorsResponse {
+  hours: number;
+  retentionDays: number;
+  total: number;
+  groups: SystemErrorGroup[];
+  recent: SystemErrorRecent[];
 }

@@ -4,6 +4,10 @@ import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { AllExceptionsFilter } from './common/errors/all-exceptions.filter.js';
+import {
+  SERVER_ERROR_RECORDER,
+  type ServerErrorRecorder,
+} from './common/errors/server-error-recorder.js';
 import { accessLogMiddleware } from './common/logging/access-log.middleware.js';
 import { createLogger } from './common/logging/json-logger.js';
 import { rawBodyMiddleware } from './common/request/raw-body.middleware.js';
@@ -31,7 +35,9 @@ export const ADMIN_PATH_PREFIX = 'admin';
  *    `ADMIN_CORS_ORIGINS` instead (P10-01);
  * 5. JSON body parser (registered after them — Nest's built-in parser is disabled for this),
  *    except under `/api/v1/billing/webhooks/`, where the raw body is captured instead (P9-07);
- * 6. global exception filter → `{ error: { code, message, details?, requestId } }`;
+ * 6. global exception filter → `{ error: { code, message, details?, requestId } }`; unexpected
+ *    5xx are also handed to the server-error recorder when the root module provides one (the
+ *    system module does — admin error view, ADR-0093);
  * 7. OpenAPI document at `/api/docs/openapi.json` when `apiDocsEnabled`, else 404 there (P1-06,
  *    ADR-0012).
  * Validation is per parameter with `ZodValidationPipe` (ADR-0009); rate limiting is a global
@@ -56,7 +62,9 @@ export function configureApp(app: NestExpressApplication): void {
   );
   app.use(`/${API_PREFIX}/${WEBHOOK_PATH_PREFIX}`, rawBodyMiddleware(WEBHOOK_BODY_LIMIT_BYTES));
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
-  app.useGlobalFilters(new AllExceptionsFilter(app.get(HttpAdapterHost)));
+  app.useGlobalFilters(
+    new AllExceptionsFilter(app.get(HttpAdapterHost), serverErrorRecorderOf(app)),
+  );
   app.setGlobalPrefix(API_PREFIX);
   const nodeEnv = config.get('NODE_ENV', { infer: true });
   const docsEnabled = apiDocsEnabled({
@@ -70,6 +78,15 @@ export function configureApp(app: NestExpressApplication): void {
     );
   }
   app.enableShutdownHooks();
+}
+
+/** The app's server-error recorder (ADR-0093), when its root module provides one. */
+function serverErrorRecorderOf(app: NestExpressApplication): ServerErrorRecorder | undefined {
+  try {
+    return app.get<ServerErrorRecorder>(SERVER_ERROR_RECORDER, { strict: false });
+  } catch {
+    return undefined; // apps built without the system module record nothing
+  }
 }
 
 export interface CreateAppOptions {

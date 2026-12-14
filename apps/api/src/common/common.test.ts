@@ -78,7 +78,14 @@ describe('mapException', () => {
   );
 
   it('does not flag deliberate 5xx states (not ready, dependency down) as unexpected', () => {
-    for (const code of ['NOT_READY', 'SERVICE_UNAVAILABLE', 'QUEUE_UNAVAILABLE'] as const) {
+    for (const code of [
+      'NOT_READY',
+      'SERVICE_UNAVAILABLE',
+      'QUEUE_UNAVAILABLE',
+      'MAINTENANCE',
+      'FEATURE_UNAVAILABLE',
+      'PAYMENT_UNAVAILABLE',
+    ] as const) {
       expect(mapException(new ApiException(503, code, 'x')).unexpected).toBe(false);
     }
     expect(mapException(new ApiException(500, 'INTERNAL_ERROR', 'x')).unexpected).toBe(true);

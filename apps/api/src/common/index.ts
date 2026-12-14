@@ -6,6 +6,15 @@ export {
 } from './errors/all-exceptions.filter.js';
 export { ApiException, codeForStatus } from './errors/api-exception.js';
 export {
+  SERVER_ERROR_METHODS,
+  SERVER_ERROR_RECORDER,
+  routeTemplateOf,
+  serverErrorEventOf,
+  type ServerErrorEvent,
+  type ServerErrorMethod,
+  type ServerErrorRecorder,
+} from './errors/server-error-recorder.js';
+export {
   decodeCursor,
   encodeCursor,
   paginate,

@@ -242,6 +242,72 @@ export interface MaintenanceSetting {
   readonly updatedAt: string;
 }
 
+/** `GET /admin/system/jobs` (P10-12 part 2, ADR-0093). */
+export interface SystemQueues {
+  readonly items: readonly {
+    readonly name: string;
+    readonly paused: boolean;
+    readonly counts: {
+      readonly waiting: number;
+      readonly active: number;
+      readonly delayed: number;
+      readonly failed: number;
+      readonly completed: number;
+    };
+  }[];
+  readonly retention: { readonly failedDays: number; readonly completedHours: number };
+}
+
+/** `GET /admin/system/jobs/:queue/failed` item: never a payload value, a redacted reason only. */
+export interface FailedJob {
+  readonly id: string;
+  readonly name: string | null;
+  readonly attemptsMade: number;
+  readonly maxAttempts: number;
+  readonly createdAt: string | null;
+  readonly processedAt: string | null;
+  readonly failedAt: string | null;
+  readonly reason: string | null;
+  readonly payloadKeys: readonly string[];
+}
+
+/** `POST /admin/system/jobs/:queue/failed/:jobId/retry`. */
+export interface JobRetryResult {
+  readonly queue: string;
+  readonly id: string;
+  readonly retried: boolean;
+  readonly state: string;
+}
+
+/** `GET /admin/system/errors`: identifiers only (route template, codes, error class). */
+export interface SystemErrors {
+  readonly hours: number;
+  readonly retentionDays: number;
+  readonly total: number;
+  readonly groups: readonly {
+    readonly method: string;
+    readonly route: string | null;
+    readonly status: number;
+    readonly code: string;
+    readonly errorClass: string | null;
+    readonly errorCode: string | null;
+    readonly count: number;
+    readonly firstSeenAt: string;
+    readonly lastSeenAt: string;
+  }[];
+  readonly recent: readonly {
+    readonly id: string;
+    readonly occurredAt: string;
+    readonly requestId: string;
+    readonly method: string;
+    readonly route: string | null;
+    readonly status: number;
+    readonly code: string;
+    readonly errorClass: string | null;
+    readonly errorCode: string | null;
+  }[];
+}
+
 /** `GET /admin/billing/plans` item (P10-08 part 1, ADR-0092). Prices in integer minor units. */
 export interface BillingPlan {
   readonly key: string;
