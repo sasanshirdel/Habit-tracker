@@ -9,6 +9,7 @@ export const NAV_ITEMS = [
   { key: 'overview', href: '/', permission: null },
   { key: 'admins', href: '/admins', permission: 'admins.read' },
   { key: 'audit', href: '/audit', permission: 'audit.read' },
+  { key: 'users', href: '/users', permission: 'users.read' },
   {
     key: 'billing',
     href: '/billing',

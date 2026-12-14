@@ -118,6 +118,7 @@
     "overview": "Overview",
     "admins": "Admins",
     "audit": "Audit log",
+    "users": "Users",
     "billing": "Billing",
     "system": "System",
     "security": "My security"
@@ -363,6 +364,68 @@
       "status": "Status",
       "any": "Any"
     }
+  },
+  "users": {
+    "title": "Users",
+    "description": "Find a customer account by its exact id or e-mail address, or page through the newest accounts. Opening an account and every search are written to the audit log.",
+    "privacy": "Only account details are shown here. Habits, check-ins, goals, tasks, journal, mood and AI conversations are never visible in the admin console.",
+    "queryLabel": "Account id or full e-mail (optional)",
+    "queryInvalid": "Enter an account id or a full e-mail address. Partial searches aren’t supported.",
+    "statusLabel": "Status",
+    "statusAll": "All",
+    "search": "Search",
+    "empty": "No matching accounts",
+    "open": "Open",
+    "more": "Load more",
+    "plan": "Plan: {plan}",
+    "freePlan": "Free plan",
+    "created": "Joined {at}",
+    "lastActive": "Last active {day} (UTC)",
+    "masked": "The e-mail address is masked for your role.",
+    "yes": "Yes",
+    "no": "No",
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "detail": {
+      "title": "Account",
+      "id": "Account id",
+      "email": "E-mail",
+      "verified": "E-mail verified",
+      "status": "Status",
+      "suspendedAt": "Suspended at",
+      "created": "Joined",
+      "locale": "Language",
+      "plan": "Plan",
+      "lastActive": "Last active (UTC day)",
+      "sessions": "Open sessions"
+    },
+    "actions": {
+      "suspend": "Suspend account",
+      "restore": "Restore account",
+      "signOut": "Sign out everywhere"
+    },
+    "confirm": {
+      "suspend": {
+        "title": "Suspend this account?",
+        "description": "The user is signed out on every device at once and can’t sign in until the account is restored. Their data is kept. This is written to the audit log."
+      },
+      "restore": {
+        "title": "Restore this account?",
+        "description": "The user can sign in again. Sessions ended by the suspension stay ended. This is written to the audit log."
+      },
+      "sign-out": {
+        "title": "Sign out everywhere?",
+        "description": "Every open session of this account ends now; the user can sign in again. This is written to the audit log."
+      }
+    },
+    "reason": "Reason (shown in the audit log)",
+    "reasonInvalid": "Enter a reason of 3 to 200 characters.",
+    "cancel": "Cancel",
+    "confirmButton": "Confirm",
+    "done": "Done. The change is recorded in the audit log.",
+    "unchanged": "Nothing to change — the account was already in that state."
   },
   "system": {
     "title": "System settings",

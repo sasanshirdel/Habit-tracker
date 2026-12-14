@@ -34,6 +34,19 @@ describe('permission-gated navigation', () => {
     expect(keys(['content.read'])).not.toContain('billing');
   });
 
+  it('shows Users only with users.read (P10-07), never to an analyst or content admin', () => {
+    expect(keys(['users.read', 'dashboard.read'])).toEqual(['overview', 'users', 'security']);
+    expect(canOpen('/users', ['users.read'])).toBe(true);
+    expect(canOpen('/users', ['dashboard.read', 'plans.read', 'content.read'])).toBe(false);
+    expect(keys(['admins.read', 'audit.read', 'users.read'])).toEqual([
+      'overview',
+      'admins',
+      'audit',
+      'users',
+      'security',
+    ]);
+  });
+
   it('shows only the self-service sections for no permissions at all', () => {
     expect(keys([])).toEqual(['overview', 'security']);
   });
