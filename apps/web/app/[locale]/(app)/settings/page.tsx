@@ -3,6 +3,7 @@ import {
   ChevronRightIcon,
   DatabaseIcon,
   HeartPulseIcon,
+  LifeBuoyIcon,
   ShieldCheckIcon,
   SparklesIcon,
   SlidersHorizontalIcon,
@@ -33,8 +34,11 @@ const PAGES: readonly {
     | 'security'
     | 'privacy'
     | 'wellbeing'
-    | 'ai';
+    | 'ai'
+    | 'help';
   icon: LucideIcon;
+  /** Defaults to `/settings/{key}`. */
+  href?: string;
 }[] = [
   { key: 'profile', icon: UserRoundIcon },
   { key: 'preferences', icon: SlidersHorizontalIcon },
@@ -44,6 +48,8 @@ const PAGES: readonly {
   { key: 'privacy', icon: DatabaseIcon },
   { key: 'wellbeing', icon: HeartPulseIcon },
   { key: 'ai', icon: SparklesIcon },
+  // P10-10 (ADR-0097): help articles and FAQ published by admins live on their own page.
+  { key: 'help', icon: LifeBuoyIcon, href: '/help' },
 ];
 
 /** Settings pages that belong to an optional module (hidden while it is switched off). */
@@ -62,6 +68,7 @@ const PAGE_MODULES: Partial<Record<(typeof PAGES)[number]['key'], 'ai_coach' | '
  * Notifications — categories, channels and quiet hours (P8-04, `/settings/notifications`);
  * Offline and devices — help on offline use, sync, device data and platform limits (P8-08,
  * `/settings/offline`);
+ * Help — articles and FAQ published by admins (P10-10, `/help`);
  * the rest are added by the features that own them
  * (ARCHITECTURE §7). Static: no user data in the server HTML (ADR-0020).
  */
@@ -74,11 +81,11 @@ export default async function SettingsPage({ params }: PageProps) {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold text-text-primary md:text-3xl">{tNav('settings')}</h1>
       <ul className="flex flex-col gap-3" data-settings-pages="">
-        {PAGES.map(({ key, icon: Icon }) => {
+        {PAGES.map(({ key, icon: Icon, href }) => {
           const item = (
             <li key={key}>
               <Link
-                href={`/settings/${key}`}
+                href={href ?? `/settings/${key}`}
                 className="flex items-center gap-4 rounded-lg border border-border bg-surface p-4 outline-none hover:bg-surface-secondary focus-visible:ring-[3px] focus-visible:ring-accent/50"
               >
                 <Icon aria-hidden="true" className="size-6 shrink-0 text-text-secondary" />
