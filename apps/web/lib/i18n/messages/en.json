@@ -898,6 +898,10 @@
       "browsersTitle": "Browser support",
       "browsersTested": "Tested in Chrome and Edge (Chromium). Safari and Firefox use the same standard features and are expected to work.",
       "browsersTime": "Time fields use your browser’s own time picker, so their digits and 12- or 24-hour format follow the browser, not the app language."
+    },
+    "help": {
+      "title": "Help",
+      "summary": "Guides and answers to common questions."
     }
   },
   "habits": {
@@ -3520,5 +3524,14 @@
       "description": "This part of the app is switched off for the moment. Your data is kept and will be here when it returns.",
       "home": "Go to overview"
     }
+  },
+  "help": {
+    "title": "Help",
+    "description": "Guides and answers to common questions, kept up to date by our team.",
+    "loading": "Loading help…",
+    "articles": "Guides",
+    "faq": "Frequently asked questions",
+    "emptyTitle": "No help articles yet",
+    "emptyDescription": "Guides and answers will appear here as our team publishes them."
   }
 }

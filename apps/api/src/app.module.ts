@@ -9,6 +9,7 @@ import { AiModule } from './modules/ai/index.js';
 import { AnalyticsModule } from './modules/analytics/index.js';
 import { BillingModule } from './modules/billing/index.js';
 import { CapturesModule } from './modules/captures/index.js';
+import { ContentModule } from './modules/content/index.js';
 import { FocusModule } from './modules/focus/index.js';
 import { NotificationsModule } from './modules/notifications/index.js';
 import { JournalModule } from './modules/journal/index.js';
@@ -62,6 +63,8 @@ import { RateLimitModule } from './rate-limit/rate-limit.module.js';
     AnalyticsModule,
     RecommendationsModule,
     AiModule,
+    // P10-10 part 1 (ADR-0097): published help content under /help.
+    ContentModule,
     // P8-03 (ADR-0069): idempotent replay of offline writes (global interceptor).
     SyncModule,
     // P8-04 (ADR-0070): in-app notifications and notification preferences.

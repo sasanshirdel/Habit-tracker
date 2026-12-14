@@ -50,9 +50,20 @@ describe('permission-gated navigation', () => {
   it('shows the AI console only with ai.read (P10-09): analysts yes, billing / support no', () => {
     expect(
       keys(['dashboard.read', 'plans.read', 'coupons.read', 'ai.read', 'content.read']),
-    ).toEqual(['overview', 'billing', 'ai', 'security']);
+    ).toEqual(['overview', 'billing', 'ai', 'content', 'security']);
     expect(canOpen('/ai', ['ai.read'])).toBe(true);
     expect(canOpen('/ai', ['users.read', 'payments.read'])).toBe(false);
+  });
+
+  it('shows Content only with content.read (P10-10): content / support / analyst yes, billing no', () => {
+    expect(keys(['content.read'])).toEqual(['overview', 'content', 'security']);
+    expect(keys(['content.read', 'content.write', 'content.publish'])).toEqual([
+      'overview',
+      'content',
+      'security',
+    ]);
+    expect(canOpen('/content', ['content.read'])).toBe(true);
+    expect(canOpen('/content', ['content.write', 'content.publish', 'plans.read'])).toBe(false);
   });
 
   it('shows only the self-service sections for no permissions at all', () => {

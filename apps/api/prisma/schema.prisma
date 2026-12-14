@@ -2726,3 +2726,49 @@ model SystemErrorEvent {
   @@index([occurredAt])
   @@map("system_error_events")
 }
+
+/// One admin-editable help-content entry (P10-10 part 1, ADR-0097): a help article or an FAQ
+/// item, named by `kind` + `slug`. Its text lives in versions; customers see only the version in
+/// status `published`. System content: no user data, not exported.
+model ContentEntry {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  /// `faq` | `help_article` (CHECK).
+  kind      String
+  /// Lower-case hyphenated words, ≤ 64 (CHECK), unique per kind.
+  slug      String
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  versions  ContentVersion[]
+
+  @@unique([kind, slug])
+  @@map("content_entries")
+}
+
+/// One version of a content entry (P10-10 part 1, ADR-0097). `draft` → `published` → `archived`;
+/// at most one draft and one published version per entry (partial unique indexes). A draft is
+/// edited in place; a published or archived version is never edited (rollback re-publishes an
+/// archived version as it was). Both languages are required (CHECKs); text is the strict text
+/// format (plain text, `- ` lists, `**bold**`; no HTML — validated by the API, CHECK refuses `<`
+/// followed by a letter, `/`, `!` or `?`).
+model ContentVersion {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  entryId     String       @map("entry_id") @db.Uuid
+  entry       ContentEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  /// 1, 2, 3 … per entry.
+  version     Int
+  /// `draft` | `published` | `archived` (CHECK).
+  status      String
+  titleEn     String       @map("title_en")
+  titleFa     String       @map("title_fa")
+  bodyEn      String       @map("body_en")
+  bodyFa      String       @map("body_fa")
+  /// Position in its list (ascending, then slug).
+  sortOrder   Int          @default(0) @map("sort_order")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  publishedAt DateTime?    @map("published_at") @db.Timestamptz(3)
+
+  @@unique([entryId, version])
+  @@index([status])
+  @@map("content_versions")
+}

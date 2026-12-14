@@ -213,6 +213,15 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'GET /admin/ai/users/:userId/usage': 'mfa',
   'GET /admin/ai/prompts': 'mfa',
   'POST /admin/ai/prompts/:key/activate': 'mfa',
+  // P10-10 part 1 (ADR-0097): help content administration.
+  'GET /admin/content/entries': 'mfa',
+  'GET /admin/content/entries/:entryId': 'mfa',
+  'POST /admin/content/entries': 'mfa',
+  'PUT /admin/content/entries/:entryId/draft': 'mfa',
+  'POST /admin/content/entries/:entryId/draft/discard': 'mfa',
+  'POST /admin/content/entries/:entryId/publish': 'mfa',
+  'POST /admin/content/entries/:entryId/rollback': 'mfa',
+  'POST /admin/content/entries/:entryId/unpublish': 'mfa',
 };
 
 /**
@@ -289,6 +298,20 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
   'GET /admin/ai/users/:userId/usage': { permission: 'ai.read', stepUp: false },
   'GET /admin/ai/prompts': { permission: 'ai.read', stepUp: false },
   'POST /admin/ai/prompts/:key/activate': { permission: 'ai.config.write', stepUp: true },
+  'GET /admin/content/entries': { permission: 'content.read', stepUp: false },
+  'GET /admin/content/entries/:entryId': { permission: 'content.read', stepUp: false },
+  'POST /admin/content/entries': { permission: 'content.write', stepUp: false },
+  'PUT /admin/content/entries/:entryId/draft': { permission: 'content.write', stepUp: false },
+  'POST /admin/content/entries/:entryId/draft/discard': {
+    permission: 'content.write',
+    stepUp: false,
+  },
+  'POST /admin/content/entries/:entryId/publish': { permission: 'content.publish', stepUp: false },
+  'POST /admin/content/entries/:entryId/rollback': { permission: 'content.publish', stepUp: false },
+  'POST /admin/content/entries/:entryId/unpublish': {
+    permission: 'content.publish',
+    stepUp: false,
+  },
 };
 
 /**

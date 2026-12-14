@@ -82,6 +82,14 @@ export const ADMIN_AUDIT_ACTIONS = [
   'admin.ai.config_changed',
   'admin.ai.prompt_activated',
   'admin.ai.user_usage_viewed',
+  // Help content (P10-10 part 1, ADR-0097): entries created, drafts saved / discarded, versions
+  // published, rolled back to, unpublished.
+  'admin.content.entry_created',
+  'admin.content.draft_saved',
+  'admin.content.draft_discarded',
+  'admin.content.published',
+  'admin.content.rolled_back',
+  'admin.content.unpublished',
   // Authorization refusals after MFA: missing permission, undeclared route, stale step-up.
   'admin.access.denied',
 ] as const;

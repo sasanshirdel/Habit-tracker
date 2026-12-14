@@ -569,3 +569,9 @@ export {
   type SystemModuleKey,
   type SystemStatusResponse,
 } from './system.js';
+export {
+  CONTENT_KINDS,
+  type ContentKind,
+  type HelpContentItem,
+  type HelpContentResponse,
+} from './content.js';

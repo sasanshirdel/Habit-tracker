@@ -36,6 +36,7 @@
     "NOT_FOUND": "Not found.",
     "INVALID_CURSOR": "This page of results is no longer valid. Apply the filters again.",
     "VALIDATION_FAILED": "Some fields are not valid. Check them and try again.",
+    "CONFLICT": "This was changed by someone else since you opened it. Reload the page and try again.",
     "SERVICE_UNAVAILABLE": "This isn't available right now.",
     "ADMIN_MFA_REQUIRED": "Finish the second sign-in step first.",
     "ADMIN_MFA_INVALID_CODE": "That code didn't work.",
@@ -123,6 +124,7 @@
     "users": "Users",
     "billing": "Billing",
     "ai": "AI",
+    "content": "Content",
     "system": "System",
     "security": "My security"
   },
@@ -705,5 +707,88 @@
     "lastSeen": "Last {at}",
     "requestId": "Request {id}",
     "refresh": "Refresh"
+  },
+  "content": {
+    "title": "Help content",
+    "description": "Help articles and FAQ that signed-in customers read on the Help page. Drafts are private; customers see only the published version.",
+    "format": "Plain text only: separate paragraphs with a blank line, start list lines with \"- \", wrap bold text in **double asterisks**. HTML, links and images are refused. Both languages are required.",
+    "list": {
+      "title": "Entries",
+      "new": "New entry",
+      "empty": "No help content yet.",
+      "open": "Open",
+      "notPublished": "Not published",
+      "published": "Published v{version}",
+      "draft": "Draft v{version}"
+    },
+    "kind": {
+      "faq": "FAQ",
+      "help_article": "Help article"
+    },
+    "status": {
+      "draft": "draft",
+      "published": "published",
+      "archived": "archived"
+    },
+    "new": {
+      "title": "New entry",
+      "kind": "Kind",
+      "slug": "Slug",
+      "slugHint": "Lower-case letters and digits joined by single hyphens, e.g. export-my-data. It can't be changed later.",
+      "create": "Create draft"
+    },
+    "editor": {
+      "title": "Entry {slug}",
+      "titleEn": "Title (English)",
+      "titleFa": "Title (Persian)",
+      "bodyEn": "Text (English)",
+      "bodyFa": "Text (Persian)",
+      "sortOrder": "Sort order",
+      "preview": "Preview as customers will see it",
+      "editingDraft": "You are editing draft v{version}.",
+      "newDraft": "Saving creates a new draft from this text; the published version stays live until you publish.",
+      "readOnly": "You can read this content but not change it.",
+      "saveBeforePublish": "Save the draft first — you publish exactly the saved version you previewed."
+    },
+    "problems": {
+      "markup_not_allowed": "HTML-like markup isn't allowed. Use plain text, \"- \" lists and **bold**.",
+      "control_character": "Control characters aren't allowed.",
+      "bidi_control": "Direction-override characters aren't allowed.",
+      "line_break_not_allowed": "A title is a single line.",
+      "invalid": "Enter a value within the allowed length or range."
+    },
+    "actions": {
+      "save": "Save draft",
+      "discard": "Discard draft",
+      "publish": "Publish v{version}",
+      "unpublish": "Unpublish",
+      "rollback": "Roll back to v{version}"
+    },
+    "versions": {
+      "title": "Versions",
+      "row": "v{version} · {status} · {at}",
+      "rollbackHint": "Rolling back publishes that archived version again exactly as it was."
+    },
+    "confirm": {
+      "publish": {
+        "title": "Publish v{version}?",
+        "description": "Customers see this version on the Help page right away. The current published version is archived. This is written to the audit log."
+      },
+      "rollback": {
+        "title": "Roll back to v{version}?",
+        "description": "This archived version becomes the published one again, right away. This is written to the audit log."
+      },
+      "unpublish": {
+        "title": "Unpublish this entry?",
+        "description": "Customers stop seeing it right away. Its versions are kept and it can be published again. This is written to the audit log."
+      }
+    },
+    "reason": "Reason (shown in the audit log)",
+    "reasonInvalid": "Enter a reason of 3 to 200 characters.",
+    "cancel": "Cancel",
+    "confirmButton": "Confirm",
+    "saved": "Draft saved.",
+    "done": "Done. The change is recorded in the audit log.",
+    "unchanged": "Nothing changed — this request was already applied."
   }
 }
