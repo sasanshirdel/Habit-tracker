@@ -94,6 +94,8 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   ADMIN_PLAN_CHANGE_REFUSED: 'This plan change is not possible for the account now.',
   PLAN_NOT_GRANTABLE: 'This plan cannot be granted.',
   ACCOUNT_SUSPENDED: 'This account is suspended.',
+  ADMIN_PLAN_EDIT_REFUSED: 'This plan change is not possible now.',
+  ADMIN_COUPON_REFUSED: 'This coupon change is not possible.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

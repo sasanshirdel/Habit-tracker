@@ -5,6 +5,8 @@ import { ADMIN_AUTHENTICATOR } from '../../common/auth/index.js';
 import type { Env } from '../../config/env.js';
 import { BillingModule } from '../billing/index.js';
 import { LOGIN_THROTTLE_STORE, LoginThrottle, type LoginThrottleStore } from '../identity/index.js';
+import { AdminBillingOpsController } from './admin-billing-ops.controller.js';
+import { AdminBillingOpsService } from './admin-billing-ops.service.js';
 import { AdminBillingController } from './admin-billing.controller.js';
 import { AdminBillingService } from './admin-billing.service.js';
 import { AdminAuditController } from './admin-audit.controller.js';
@@ -62,6 +64,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminDashboardController,
     AdminSystemController,
     AdminBillingController,
+    AdminBillingOpsController,
     AdminUsersController,
   ],
   providers: [
@@ -94,6 +97,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminSystemService,
     AdminJobsService,
     AdminBillingService,
+    AdminBillingOpsService,
     AdminUsersService,
     AdminSessionService,
     AdminAuthService,

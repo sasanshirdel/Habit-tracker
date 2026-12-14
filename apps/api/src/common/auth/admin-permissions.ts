@@ -47,7 +47,9 @@ export const ADMIN_PERMISSIONS = {
   'payments.refund': { stepUp: true, ownerOnly: false },
   'payments.providers.write': { stepUp: true, ownerOnly: false },
   'coupons.read': { stepUp: false, ownerOnly: false },
-  'coupons.write': { stepUp: false, ownerOnly: false },
+  // Create / deactivate coupons over HTTP (P10-08 part 2, ADR-0095): a coupon changes what
+  // customers pay, so it needs a fresh step-up like every other money-affecting write.
+  'coupons.write': { stepUp: true, ownerOnly: false },
   // AI management console (P10-09).
   'ai.read': { stepUp: false, ownerOnly: false },
   'ai.config.write': { stepUp: true, ownerOnly: false },

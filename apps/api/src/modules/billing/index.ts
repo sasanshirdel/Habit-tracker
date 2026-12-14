@@ -110,8 +110,13 @@ export {
   CouponAdminError,
   createCoupon,
   deactivateCoupon,
+  deactivateCouponIn,
+  insertCouponIn,
   listCoupons,
+  parseCouponTerms,
   type CouponCreateInput,
+  type CouponListing,
+  type CouponTerms,
 } from './coupon-admin.js';
 export {
   gatewayOpen,

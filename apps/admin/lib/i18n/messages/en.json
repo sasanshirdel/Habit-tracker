@@ -56,7 +56,9 @@
     "ADMIN_PLAN_CHANGE_REFUSED": "This plan change isn’t possible for the account right now.",
     "PLAN_NOT_GRANTABLE": "This plan can’t be granted (unknown, unpublished or the free plan).",
     "PASSKEY_CANCELLED": "The passkey request was cancelled or timed out.",
-    "PASSKEY_UNSUPPORTED": "This browser can't use passkeys here."
+    "PASSKEY_UNSUPPORTED": "This browser can't use passkeys here.",
+    "ADMIN_PLAN_EDIT_REFUSED": "This plan change is not possible right now.",
+    "ADMIN_COUPON_REFUSED": "This coupon change is not possible."
   },
   "recoveryCodes": {
     "title": "Recovery codes",

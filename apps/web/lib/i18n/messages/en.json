@@ -370,7 +370,9 @@
     "SYSTEM_MODULE_LOCKED": "This part of the app cannot be switched off.",
     "ADMIN_PLAN_CHANGE_REFUSED": "This plan change is not possible for the account right now.",
     "PLAN_NOT_GRANTABLE": "This plan cannot be granted.",
-    "ACCOUNT_SUSPENDED": "This account is suspended. Contact support if you think this is a mistake."
+    "ACCOUNT_SUSPENDED": "This account is suspended. Contact support if you think this is a mistake.",
+    "ADMIN_PLAN_EDIT_REFUSED": "This plan change is not possible right now.",
+    "ADMIN_COUPON_REFUSED": "This coupon change is not possible."
   },
   "status": {
     "title": "System status",

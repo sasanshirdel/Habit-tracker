@@ -40,7 +40,8 @@ import { AdminBillingService, type BillingActor } from './admin-billing.service.
  * - `GET plans` (`plans.read`) — plans, versions, entitlements and prices (read-only; a price
  *   change is a new plan version — there is no price write route).
  * - `GET subscriptions` (`subscriptions.read`), `GET payments` (`payments.read`) — newest first,
- *   filters, `?cursor=` / `?limit=`.
+ *   filters, `?cursor=` / `?limit=`; audited `admin.billing.records_viewed` since part 2
+ *   (ADR-0095).
  * - `GET gateways` (`payments.read`), `PUT gateways/:provider` `{ enabled }`
  *   (`payments.providers.write`: Owner / Super Admin, step-up) — on/off only; never a credential.
  * - `GET users/lookup?userId=|email=` (`subscriptions.read`) — one account's billing by exact id or
@@ -61,16 +62,18 @@ export class AdminBillingController {
   @Get('subscriptions')
   subscriptions(
     @Query(new ZodValidationPipe(adminSubscriptionsQuerySchema)) query: AdminSubscriptionsQuery,
+    @CurrentAdmin() admin: AdminPrincipal,
   ): Promise<AdminPage<AdminSubscriptionView>> {
-    return this.billing.subscriptions(query);
+    return this.billing.subscriptions(actorOf(admin), query);
   }
 
   @RequireAdminPermission('payments.read')
   @Get('payments')
   payments(
     @Query(new ZodValidationPipe(adminPaymentsQuerySchema)) query: AdminPaymentsQuery,
+    @CurrentAdmin() admin: AdminPrincipal,
   ): Promise<AdminPage<AdminPaymentView>> {
-    return this.billing.payments(query);
+    return this.billing.payments(actorOf(admin), query);
   }
 
   @RequireAdminPermission('payments.read')
@@ -122,6 +125,6 @@ export class AdminBillingController {
   }
 }
 
-function actorOf(admin: AdminPrincipal): BillingActor {
+export function actorOf(admin: AdminPrincipal): BillingActor {
   return { adminId: admin.adminId, sessionId: admin.sessionId, role: admin.role };
 }
