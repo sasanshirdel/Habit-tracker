@@ -66,6 +66,31 @@ describe('permission-gated navigation', () => {
     expect(canOpen('/content', ['content.write', 'content.publish', 'plans.read'])).toBe(false);
   });
 
+  it('shows Support only with support.tickets.read (P10-11): support / super / owner, not others', () => {
+    expect(keys(['support.tickets.read', 'support.tickets.reply'])).toEqual([
+      'overview',
+      'support',
+      'security',
+    ]);
+    expect(
+      keys([
+        'dashboard.read',
+        'users.read',
+        'users.suspend',
+        'users.support_access',
+        'subscriptions.read',
+        'support.tickets.read',
+        'support.tickets.reply',
+        'content.read',
+      ]),
+    ).toEqual(['overview', 'users', 'billing', 'content', 'support', 'security']);
+    expect(canOpen('/support', ['support.tickets.read'])).toBe(true);
+    expect(canOpen('/support', ['support.tickets.reply', 'users.read', 'content.read'])).toBe(
+      false,
+    );
+    expect(keys(['content.read', 'ai.read', 'plans.read'])).not.toContain('support');
+  });
+
   it('shows only the self-service sections for no permissions at all', () => {
     expect(keys([])).toEqual(['overview', 'security']);
   });

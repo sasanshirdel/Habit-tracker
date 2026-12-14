@@ -125,6 +125,7 @@
     "billing": "Billing",
     "ai": "AI",
     "content": "Content",
+    "support": "Support",
     "system": "System",
     "security": "My security"
   },
@@ -790,5 +791,54 @@
     "saved": "Draft saved.",
     "done": "Done. The change is recorded in the audit log.",
     "unchanged": "Nothing changed — this request was already applied."
+  },
+  "support": {
+    "title": "Support tickets",
+    "description": "Customer requests to the support team. Every queue and ticket you open is recorded in the audit log.",
+    "scope": "A ticket shows only what the customer wrote here. It does not give access to their habits, journal or AI conversations.",
+    "queue": {
+      "title": "Queue",
+      "status": "Status",
+      "all": "All statuses",
+      "assigned": "Assigned",
+      "anyone": "Anyone",
+      "me": "Assigned to me",
+      "unassigned": "Unassigned",
+      "empty": "No tickets match these filters.",
+      "open": "Open",
+      "mine": "yours"
+    },
+    "status": {
+      "open": "Open",
+      "pending": "Waiting on customer",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "category": {
+      "account": "Account",
+      "billing": "Billing",
+      "bug": "Problem",
+      "feature": "Idea",
+      "other": "Other"
+    },
+    "thread": {
+      "masked": "masked",
+      "unassigned": "Not assigned to anyone.",
+      "assignedToMe": "Assigned to you.",
+      "assignedToOther": "Assigned to another admin.",
+      "customer": "Customer",
+      "you": "You",
+      "support": "Support",
+      "release": "Release",
+      "assignMe": "Assign to me",
+      "statusLabel": "Change status",
+      "setStatus": "Save status",
+      "closed": "This ticket is closed. Reopen it to reply.",
+      "replyLabel": "Reply",
+      "replyHint": "Plain text only. The customer sees it as a reply from Support.",
+      "invalid": "Write 1–4,000 characters of plain text, without HTML or special control characters.",
+      "send": "Send reply",
+      "readOnly": "Your role can read tickets but not reply or change them."
+    }
   }
 }
