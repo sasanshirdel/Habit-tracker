@@ -618,3 +618,57 @@ export interface AiConsolePrompt {
     readonly createdAt: string;
   }[];
 }
+
+// ── Help content (P10-10 part 1, ADR-0097) ──────────────────────────────────────────────────
+
+export type ContentEntryKind = 'faq' | 'help_article';
+export type ContentVersionStatus = 'draft' | 'published' | 'archived';
+
+/** The bilingual text of one version — the body of `POST entries` / `PUT entries/:id/draft`. */
+export interface ContentDraftText {
+  readonly titleEn: string;
+  readonly titleFa: string;
+  readonly bodyEn: string;
+  readonly bodyFa: string;
+  readonly sortOrder: number;
+}
+
+export interface ContentVersion extends ContentDraftText {
+  readonly version: number;
+  readonly status: ContentVersionStatus;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly publishedAt: string | null;
+}
+
+/** `GET /admin/content/entries` item. */
+export interface ContentEntrySummary {
+  readonly id: string;
+  readonly kind: ContentEntryKind;
+  readonly slug: string;
+  /** The version customers see, or `null` (never published / unpublished). */
+  readonly publishedVersion: number | null;
+  readonly draftVersion: number | null;
+  readonly titleEn: string;
+  readonly titleFa: string;
+  readonly sortOrder: number;
+  readonly updatedAt: string;
+}
+
+/** `GET /admin/content/entries/:id` — every version's full text, newest first. */
+export interface ContentEntry {
+  readonly id: string;
+  readonly kind: ContentEntryKind;
+  readonly slug: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly publishedVersion: number | null;
+  readonly draftVersion: number | null;
+  readonly versions: readonly ContentVersion[];
+}
+
+/** Every content write answers this; `changed: false` = the request key was already used. */
+export interface ContentWriteResult {
+  readonly changed: boolean;
+  readonly entry: ContentEntry;
+}
