@@ -122,6 +122,7 @@
     "audit": "Audit log",
     "users": "Users",
     "billing": "Billing",
+    "ai": "AI",
     "system": "System",
     "security": "My security"
   },
@@ -512,6 +513,102 @@
     "confirmButton": "Confirm",
     "done": "Done. The change is recorded in the audit log.",
     "unchanged": "Nothing to change — the account was already in that state."
+  },
+  "ai": {
+    "title": "AI",
+    "description": "The AI provider, model, limits and usage. Changes apply to the next AI call, without a redeploy.",
+    "privacy": "This page shows aggregates only: counts, tokens, cost and error codes. Nobody's conversations or messages are ever shown here, and API keys are never displayed.",
+    "yes": "Yes",
+    "no": "No",
+    "provider": {
+      "title": "Provider",
+      "running": "AI is available to customers.",
+      "notConfigured": "No AI provider is configured on the server, so AI is off. Choosing a provider is a server configuration change.",
+      "switchedOff": "AI is switched off by an admin: every AI request is refused until it is switched on again.",
+      "id": "Configured provider",
+      "apiKey": "API key configured",
+      "apiKeyHint": "Keys live in the server's secret store and are never shown.",
+      "model": "Model in use"
+    },
+    "killSwitch": {
+      "title": "AI coach module",
+      "on": "On",
+      "off": "Off",
+      "manage": "Change on the System page"
+    },
+    "settings": {
+      "title": "Runtime settings",
+      "explain": "Leave a field empty to use the server's environment value. Saving needs a reason and a fresh second-factor check, and is recorded in the audit log.",
+      "readOnly": "You can view these settings; changing them needs the AI configuration permission.",
+      "updatedAt": "Last changed {at} (UTC)",
+      "neverChanged": "Never changed: the environment values apply.",
+      "providerEnabled": "Provider switched on",
+      "model": "Model",
+      "modelDefault": "Environment default ({model})",
+      "fields": {
+        "dailyRequests": "Requests per user per day",
+        "dailyTokens": "Tokens per user per day",
+        "monthlyRequests": "Requests per user per month",
+        "monthlyTokens": "Tokens per user per month",
+        "ratePerMinute": "Requests per user per minute",
+        "budgetMonthlyMicros": "Monthly budget (micro-units of the cost currency)"
+      },
+      "hint": "Environment: {environment} · in force: {effective}",
+      "noCap": "no cap",
+      "invalidNumber": "Enter a whole number in the allowed range, or leave it empty.",
+      "reason": "Reason for the change",
+      "reasonInvalid": "Give a reason of 3 to 200 characters.",
+      "save": "Save settings",
+      "saved": "Saved. The next AI call uses the new settings.",
+      "unchanged": "This request was already applied; nothing changed."
+    },
+    "plans": {
+      "title": "Plan quotas",
+      "explain": "Monthly limits set by each plan win over the global monthly limit. They change through a new plan version on the Billing page.",
+      "plan": "Plan",
+      "monthlyRequests": "Requests per month",
+      "monthlyTokens": "Tokens per month",
+      "global": "Global limit",
+      "empty": "No published plan."
+    },
+    "usage": {
+      "title": "Usage",
+      "period": "Period",
+      "today": "Today",
+      "days": "Last {count} days",
+      "explain": "Whole UTC days. Cost is an estimate from the configured prices, per currency.",
+      "requests": "Requests",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "blocked": "Refused by limits",
+      "contentRefused": "Refused by content policy",
+      "tokens": "Tokens",
+      "cost": "Estimated cost",
+      "users": "Users",
+      "byModel": "By model",
+      "model": "Provider · model",
+      "errors": "Errors",
+      "noErrors": "No errors in this period.",
+      "byDay": "By day",
+      "day": "Day (UTC)",
+      "empty": "No AI usage in this period."
+    },
+    "user": {
+      "title": "One account's usage",
+      "explain": "Counts for one account in the last 30 days, by account id only. Every lookup is recorded in the audit log.",
+      "id": "Account id",
+      "lookUp": "Show usage",
+      "invalid": "Enter a full account id."
+    },
+    "prompts": {
+      "title": "Prompt versions",
+      "explain": "Stored prompt versions (the text itself is not shown here). Activating an older version rolls back; it needs a reason and a fresh second-factor check.",
+      "reason": "Reason for activating a version",
+      "version": "Version {version} · {length} characters · {at}",
+      "active": "Active",
+      "activate": "Activate version {version}",
+      "empty": "No stored prompt versions."
+    }
   },
   "system": {
     "title": "System settings",

@@ -126,16 +126,17 @@ export class AiCoachService {
   // ---- settings -------------------------------------------------------------------------------
 
   async settings(userId: string): Promise<AiSettings> {
-    const [row, conversationCount] = await Promise.all([
+    const [row, conversationCount, available] = await Promise.all([
       this.prisma.aiSettings.findUnique({ where: { userId } }),
       this.prisma.aiConversation.count({ where: { userId } }),
+      this.gateway.available(),
     ]);
     return {
       enabled: row?.enabled ?? false,
       consentedAt: row?.consentedAt?.toISOString() ?? null,
       sources: sourcesOf(row),
       conversationCount,
-      available: this.gateway.provider.enabled,
+      available,
     };
   }
 

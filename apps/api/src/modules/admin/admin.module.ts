@@ -3,8 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { DiscoveryModule } from '@nestjs/core';
 import { ADMIN_AUTHENTICATOR } from '../../common/auth/index.js';
 import type { Env } from '../../config/env.js';
+import { AiModule } from '../ai/index.js';
 import { BillingModule } from '../billing/index.js';
 import { LOGIN_THROTTLE_STORE, LoginThrottle, type LoginThrottleStore } from '../identity/index.js';
+import { AdminAiController } from './admin-ai.controller.js';
+import { AdminAiService } from './admin-ai.service.js';
 import { AdminBillingOpsController } from './admin-billing-ops.controller.js';
 import { AdminBillingOpsService } from './admin-billing-ops.service.js';
 import { AdminBillingController } from './admin-billing.controller.js';
@@ -44,7 +47,9 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  * switches and maintenance mode under `/api/v1/admin/system` (P10-12, ADR-0091), billing
  * administration under `/api/v1/admin/billing` (P10-08 part 1, ADR-0092; uses the billing module's
  * lifecycle service and payment registry), user management under `/api/v1/admin/users` (P10-07
- * part 1, ADR-0094; uses the identity module's `SessionService` to revoke sessions), and the
+ * part 1, ADR-0094; uses the identity module's `SessionService` to revoke sessions), the AI
+ * management console under `/api/v1/admin/ai` (P10-09 part 1, ADR-0096; uses the AI module's
+ * gateway settings, config and prompt service), and the
  * {@link ADMIN_AUTHENTICATOR} the global `AuthGuard` calls for every admin route.
  *
  * `@Global()` only so the identity module's `AuthGuard` can inject {@link ADMIN_AUTHENTICATOR} (a
@@ -54,7 +59,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  */
 @Global()
 @Module({
-  imports: [DiscoveryModule, BillingModule],
+  imports: [DiscoveryModule, BillingModule, AiModule],
   controllers: [
     AdminAuthController,
     AdminMfaController,
@@ -66,6 +71,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminBillingController,
     AdminBillingOpsController,
     AdminUsersController,
+    AdminAiController,
   ],
   providers: [
     {
@@ -99,6 +105,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminBillingService,
     AdminBillingOpsService,
     AdminUsersService,
+    AdminAiService,
     AdminSessionService,
     AdminAuthService,
     AdminPasskeyService,

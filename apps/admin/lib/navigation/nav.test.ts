@@ -47,6 +47,14 @@ describe('permission-gated navigation', () => {
     ]);
   });
 
+  it('shows the AI console only with ai.read (P10-09): analysts yes, billing / support no', () => {
+    expect(
+      keys(['dashboard.read', 'plans.read', 'coupons.read', 'ai.read', 'content.read']),
+    ).toEqual(['overview', 'billing', 'ai', 'security']);
+    expect(canOpen('/ai', ['ai.read'])).toBe(true);
+    expect(canOpen('/ai', ['users.read', 'payments.read'])).toBe(false);
+  });
+
   it('shows only the self-service sections for no permissions at all', () => {
     expect(keys([])).toEqual(['overview', 'security']);
   });

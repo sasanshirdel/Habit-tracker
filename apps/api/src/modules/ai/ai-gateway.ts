@@ -14,6 +14,13 @@ import {
 import type { AiErrorDetails, AiUsageResponse } from '@habit/shared-types';
 import { ApiException } from '../../common/errors/api-exception.js';
 import type { RateLimitStore } from '../../rate-limit/index.js';
+import {
+  effectiveAiSettings,
+  NO_AI_OVERRIDES,
+  providerWithModel,
+  type AiEffectiveSettings,
+  type AiRuntimeSource,
+} from './ai-runtime-settings.js';
 import { aiUsagePeriods, nextUtcMonth, secondsUntil } from './ai-usage.periods.js';
 import type { AiSettlement, AiUsageStore } from './ai-usage.store.js';
 
@@ -74,6 +81,13 @@ export interface AiGatewayDeps {
    * (unit tests) the env limits apply to everyone, as before.
    */
   readonly planLimits?: (userId: string) => Promise<AiPlanLimits>;
+  /**
+   * P10-09 (ADR-0096): the super-admin's runtime overrides (provider off, model, global limits,
+   * rate, budget), read on every call. Without it (unit tests) the environment applies as before.
+   */
+  readonly runtime?: AiRuntimeSource;
+  /** The server-configured models an override may select (`AiConfig.modelOptions`). */
+  readonly modelOptions?: readonly string[];
 }
 
 /** Monthly AI limits a plan grants; `null` = unlimited by the plan (the env cap still applies). */
@@ -131,11 +145,24 @@ export class AiGateway {
     return this.deps.provider;
   }
 
+  /** The settings in force now: the environment with the admin's runtime overrides applied. */
+  async settings(): Promise<AiEffectiveSettings> {
+    const { provider, policy, runtime, modelOptions } = this.deps;
+    const overrides = runtime ? await runtime.read() : NO_AI_OVERRIDES;
+    return effectiveAiSettings(provider, policy, modelOptions ?? [], overrides);
+  }
+
+  /** Whether AI calls can run now (configured provider, not switched off by an admin). */
+  async available(): Promise<boolean> {
+    if (!this.deps.provider.enabled) return false;
+    return (await this.settings()).enabled;
+  }
+
   async run<T extends AiResultMeta>(
     context: AiRunContext,
     call: (provider: AiProvider) => Promise<T>,
   ): Promise<T> {
-    const { provider, store, policy } = this.deps;
+    const { store, policy } = this.deps;
     if (!(AI_FEATURES as readonly string[]).includes(context.feature)) {
       throw new RangeError('Unknown AI feature');
     }
@@ -146,11 +173,20 @@ export class AiGateway {
     if (!Number.isSafeInteger(estimate) || estimate < 1) {
       throw new RangeError('estimatedTokens must be a positive integer');
     }
-    if (!provider.enabled) {
+    if (!this.deps.provider.enabled) {
       throw aiError(HttpStatus.SERVICE_UNAVAILABLE, 'AI_UNAVAILABLE', 'AI is not available.', {
         reason: 'disabled',
       });
     }
+    // 1b. The admin's runtime settings (ADR-0096): read once per call, so a change applies to the
+    // next call in every process. A provider switched off by an admin records nothing, like `none`.
+    const settings = await this.settings();
+    if (!settings.enabled) {
+      throw aiError(HttpStatus.SERVICE_UNAVAILABLE, 'AI_UNAVAILABLE', 'AI is not available.', {
+        reason: 'disabled_by_admin',
+      });
+    }
+    const provider = providerWithModel(this.deps.provider, settings.model);
     const now = this.now();
     const model = provider.model;
     const base = {
@@ -178,7 +214,7 @@ export class AiGateway {
 
     // 2. Budget kill switch (cheap read; the reservation below re-checks it atomically).
     const budgetMonth = `${now.toISOString().slice(0, 7)}-01`;
-    const cap = policy.budgetMonthlyMicros;
+    const cap = settings.budgetMonthlyMicros;
     if (
       cap !== null &&
       (cap === 0 || (await store.budgetSpent(budgetMonth, policy.currency)) >= cap)
@@ -197,7 +233,7 @@ export class AiGateway {
         retryAfterSeconds: 5,
       });
     }
-    if (hit.count > policy.ratePerMinute) {
+    if (hit.count > settings.ratePerMinute) {
       await blocked('blocked_rate', 'AI_RATE_LIMITED');
       throw aiError(HttpStatus.TOO_MANY_REQUESTS, 'AI_RATE_LIMITED', 'Too many AI requests.', {
         retryAfterSeconds: Math.max(1, Math.ceil(hit.resetMs / 1000)),
@@ -223,7 +259,7 @@ export class AiGateway {
       requestId: context.requestId ?? randomUUID(),
       tokens: estimate,
       micros: reservedMicros,
-      limits: await this.limitsFor(context.userId),
+      limits: await this.limitsFor(context.userId, settings),
       budgetMicros: cap,
       periods,
     });
@@ -315,13 +351,14 @@ export class AiGateway {
 
   /** The user's usage vs limits for today and this month (no cost shown to users). */
   async usage(userId: string): Promise<AiUsageResponse> {
-    const { store, policy, provider } = this.deps;
+    const { store } = this.deps;
+    const settings = await this.settings();
     const prefs = await store.preferences(userId);
     const periods = aiUsagePeriods(this.now(), prefs.timeZone, prefs.calendar);
     const counters = await store.counters(userId, periods);
-    const limits = await this.limitsFor(userId);
+    const limits = await this.limitsFor(userId, settings);
     return {
-      enabled: provider.enabled,
+      enabled: settings.enabled,
       timeZone: periods.timeZone,
       calendar: periods.calendar,
       today: {
@@ -334,17 +371,18 @@ export class AiGateway {
         requests: { used: counters.month.requests, limit: limits.monthlyRequests },
         tokens: { used: counters.month.tokens, limit: limits.monthlyTokens },
       },
-      ratePerMinute: policy.ratePerMinute,
+      ratePerMinute: settings.ratePerMinute,
     };
   }
 
   /**
-   * The quota limits for one user: daily limits from env (ADR-0062); monthly limits from the
-   * user's plan when it sets them (P9-02, ADR-0075), else from env. With the seeded free plan
-   * (1,000 requests, 1,000,000 tokens) this equals the ADR-0062 defaults.
+   * The quota limits for one user: daily limits from the admin's override or env (ADR-0062,
+   * ADR-0096); monthly limits from the user's plan when it sets them (P9-02, ADR-0075), else the
+   * admin's override or env. With the seeded free plan (1,000 requests, 1,000,000 tokens) and no
+   * override this equals the ADR-0062 defaults.
    */
-  private async limitsFor(userId: string): Promise<AiQuotaLimits> {
-    const base = this.deps.policy.limits;
+  private async limitsFor(userId: string, settings: AiEffectiveSettings): Promise<AiQuotaLimits> {
+    const base = settings.limits;
     if (!this.deps.planLimits) return base;
     const plan = await this.deps.planLimits(userId);
     return {

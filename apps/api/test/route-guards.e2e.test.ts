@@ -206,6 +206,13 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'POST /admin/users/:userId/suspend': 'mfa',
   'POST /admin/users/:userId/restore': 'mfa',
   'POST /admin/users/:userId/sign-out': 'mfa',
+  // P10-09 part 1 (ADR-0096): AI management console.
+  'GET /admin/ai/config': 'mfa',
+  'PUT /admin/ai/config': 'mfa',
+  'GET /admin/ai/usage': 'mfa',
+  'GET /admin/ai/users/:userId/usage': 'mfa',
+  'GET /admin/ai/prompts': 'mfa',
+  'POST /admin/ai/prompts/:key/activate': 'mfa',
 };
 
 /**
@@ -275,6 +282,13 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
   'POST /admin/users/:userId/suspend': { permission: 'users.suspend', stepUp: true },
   'POST /admin/users/:userId/restore': { permission: 'users.suspend', stepUp: true },
   'POST /admin/users/:userId/sign-out': { permission: 'users.suspend', stepUp: true },
+  'GET /admin/ai/config': { permission: 'ai.read', stepUp: false },
+  'PUT /admin/ai/config': { permission: 'ai.config.write', stepUp: true },
+  'GET /admin/ai/usage': { permission: 'ai.read', stepUp: false },
+  // Also needs `users.read`, checked by the service (one account's counts, audited).
+  'GET /admin/ai/users/:userId/usage': { permission: 'ai.read', stepUp: false },
+  'GET /admin/ai/prompts': { permission: 'ai.read', stepUp: false },
+  'POST /admin/ai/prompts/:key/activate': { permission: 'ai.config.write', stepUp: true },
 };
 
 /**

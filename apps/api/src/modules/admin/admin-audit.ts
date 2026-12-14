@@ -77,6 +77,11 @@ export const ADMIN_AUDIT_ACTIONS = [
   'admin.users.suspended',
   'admin.users.restored',
   'admin.users.signed_out',
+  // AI management console (P10-09 part 1, ADR-0096): runtime AI settings changed, a prompt
+  // version activated, one account's AI usage counts viewed (audited like other customer reads).
+  'admin.ai.config_changed',
+  'admin.ai.prompt_activated',
+  'admin.ai.user_usage_viewed',
   // Authorization refusals after MFA: missing permission, undeclared route, stale step-up.
   'admin.access.denied',
 ] as const;
@@ -146,7 +151,14 @@ const SECRET_WORDS = new Set([
 ]);
 
 /** Keys that contain a secret word but are known not to carry one. */
-const SAFE_KEYS = new Set(['reason', 'method', 'factor']);
+const SAFE_KEYS = new Set([
+  'reason',
+  'method',
+  'factor',
+  // AI token-count limits (P10-09, ADR-0096): numbers of tokens, not credentials.
+  'dailyTokens',
+  'monthlyTokens',
+]);
 
 function keyWords(key: string): string[] {
   return key

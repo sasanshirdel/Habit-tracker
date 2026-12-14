@@ -32,8 +32,9 @@ export class AiController {
     responses: { 200: { description: 'The AI status.', schema: aiStatusSchema } },
   })
   @Get('status')
-  status(): AiStatusResponse {
-    return { enabled: this.ai.enabled, provider: this.ai.name };
+  async status(): Promise<AiStatusResponse> {
+    // P10-09 (ADR-0096): `enabled` is false too while an admin has switched the provider off.
+    return { enabled: await this.gateway.available(), provider: this.ai.name };
   }
 
   @ApiDoc({
