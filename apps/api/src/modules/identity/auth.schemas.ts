@@ -85,16 +85,6 @@ export const sessionResponseSchema = component(
   },
 );
 
-export const accountSuspendedErrorSchema = component(
-  errorEnvelopeWith(z.literal('ACCOUNT_SUSPENDED'), z.unknown().optional()),
-  {
-    id: 'AccountSuspendedError',
-    description:
-      '403 `ACCOUNT_SUSPENDED`: the password was right but an administrator suspended the ' +
-      'account (P10-07, ADR-0094). Never answered for a wrong password or an unknown address.',
-  },
-);
-
 export const invalidCredentialsErrorSchema = component(
   errorEnvelopeWith(z.literal('INVALID_CREDENTIALS'), z.unknown().optional()),
   {

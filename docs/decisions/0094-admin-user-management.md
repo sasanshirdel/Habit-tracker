@@ -82,7 +82,8 @@ writes must be authorised, re-authenticated, explained, audited and safe to repe
     request key and the step-up prompt. fa / en identical keys, logical CSS, a standing note that
     content is never shown.
 11. Routes are admin-only, not in the OpenAPI document (ADR-0005); the customer login route's
-    OpenAPI entry documents the new 403. No new dependency.
+    OpenAPI description mentions the new 403 (its 403 response entry stays the documented CSRF
+    refusal). No new dependency.
 
 ## Alternatives considered
 

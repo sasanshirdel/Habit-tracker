@@ -432,6 +432,7 @@ describe('AuthService enumeration resistance (no database)', () => {
     id: '0190d7a0-0000-7000-8000-000000000001',
     email: 'sara@example.com',
     emailVerifiedAt: null,
+    suspendedAt: null as Date | null,
     passwordCredential: { passwordHash: 'STORED' },
   };
 
@@ -458,6 +459,20 @@ describe('AuthService enumeration resistance (no database)', () => {
       kind: 'invalid-credentials',
     });
     expect(verify).toHaveBeenCalledTimes(1);
+  });
+
+  it('a suspended account with the right password opens no session (P10-07)', async () => {
+    const { service, sessions } = setup({ ...account, suspendedAt: new Date() });
+    expect(
+      await service.login({ email: account.email, password: 'right password' }, 'previous-token'),
+    ).toEqual({ kind: 'suspended' });
+    expect(sessions.create).not.toHaveBeenCalled();
+    expect(sessions.revokeToken).not.toHaveBeenCalled();
+    // A wrong password stays the one invalid-credentials answer, suspended or not.
+    const wrong = setup({ ...account, suspendedAt: new Date() });
+    expect(
+      await wrong.service.login({ email: account.email, password: 'wrong' }, undefined),
+    ).toEqual({ kind: 'invalid-credentials' });
   });
 
   it('opens a session and rotates a presented one on success', async () => {

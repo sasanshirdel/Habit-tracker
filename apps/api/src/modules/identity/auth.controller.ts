@@ -18,7 +18,6 @@ import { RateLimit } from '../../rate-limit/index.js';
 import {
   confirmEmailBodySchema,
   emailVerifiedResponseSchema,
-  accountSuspendedErrorSchema,
   invalidCredentialsErrorSchema,
   invalidTokenErrorSchema,
   verificationEmailAcceptedResponseSchema,
@@ -100,7 +99,8 @@ export class AuthController {
     description:
       `Opens a new session and sets it as a cookie. ${COOKIE_NOTE} A session cookie sent with ` +
       'the request is revoked (rotation on sign-in). Wrong address and wrong password get the ' +
-      'same 401. Rate limits: class `auth` per client address, plus a progressive lockout per ' +
+      'same 401. A right password for an account an administrator suspended answers 403 ' +
+      '`ACCOUNT_SUSPENDED` (no session). Rate limits: class `auth` per client address, plus a progressive lockout per ' +
       'submitted address (5 consecutive failures → 1 min, doubling to 15 min; `policy: ' +
       '"login-account"`).',
     responses: {
@@ -113,12 +113,6 @@ export class AuthController {
       401: {
         description: 'Unknown address or wrong password (`INVALID_CREDENTIALS`).',
         schema: invalidCredentialsErrorSchema,
-      },
-      403: {
-        description:
-          'Right password, but the account is suspended by an administrator ' +
-          '(`ACCOUNT_SUSPENDED`); no session is opened.',
-        schema: accountSuspendedErrorSchema,
       },
       429: {
         description:
