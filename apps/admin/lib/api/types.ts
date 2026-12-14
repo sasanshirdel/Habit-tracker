@@ -431,3 +431,96 @@ export interface AdminUserActionResult {
   readonly changed: boolean;
   readonly user: AdminUserDetail;
 }
+
+/** `GET /admin/billing/operations/reconciliation` (P10-08 part 2, ADR-0095). */
+export interface BillingReconciliation {
+  readonly asOf: string;
+  readonly schedule: string;
+  readonly policy: {
+    readonly maxChecks: number;
+    readonly pendingAfterMinutes: number;
+    readonly webhookRetentionDays: number;
+  };
+  readonly payments: {
+    readonly pending: number;
+    readonly dueForCheck: number;
+    readonly unreconciled: number;
+    readonly oldestPendingAt: string | null;
+    readonly failedLast7Days: number;
+  };
+  readonly webhooks: {
+    readonly stuck: number;
+    readonly failed: number;
+    readonly dead: number;
+    readonly received: number;
+  };
+}
+
+/** A webhook event of the operations view: identifiers only, never a payload or a key. */
+export interface BillingWebhookEvent {
+  readonly id: string;
+  readonly provider: string;
+  readonly providerEventId: string;
+  readonly providerRef: string;
+  readonly kind: string;
+  readonly purpose: string;
+  readonly status: string;
+  readonly errorCode: string | null;
+  readonly attempts: number;
+  readonly nextAttemptAt: string | null;
+  readonly amountMinor: number | null;
+  readonly currency: string | null;
+  readonly userId: string | null;
+  readonly paymentId: string | null;
+  readonly occurredAt: string;
+  readonly receivedAt: string;
+  readonly processedAt: string | null;
+}
+
+/** A failed / pending payment of the operations view. */
+export interface BillingProblemPayment {
+  readonly id: string;
+  readonly userId: string;
+  readonly provider: string;
+  readonly providerRef: string;
+  readonly purpose: string;
+  readonly status: string;
+  readonly amountMinor: number;
+  readonly refundedMinor: number;
+  readonly currency: string;
+  readonly failureCode: string | null;
+  readonly checkAttempts: number;
+  readonly nextCheckAt: string | null;
+  readonly createdAt: string;
+  readonly settledAt: string | null;
+}
+
+/** `GET /admin/billing/coupons` item. Amounts in integer minor units (IRR rials, USD cents). */
+export interface BillingCoupon {
+  readonly id: string;
+  readonly code: string;
+  readonly kind: string;
+  readonly percentOff: number | null;
+  readonly amountOffIrr: number | null;
+  readonly amountOffUsd: number | null;
+  readonly planKeys: readonly string[];
+  readonly intervals: readonly string[];
+  readonly validFrom: string | null;
+  readonly validUntil: string | null;
+  readonly maxRedemptions: number | null;
+  readonly perUserLimit: number;
+  readonly firstTimeOnly: boolean;
+  readonly active: boolean;
+  readonly claimed: number;
+  readonly redeemed: number;
+  readonly description: string | null;
+  readonly createdBy: string;
+  readonly createdAt: string;
+  readonly deactivatedAt: string | null;
+}
+
+/** The answer of a part 2 write: whether this request changed anything, and the item now. */
+export interface BillingChange<T> {
+  readonly changed: boolean;
+  readonly item: T;
+}

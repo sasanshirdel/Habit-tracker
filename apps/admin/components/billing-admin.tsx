@@ -9,34 +9,31 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  EmptyState,
   Input,
   Label,
   NativeSelect,
   Skeleton,
 } from '@habit/ui';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { adminApi } from '@/lib/api/admin-api';
 import type {
   BillingAccount,
   BillingGateway,
-  BillingPage,
   BillingPayment,
   BillingPlan,
   BillingSubscription,
 } from '@/lib/api/types';
 import { formatMinor } from '@/lib/dashboard/money';
 import { hasPermission } from '@/lib/navigation/nav';
+import { BillingOperations, CouponsSection, PlanDraftControls } from './billing-operations';
+import { Code, PagedList, newRequestKey, usePagedList, validReason } from './billing-shared';
 import { ErrorAlert } from './error-text';
 import { useDateTime } from './format';
 import { useSession } from './session-provider';
 import { StepUpCancelled, useStepUp } from './step-up-provider';
 
-/** A fresh idempotency key for one grant / revoke attempt (a retried request reuses it). */
-function newRequestKey(): string {
-  return globalThis.crypto.randomUUID();
-}
+export { validReason };
 
 /** Whole days 1–366 from a text field, else `undefined`. */
 export function grantDaysOf(text: string): number | undefined {
@@ -44,12 +41,6 @@ export function grantDaysOf(text: string): number | undefined {
   if (!/^\d+$/.test(trimmed)) return undefined;
   const days = Number(trimmed);
   return days >= 1 && days <= 366 ? days : undefined;
-}
-
-/** Whether `text` is a plausible reason: 3–200 characters after trimming. */
-export function validReason(text: string): boolean {
-  const length = Array.from(text.trim()).length;
-  return length >= 3 && length <= 200;
 }
 
 /** `?userId=` for a UUID, else `?email=` (exact match only; the API does no fuzzy search). */
@@ -62,21 +53,16 @@ export function lookupQuery(text: string): { userId: string } | { email: string 
   return null;
 }
 
-function Code({ children }: { children: string }) {
-  return (
-    <span className="font-mono text-xs" dir="ltr">
-      {children}
-    </span>
-  );
-}
-
 /**
- * Billing administration (P10-08 part 1, ADR-0092). Each part shows only with its read permission:
+ * Billing administration (P10-08 part 1, ADR-0092; part 2, ADR-0095). Each part shows only with its
+ * read permission:
  * payment gateways (`payments.read`; on/off with `payments.providers.write` — Owner / Super Admin —
  * and a fresh step-up; only "configured: yes/no", never a credential), plans and prices
  * (`plans.read`, read-only: prices of a published version never change), one account's billing by
  * exact id or e-mail (`subscriptions.read`; grant / revoke a plan with `subscriptions.adjust`,
- * step-up and a reason), recent subscriptions and payments. The API enforces all of it.
+ * step-up and a reason), recent subscriptions and payments. Part 2: plan draft versions (create /
+ * publish / discard with `plans.write`), coupons (`coupons.read`; create / deactivate with
+ * `coupons.write`) and the operations views (`payments.read`). The API enforces all of it.
  */
 export function BillingAdmin() {
   const t = useTranslations('billing');
@@ -96,7 +82,9 @@ export function BillingAdmin() {
       {can('subscriptions.read') ? (
         <AccountSection canAdjust={can('subscriptions.adjust')} />
       ) : null}
-      {can('plans.read') ? <PlansSection /> : null}
+      {can('plans.read') ? <PlansSection canWrite={can('plans.write')} /> : null}
+      {can('coupons.read') ? <CouponsSection canWrite={can('coupons.write')} /> : null}
+      {can('payments.read') ? <BillingOperations /> : null}
       {can('subscriptions.read') ? <SubscriptionsSection /> : null}
       {can('payments.read') ? <PaymentsSection /> : null}
     </section>
@@ -195,7 +183,7 @@ function GatewaysSection({ canSwitch }: { canSwitch: boolean }) {
   );
 }
 
-function PlansSection() {
+function PlansSection({ canWrite }: { canWrite: boolean }) {
   const t = useTranslations('billing.plans');
   const locale = useLocale();
   const [plans, setPlans] = useState<readonly BillingPlan[] | null>(null);
@@ -259,6 +247,16 @@ function PlansSection() {
                   </li>
                 ))}
               </ul>
+              {canWrite ? (
+                <PlanDraftControls
+                  plan={plan}
+                  onChange={(updated) =>
+                    setPlans(
+                      (list) => list?.map((p) => (p.key === updated.key ? updated : p)) ?? list,
+                    )
+                  }
+                />
+              ) : null}
             </li>
           ))}
         </ul>
@@ -551,38 +549,6 @@ function AccountSection({ canAdjust }: { canAdjust: boolean }) {
   );
 }
 
-function usePagedList<T>(path: string, filter: Record<string, string>) {
-  const [items, setItems] = useState<readonly T[] | null>(null);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const key = JSON.stringify(filter);
-
-  const load = useCallback(
-    async (after: string | null) => {
-      try {
-        const query: Record<string, string> = JSON.parse(key) as Record<string, string>;
-        const page = await adminApi.get<BillingPage<T>>(path, {
-          ...query,
-          ...(after ? { cursor: after } : {}),
-        });
-        setItems((list) => (after && list ? [...list, ...page.items] : page.items));
-        setCursor(page.nextCursor);
-        setError(null);
-      } catch (caught) {
-        setError(caught);
-      }
-    },
-    [path, key],
-  );
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads from the API
-    void load(null);
-  }, [load]);
-
-  return { items, cursor, error, more: () => void load(cursor) };
-}
-
 function SubscriptionsSection() {
   const t = useTranslations('billing.subscriptions');
   const [status, setStatus] = useState('');
@@ -652,39 +618,5 @@ function PaymentsSection() {
       </div>
       <PagedList list={list} render={(row) => <PaymentRow row={row} />} />
     </section>
-  );
-}
-
-function PagedList<T extends { id: string }>({
-  list,
-  render,
-}: {
-  list: { items: readonly T[] | null; cursor: string | null; error: unknown; more: () => void };
-  render: (row: T) => React.ReactNode;
-}) {
-  const t = useTranslations('billing');
-  if (list.items === null) {
-    return list.error ? <ErrorAlert error={list.error} /> : <Skeleton className="h-16 w-full" />;
-  }
-  return (
-    <>
-      <ErrorAlert error={list.error} />
-      {list.items.length === 0 ? (
-        <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} />
-      ) : (
-        <ul className="divide-y divide-border rounded-md border border-border text-sm">
-          {list.items.map((row) => (
-            <li key={row.id} className="p-3">
-              {render(row)}
-            </li>
-          ))}
-        </ul>
-      )}
-      {list.cursor ? (
-        <Button type="button" variant="outline" onClick={list.more}>
-          {t('more')}
-        </Button>
-      ) : null}
-    </>
   );
 }

@@ -5,7 +5,12 @@ import { userEvent } from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
-import type { BillingAccount, BillingGateway, BillingPlan } from '@/lib/api/types';
+import type {
+  BillingAccount,
+  BillingGateway,
+  BillingPlan,
+  BillingReconciliation,
+} from '@/lib/api/types';
 import { messages } from '@/lib/i18n/messages';
 import { BillingAdmin, grantDaysOf, lookupQuery, validReason } from './billing-admin';
 
@@ -83,6 +88,21 @@ const plans: BillingPlan[] = [
   },
 ];
 
+// Part 2 (ADR-0095): payments.read also shows the operations views.
+const reconciliation: BillingReconciliation = {
+  asOf: '2026-12-14T10:00:00.000Z',
+  schedule: '33 * * * *',
+  policy: { maxChecks: 10, pendingAfterMinutes: 15, webhookRetentionDays: 90 },
+  payments: {
+    pending: 0,
+    dueForCheck: 0,
+    unreconciled: 0,
+    oldestPendingAt: null,
+    failedLast7Days: 0,
+  },
+  webhooks: { stuck: 0, failed: 0, dead: 0, received: 0 },
+};
+
 const freeAccount: BillingAccount = {
   userId: USER,
   current: null,
@@ -131,6 +151,7 @@ beforeEach(() => {
     if (path.endsWith('/gateways')) return Promise.resolve({ items: gateways });
     if (path.endsWith('/plans')) return Promise.resolve({ items: plans });
     if (path.endsWith('/users/lookup')) return Promise.resolve(freeAccount);
+    if (path.endsWith('/operations/reconciliation')) return Promise.resolve(reconciliation);
     return Promise.resolve({ items: [], nextCursor: null });
   });
 });
@@ -227,7 +248,9 @@ describe('BillingAdmin', () => {
             ? { items: gateways }
             : path.endsWith('/plans')
               ? { items: plans }
-              : { items: [], nextCursor: null },
+              : path.endsWith('/operations/reconciliation')
+                ? reconciliation
+                : { items: [], nextCursor: null },
       ),
     );
     http.post.mockResolvedValue(freeAccount);
