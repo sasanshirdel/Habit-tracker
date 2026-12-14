@@ -227,9 +227,10 @@ export function ContentAdmin() {
   );
 }
 
-function problemText(t: ReturnType<typeof useTranslations>, problem: string | undefined) {
+function ProblemText({ problem }: { problem: ContentTextProblem | 'invalid' | undefined }) {
+  const t = useTranslations('content.problems');
   if (!problem) return null;
-  return <p className="text-xs text-danger">{t(`problems.${problem}`)}</p>;
+  return <p className="text-xs text-danger">{t(problem)}</p>;
 }
 
 const TEXTAREA =
@@ -269,7 +270,7 @@ function DraftFields({
                 aria-invalid={problems[title] ? true : undefined}
                 onChange={(event) => onChange(title, event.target.value)}
               />
-              {problemText(t, problems[title])}
+              <ProblemText problem={problems[title]} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor={`content-${body}`}>{t(`editor.${body}`)}</Label>
@@ -285,7 +286,7 @@ function DraftFields({
                 aria-invalid={problems[body] ? true : undefined}
                 onChange={(event) => onChange(body, event.target.value)}
               />
-              {problemText(t, problems[body])}
+              <ProblemText problem={problems[body]} />
             </div>
           </div>
         ))}
@@ -301,7 +302,7 @@ function DraftFields({
           aria-invalid={problems.sortOrder ? true : undefined}
           onChange={(event) => onChange('sortOrder', event.target.value)}
         />
-        {problemText(t, problems.sortOrder)}
+        <ProblemText problem={problems.sortOrder} />
       </div>
       <section className="space-y-2" aria-labelledby="content-preview-heading">
         <h3 id="content-preview-heading" className="font-semibold">
