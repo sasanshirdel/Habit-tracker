@@ -190,6 +190,12 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'GET /admin/billing/users/lookup': 'mfa',
   'POST /admin/billing/users/:userId/plan/grant': 'mfa',
   'POST /admin/billing/users/:userId/plan/revoke': 'mfa',
+  // P10-07 part 1 (ADR-0094): user management.
+  'GET /admin/users': 'mfa',
+  'GET /admin/users/:userId': 'mfa',
+  'POST /admin/users/:userId/suspend': 'mfa',
+  'POST /admin/users/:userId/restore': 'mfa',
+  'POST /admin/users/:userId/sign-out': 'mfa',
 };
 
 /**
@@ -239,6 +245,11 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
     permission: 'subscriptions.adjust',
     stepUp: true,
   },
+  'GET /admin/users': { permission: 'users.read', stepUp: false },
+  'GET /admin/users/:userId': { permission: 'users.read', stepUp: false },
+  'POST /admin/users/:userId/suspend': { permission: 'users.suspend', stepUp: true },
+  'POST /admin/users/:userId/restore': { permission: 'users.suspend', stepUp: true },
+  'POST /admin/users/:userId/sign-out': { permission: 'users.suspend', stepUp: true },
 };
 
 /**
