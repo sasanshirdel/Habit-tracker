@@ -77,16 +77,6 @@ describe('billing administration part 2 (real PostgreSQL + Redis, fake provider)
     return req;
   }
 
-  function customer(method: 'get' | 'post', path: string, who: Customer) {
-    const agent = http();
-    const req = agent[method](`/api/v1${path}`)
-      .set('X-Forwarded-For', freshIp())
-      .set('Cookie', who.cookie)
-      .set('Origin', WEB_ORIGIN);
-    if (method !== 'get') req.set('X-CSRF-Token', who.csrf);
-    return req;
-  }
-
   function rotated(res: request.Response): AdminSession {
     const token = cookieFrom(res.headers['set-cookie'], '__Host-admin_session');
     if (!token) throw new Error('no rotated cookie');
