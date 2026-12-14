@@ -58,10 +58,27 @@ describe('AI configuration', () => {
     [{ AI_MAX_RETRIES: '6' }, 'AI_MAX_RETRIES'],
     [{ AI_MODEL: 'bad model!' }, 'AI_MODEL'],
     [{ AI_REPAIR_INVALID_OUTPUT: 'maybe' }, 'AI_REPAIR_INVALID_OUTPUT'],
+    [{ AI_MODEL_OPTIONS: 'fake-2,bad model!' }, 'AI_MODEL_OPTIONS'],
+    [
+      { AI_MODEL_OPTIONS: Array.from({ length: 21 }, (_, i) => `m${i}`).join(',') },
+      'AI_MODEL_OPTIONS',
+    ],
   ])('rejects %o', (raw, key) => {
     const result = aiEnvSchema.safeParse(raw);
     expect(result.success).toBe(false);
     expect(result.error!.issues.map((i) => i.path[0])).toContain(key);
+  });
+
+  it('model options (ADR-0096): the configured model first, no duplicates, none without a model', () => {
+    expect(configOf({}).modelOptions).toEqual(['fake-1']);
+    expect(
+      configOf({ AI_MODEL: 'fake-large', AI_MODEL_OPTIONS: ' fake-1 , fake-large,,fake-2 ' })
+        .modelOptions,
+    ).toEqual(['fake-large', 'fake-1', 'fake-2']);
+    expect(configOf({ AI_MODEL_OPTIONS: 'fake-2' }, 'production').modelOptions).toEqual([]);
+    expect(JSON.parse(JSON.stringify(configOf({ AI_MODEL_OPTIONS: 'fake-2' })))).toMatchObject({
+      modelOptions: ['fake-1', 'fake-2'],
+    });
   });
 
   it('refuses the fake provider in production', () => {
