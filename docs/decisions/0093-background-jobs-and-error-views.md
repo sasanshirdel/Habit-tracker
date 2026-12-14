@@ -45,7 +45,9 @@ audited and safe to repeat.
 4. **Error store** — additive migration `20270116090000_system_error_events`: one row per request
    that ended in an **unexpected** 5xx (the exception filter's `unexpected` errors; known states
    such as `NOT_READY`, `SERVICE_UNAVAILABLE`, `QUEUE_UNAVAILABLE`, `AI_UNAVAILABLE` and every 4xx
-   are not stored). Columns: time, request id, method, the matched **route template**
+   are not stored; this PR adds the operator-chosen states `MAINTENANCE`, `FEATURE_UNAVAILABLE`
+   and `PAYMENT_UNAVAILABLE` to the filter's expected codes, so they are neither logged with a stack
+   nor stored). Columns: time, request id, method, the matched **route template**
    (`/api/v1/habits/:id` — never the concrete URL or its query string), status, API error code, the
    thrown value's class name and an optional identifier-like driver code (`P2034`,
    `ECONNREFUSED`). **No message, stack trace, body, header, client address or user / session id

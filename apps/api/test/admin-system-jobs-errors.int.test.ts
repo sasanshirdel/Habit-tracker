@@ -413,6 +413,9 @@ describe('admin jobs and error views (real PostgreSQL + Redis)', () => {
 
   describe('error view', () => {
     it('stores unexpected 5xx as identifiers only — route template, never the URL or query', async () => {
+      // Earlier files of the run may have recorded their own unexpected errors: start empty.
+      await errorEvents.settled();
+      await db.systemErrorEvent.deleteMany();
       const res = await http()
         .get(`/api/v1/error-view-test/boom/abc123?email=${encodeURIComponent(PERSONAL_EMAIL)}`)
         .set('X-Forwarded-For', freshIp())

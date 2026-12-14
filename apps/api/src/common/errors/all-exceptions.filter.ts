@@ -115,6 +115,12 @@ const EXPECTED_SERVER_CODES: ReadonlySet<ApiErrorCode> = new Set([
   'QUEUE_UNAVAILABLE',
   'AI_BUDGET_EXHAUSTED',
   'AI_UNAVAILABLE',
+  // Operator-chosen states (P10-12, ADR-0091 / ADR-0093): maintenance, a module switched off, a
+  // payment gateway switched off or not configured. Every request during maintenance would
+  // otherwise log a stack and fill the admin error view.
+  'MAINTENANCE',
+  'FEATURE_UNAVAILABLE',
+  'PAYMENT_UNAVAILABLE',
 ]);
 
 export interface MappedError {
