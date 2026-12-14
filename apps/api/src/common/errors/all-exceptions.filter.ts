@@ -93,6 +93,7 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   SYSTEM_MODULE_LOCKED: 'Core modules cannot be switched off.',
   ADMIN_PLAN_CHANGE_REFUSED: 'This plan change is not possible for the account now.',
   PLAN_NOT_GRANTABLE: 'This plan cannot be granted.',
+  ACCOUNT_SUSPENDED: 'This account is suspended.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */

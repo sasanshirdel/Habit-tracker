@@ -12,6 +12,8 @@ import { AdminAuditService } from './admin-audit.service.js';
 import { AdminDashboardController } from './admin-dashboard.controller.js';
 import { AdminDashboardService } from './admin-dashboard.service.js';
 import { AdminSystemController } from './admin-system.controller.js';
+import { AdminUsersController } from './admin-users.controller.js';
+import { AdminUsersService } from './admin-users.service.js';
 import { AdminJobsService } from './admin-jobs.service.js';
 import { AdminSystemService } from './admin-system.service.js';
 import { AdminAuthController } from './admin-auth.controller.js';
@@ -39,7 +41,8 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  * aggregate-only owner dashboard metrics under `/api/v1/admin/dashboard` (P10-06, ADR-0090), module
  * switches and maintenance mode under `/api/v1/admin/system` (P10-12, ADR-0091), billing
  * administration under `/api/v1/admin/billing` (P10-08 part 1, ADR-0092; uses the billing module's
- * lifecycle service and payment registry), and the
+ * lifecycle service and payment registry), user management under `/api/v1/admin/users` (P10-07
+ * part 1, ADR-0094; uses the identity module's `SessionService` to revoke sessions), and the
  * {@link ADMIN_AUTHENTICATOR} the global `AuthGuard` calls for every admin route.
  *
  * `@Global()` only so the identity module's `AuthGuard` can inject {@link ADMIN_AUTHENTICATOR} (a
@@ -59,6 +62,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminDashboardController,
     AdminSystemController,
     AdminBillingController,
+    AdminUsersController,
   ],
   providers: [
     {
@@ -90,6 +94,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminSystemService,
     AdminJobsService,
     AdminBillingService,
+    AdminUsersService,
     AdminSessionService,
     AdminAuthService,
     AdminPasskeyService,

@@ -61,6 +61,13 @@ export const ADMIN_AUDIT_ACTIONS = [
   'admin.billing.gateway_changed',
   'admin.billing.plan_granted',
   'admin.billing.plan_revoked',
+  // User management (P10-07 part 1, ADR-0094): directory searches and profile reads are audited
+  // (reads of customer records, unlike the audit viewer); suspend / restore / forced sign-out.
+  'admin.users.searched',
+  'admin.users.viewed',
+  'admin.users.suspended',
+  'admin.users.restored',
+  'admin.users.signed_out',
   // Authorization refusals after MFA: missing permission, undeclared route, stale step-up.
   'admin.access.denied',
 ] as const;

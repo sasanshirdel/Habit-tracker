@@ -15,7 +15,9 @@ import { VerificationResendThrottle } from './verification-resend-throttle.js';
 
 export type LoginResult =
   | { readonly kind: 'signed-in'; readonly user: AuthenticatedUser; readonly token: string }
-  | { readonly kind: 'invalid-credentials' };
+  | { readonly kind: 'invalid-credentials' }
+  /** Right password, but an administrator suspended the account (P10-07, ADR-0094). */
+  | { readonly kind: 'suspended' };
 
 /**
  * Email/password registration and sign-in (backlog P2-02, ADR-0018).
@@ -139,6 +141,7 @@ export class AuthService {
         id: true,
         email: true,
         emailVerifiedAt: true,
+        suspendedAt: true,
         passwordCredential: { select: { passwordHash: true } },
       },
     });
@@ -151,6 +154,9 @@ export class AuthService {
     }
 
     await this.throttle.recordSuccess(input.email);
+    // Suspended (P10-07): said only after the password verified, so it reveals nothing to someone
+    // who does not know it; no session is opened and the planted cookie stays as it was.
+    if (user.suspendedAt !== null) return { kind: 'suspended' };
     if (verification.needsRehash) await this.upgradeHash(user.id, input.password);
     if (previousToken !== undefined) await this.sessions.revokeToken(previousToken, 'rotated');
     const { token } = await this.sessions.create(user.id, client);

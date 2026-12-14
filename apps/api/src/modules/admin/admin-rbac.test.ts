@@ -45,6 +45,7 @@ const EXPECTED: Record<AdminPermissionName, string> = {
   'users.read': 'OSBP',
   'users.suspend': 'OSP',
   'users.support_access': 'OSP',
+  'users.email.read': 'OS',
   'plans.read': 'OSBA',
   'plans.write': 'OSB',
   'subscriptions.read': 'OSBP',

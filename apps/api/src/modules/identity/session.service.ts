@@ -29,7 +29,13 @@ export interface ActiveSession {
 }
 
 /** Why sessions were ended (subset of `SessionRevocationReason` set by this service). */
-type RevocationReason = 'sign_out' | 'sign_out_everywhere' | 'rotated' | 'revoked_by_user';
+type RevocationReason =
+  | 'sign_out'
+  | 'sign_out_everywhere'
+  | 'rotated'
+  | 'revoked_by_user'
+  | 'admin_suspended'
+  | 'admin_signed_out';
 
 /** The security event to write with a revocation, and the client that asked for it (P2-08). */
 interface RevocationAudit {
@@ -197,7 +203,8 @@ export class SessionService {
 
   /**
    * The active session for a presented token: not revoked, before its absolute expiry, used within
-   * the idle timeout, and belonging to an account that is not deleted. Refreshes `last_used_at`
+   * the idle timeout, and belonging to an account that is neither deleted nor suspended (P10-07:
+   * suspension revokes the sessions too; this check also covers a race with that revocation). Refreshes `last_used_at`
    * at most once per {@link SESSION_TOUCH_INTERVAL_MS}.
    */
   async resolve(presented: unknown, now = new Date()): Promise<ActiveSession | null> {
@@ -211,13 +218,14 @@ export class SessionService {
         expiresAt: true,
         lastUsedAt: true,
         revokedAt: true,
-        user: { select: { deletedAt: true, emailVerifiedAt: true } },
+        user: { select: { deletedAt: true, suspendedAt: true, emailVerifiedAt: true } },
       },
     });
     if (
       !session ||
       session.revokedAt !== null ||
       session.user.deletedAt !== null ||
+      session.user.suspendedAt !== null ||
       session.expiresAt.getTime() <= now.getTime() ||
       session.lastUsedAt.getTime() + SESSION_IDLE_TIMEOUT_MS <= now.getTime()
     ) {
@@ -283,5 +291,23 @@ export class SessionService {
       if (audit) await this.events.record(tx, userId, audit.event, audit.client, now);
       return count;
     });
+  }
+
+  /**
+   * Ends every open session of a user inside the caller's transaction (administrative
+   * suspension and forced sign-out, P10-07 / ADR-0094). Returns how many were ended. No customer
+   * security event is written (the admin audit log records the action).
+   */
+  async revokeAllForUserIn(
+    tx: IdentityDb,
+    userId: string,
+    reason: Extract<RevocationReason, 'admin_suspended' | 'admin_signed_out'>,
+    now = new Date(),
+  ): Promise<number> {
+    const { count } = await tx.userSession.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: now, revokedReason: reason },
+    });
+    return count;
   }
 }

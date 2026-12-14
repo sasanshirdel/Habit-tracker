@@ -44,7 +44,7 @@ import { AdminBillingService, type BillingActor } from './admin-billing.service.
  * - `GET gateways` (`payments.read`), `PUT gateways/:provider` `{ enabled }`
  *   (`payments.providers.write`: Owner / Super Admin, step-up) — on/off only; never a credential.
  * - `GET users/lookup?userId=|email=` (`subscriptions.read`) — one account's billing by exact id or
- *   e-mail; `POST users/:userId/plan/grant` `{ planKey, days, reason, requestKey }` and
+ *   e-mail (audited `admin.users.viewed` with `via: billing` since P10-07, ADR-0094); `POST users/:userId/plan/grant` `{ planKey, days, reason, requestKey }` and
  *   `POST users/:userId/plan/revoke` `{ reason, requestKey }` (`subscriptions.adjust`, step-up).
  */
 @AdminController('billing')
@@ -94,8 +94,9 @@ export class AdminBillingController {
   @Get('users/lookup')
   lookup(
     @Query(new ZodValidationPipe(adminBillingUserLookupSchema)) query: AdminBillingUserLookup,
+    @CurrentAdmin() admin: AdminPrincipal,
   ): Promise<AdminBillingAccountView> {
-    return this.billing.lookup(query);
+    return this.billing.lookup(actorOf(admin), query);
   }
 
   @RequireAdminPermission('subscriptions.adjust')

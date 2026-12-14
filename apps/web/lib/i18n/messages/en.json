@@ -369,7 +369,8 @@
     "MAINTENANCE": "We are doing maintenance right now. Please try again shortly.",
     "SYSTEM_MODULE_LOCKED": "This part of the app cannot be switched off.",
     "ADMIN_PLAN_CHANGE_REFUSED": "This plan change is not possible for the account right now.",
-    "PLAN_NOT_GRANTABLE": "This plan cannot be granted."
+    "PLAN_NOT_GRANTABLE": "This plan cannot be granted.",
+    "ACCOUNT_SUSPENDED": "This account is suspended. Contact support if you think this is a mistake."
   },
   "status": {
     "title": "System status",

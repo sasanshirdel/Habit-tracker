@@ -35,6 +35,9 @@ export const ADMIN_PERMISSIONS = {
   'users.read': { stepUp: false, ownerOnly: false },
   'users.suspend': { stepUp: true, ownerOnly: false },
   'users.support_access': { stepUp: true, ownerOnly: false },
+  // See a customer's full e-mail address in the admin user views (P10-07 part 1, ADR-0094); without
+  // it the address is masked. Owner / Super Admin only (ROADMAP decision #84).
+  'users.email.read': { stepUp: false, ownerOnly: false },
   // Plans, subscriptions, payments, coupons (P10-08).
   'plans.read': { stepUp: false, ownerOnly: false },
   'plans.write': { stepUp: true, ownerOnly: false },

@@ -118,6 +118,13 @@ const MFA_ROUTES: {
     path: `/admin/billing/users/${ANY_ID}/plan/revoke`,
     permission: 'subscriptions.adjust',
   },
+  // P10-07 part 1 (ADR-0094): the list answers 200, an unknown id 404, writes with an empty body
+  // fail validation (400), so nothing changes.
+  { method: 'get', path: '/admin/users', permission: 'users.read' },
+  { method: 'get', path: `/admin/users/${ANY_ID}`, permission: 'users.read' },
+  { method: 'post', path: `/admin/users/${ANY_ID}/suspend`, permission: 'users.suspend' },
+  { method: 'post', path: `/admin/users/${ANY_ID}/restore`, permission: 'users.suspend' },
+  { method: 'post', path: `/admin/users/${ANY_ID}/sign-out`, permission: 'users.suspend' },
 ];
 
 /** An admin route that forgot its permission declaration. */

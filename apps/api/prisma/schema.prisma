@@ -90,6 +90,10 @@ enum SessionRevocationReason {
   account_deleted
   /// Ended from another session's device list (P2-08): one session, or "all other devices".
   revoked_by_user
+  /// The account was suspended by an administrator (P10-07, ADR-0094).
+  admin_suspended
+  /// An administrator signed the account out everywhere (P10-07, ADR-0094).
+  admin_signed_out
 
   @@map("session_revocation_reason")
 }
@@ -162,6 +166,9 @@ model User {
   /// must be treated as non-existent by every query except restore and purge; the purge job erases
   /// the row (and, by cascade, everything owned by the user) once the grace period has passed.
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(3)
+  /// Suspended by an administrator (P10-07, ADR-0094): no sign-in, no working session. Who and why
+  /// is in the admin audit log.
+  suspendedAt     DateTime? @map("suspended_at") @db.Timestamptz(3)
 
   profile              UserProfile?
   preference           UserPreference?
@@ -226,6 +233,8 @@ model User {
   @@index([deletedAt])
   /// Registrations per UTC period (admin dashboard, P10-06).
   @@index([createdAt])
+  /// Suspended accounts in the admin user list (P10-07).
+  @@index([suspendedAt])
   @@map("users")
 }
 

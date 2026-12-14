@@ -128,6 +128,9 @@ export const API_ERROR_CODES = [
   // `provider_subscription_live`, …); a plan that cannot be granted (unknown, unpublished, free).
   'ADMIN_PLAN_CHANGE_REFUSED',
   'PLAN_NOT_GRANTABLE',
+  // P10-07 part 1 (ADR-0094): sign-in with the right password to an account an administrator
+  // suspended (403; never for a wrong password or an unknown address).
+  'ACCOUNT_SUSPENDED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

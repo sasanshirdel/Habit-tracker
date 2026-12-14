@@ -398,3 +398,36 @@ export interface BillingAccount {
   }[];
   readonly payments: readonly BillingPayment[];
 }
+
+/** An account in the admin user directory (P10-07 part 1, ADR-0094). Metadata only. */
+export interface AdminUserSummary {
+  readonly id: string;
+  /** Masked (`s***@e***.com`) unless the role holds `users.email.read`. */
+  readonly email: string;
+  readonly emailMasked: boolean;
+  readonly emailVerified: boolean;
+  readonly status: 'active' | 'suspended';
+  readonly createdAt: string;
+  readonly locale: string | null;
+  readonly plan: { readonly key: string; readonly status: string } | null;
+  /** UTC day `YYYY-MM-DD`. */
+  readonly lastActiveOn: string | null;
+}
+
+/** `GET /admin/users/:id`. */
+export interface AdminUserDetail extends AdminUserSummary {
+  readonly suspendedAt: string | null;
+  readonly activeSessions: number;
+}
+
+/** `GET /admin/users`. */
+export interface AdminUserList {
+  readonly items: readonly AdminUserSummary[];
+  readonly nextCursor: string | null;
+}
+
+/** Answer of suspend / restore / sign-out. */
+export interface AdminUserActionResult {
+  readonly changed: boolean;
+  readonly user: AdminUserDetail;
+}
