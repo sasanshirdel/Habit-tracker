@@ -69,6 +69,19 @@ optional driver code — never a message, stack trace, body, header, client addr
 session id (CHECK constraints); 30-day retention; capped at 120 writes per process per minute;
 recording can never change the error response. System data, not exported (decision #83).
 
+**User management (P10-07 part 1, ADR-0094):** the admin directory (`users.read`) finds an account
+by **exact** id or e-mail only (no prefix or fuzzy search) or pages the newest accounts, and shows
+**account metadata only** — never habits, check-ins, goals, tasks, journal, mood, focus, captures,
+reviews or AI data, never a password hash or token; the e-mail is masked unless the role holds
+`users.email.read` (Owner / Super Admin). Every search and every opened account (also the billing
+lookup) is audited before the answer, fail closed; the searched address is never stored. Suspend,
+restore and forced sign-out need `users.suspend` and a fresh step-up, a reason and a request key,
+run in one transaction with the audit record (before / after) and are idempotent by state.
+Suspension revokes every customer session at once and the session check refuses a suspended
+account; sign-in answers 403 `ACCOUNT_SUSPENDED` only after the right password, so a wrong password
+or unknown address still gets the one 401. Admins never set a customer password or read a hash, and
+no admin route can delete an account. Support access to user content is not built (decision #84).
+
 ## 2. Owner bootstrap (no default credentials)
 
 There are **no default, seeded, hardcoded or environment-provided admin credentials** — ever. The
