@@ -102,5 +102,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0095](0095-billing-administration-operations.md)             | Billing administration part 2: audited operations views (failed payments, webhooks, reconciliation), coupon admin over HTTP, plan draft versions; refunds deferred                     | Accepted          |
 | [0096](0096-ai-management-console.md)                         | AI management console part 1: runtime AI overrides (provider off, model among server options, global limits, rate, budget) read on every call; aggregate-only usage; prompt activation | Accepted          |
 | [0097](0097-help-content-administration.md)                   | Content administration part 1: versioned bilingual help articles / FAQ in a strict text format (no HTML), admin draft / publish / rollback / unpublish, audited; signed-in `GET /help` | Accepted          |
+| [0098](0098-support-tickets.md)                               | Support tickets part 1: plain-text customer tickets (own only, rate-limited, exported); audited admin queue, reply, status, assign                                                     | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.
