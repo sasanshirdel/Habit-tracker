@@ -575,3 +575,13 @@ export {
   type HelpContentItem,
   type HelpContentResponse,
 } from './content.js';
+export {
+  SUPPORT_CATEGORIES,
+  SUPPORT_STATUSES,
+  type SupportCategory,
+  type SupportMessageView,
+  type SupportStatus,
+  type SupportTicketList,
+  type SupportTicketSummary,
+  type SupportTicketView,
+} from './support.js';
