@@ -131,6 +131,11 @@ export const API_ERROR_CODES = [
   // P10-07 part 1 (ADR-0094): sign-in with the right password to an account an administrator
   // suspended (403; never for a wrong password or an unknown address).
   'ACCOUNT_SUSPENDED',
+  // P10-08 part 2 (ADR-0095): a plan draft / publish / discard the catalogue's state refuses
+  // (`details.reason`: `draft_exists`, `not_draft`, `plan_not_found`, `invalid_price`, …); a coupon
+  // create / deactivate refused (`details.reason`: `code_taken`, `invalid_input`, …).
+  'ADMIN_PLAN_EDIT_REFUSED',
+  'ADMIN_COUPON_REFUSED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

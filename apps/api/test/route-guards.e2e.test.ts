@@ -190,6 +190,16 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'GET /admin/billing/users/lookup': 'mfa',
   'POST /admin/billing/users/:userId/plan/grant': 'mfa',
   'POST /admin/billing/users/:userId/plan/revoke': 'mfa',
+  // P10-08 part 2 (ADR-0095): operations views, coupons, plan draft versions.
+  'GET /admin/billing/operations/reconciliation': 'mfa',
+  'GET /admin/billing/operations/webhooks': 'mfa',
+  'GET /admin/billing/operations/payments': 'mfa',
+  'GET /admin/billing/coupons': 'mfa',
+  'POST /admin/billing/coupons': 'mfa',
+  'POST /admin/billing/coupons/:couponId/deactivate': 'mfa',
+  'POST /admin/billing/plans/:planKey/drafts': 'mfa',
+  'POST /admin/billing/plans/versions/:versionId/discard': 'mfa',
+  'POST /admin/billing/plans/versions/:versionId/publish': 'mfa',
   // P10-07 part 1 (ADR-0094): user management.
   'GET /admin/users': 'mfa',
   'GET /admin/users/:userId': 'mfa',
@@ -243,6 +253,21 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
   },
   'POST /admin/billing/users/:userId/plan/revoke': {
     permission: 'subscriptions.adjust',
+    stepUp: true,
+  },
+  'GET /admin/billing/operations/reconciliation': { permission: 'payments.read', stepUp: false },
+  'GET /admin/billing/operations/webhooks': { permission: 'payments.read', stepUp: false },
+  'GET /admin/billing/operations/payments': { permission: 'payments.read', stepUp: false },
+  'GET /admin/billing/coupons': { permission: 'coupons.read', stepUp: false },
+  'POST /admin/billing/coupons': { permission: 'coupons.write', stepUp: true },
+  'POST /admin/billing/coupons/:couponId/deactivate': { permission: 'coupons.write', stepUp: true },
+  'POST /admin/billing/plans/:planKey/drafts': { permission: 'plans.write', stepUp: true },
+  'POST /admin/billing/plans/versions/:versionId/discard': {
+    permission: 'plans.write',
+    stepUp: true,
+  },
+  'POST /admin/billing/plans/versions/:versionId/publish': {
+    permission: 'plans.write',
     stepUp: true,
   },
   'GET /admin/users': { permission: 'users.read', stepUp: false },

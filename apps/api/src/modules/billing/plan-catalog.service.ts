@@ -64,8 +64,8 @@ export function toPriceView(row: {
  * `publishVersion` retires the previous published version in the same transaction, so users
  * assigned to it keep it (database triggers make published versions immutable).
  *
- * There is no HTTP write: changing the catalog needs `plans.write`, which arrives with the admin
- * RBAC of Phase 10. Until then only code (tests, a reviewed script) calls the write methods.
+ * HTTP writes are admin-only (`plans.write`, step-up, audited — P10-08 part 2, ADR-0095): the
+ * admin billing API creates drafts, discards them and publishes them through these methods.
  */
 @Injectable()
 export class PlanCatalogService {
@@ -176,20 +176,35 @@ export class PlanCatalogService {
    * assignment follow the new published `free` version (ADR-0074).
    */
   async publishVersion(versionId: string, now: Date = new Date()): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      const version = await tx.planVersion.findUnique({ where: { id: versionId } });
-      if (!version) throw new PlanCatalogError('version_not_found', 'No such plan version.');
-      if (version.status !== 'draft') {
-        throw new PlanCatalogError('version_not_draft', 'Only a draft can be published.');
-      }
-      await tx.planVersion.updateMany({
-        where: { planId: version.planId, status: 'published' },
-        data: { status: 'retired', retiredAt: now },
-      });
-      await tx.planVersion.update({
-        where: { id: versionId },
-        data: { status: 'published', publishedAt: now },
-      });
+    await this.prisma.$transaction((tx) => this.publishVersionIn(tx, versionId, now));
+  }
+
+  /**
+   * `publishVersion` inside the caller's transaction (the admin API audits in the same one,
+   * ADR-0095). Returns the id of the version it retired, if any.
+   */
+  async publishVersionIn(
+    tx: DatabaseTransaction,
+    versionId: string,
+    now: Date = new Date(),
+  ): Promise<{ retiredVersionId: string | null }> {
+    const version = await tx.planVersion.findUnique({ where: { id: versionId } });
+    if (!version) throw new PlanCatalogError('version_not_found', 'No such plan version.');
+    if (version.status !== 'draft') {
+      throw new PlanCatalogError('version_not_draft', 'Only a draft can be published.');
+    }
+    const previous = await tx.planVersion.findFirst({
+      where: { planId: version.planId, status: 'published' },
+      select: { id: true },
     });
+    await tx.planVersion.updateMany({
+      where: { planId: version.planId, status: 'published' },
+      data: { status: 'retired', retiredAt: now },
+    });
+    await tx.planVersion.update({
+      where: { id: versionId },
+      data: { status: 'published', publishedAt: now },
+    });
+    return { retiredVersionId: previous?.id ?? null };
   }
 }

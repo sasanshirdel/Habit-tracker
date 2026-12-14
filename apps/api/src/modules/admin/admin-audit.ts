@@ -61,6 +61,15 @@ export const ADMIN_AUDIT_ACTIONS = [
   'admin.billing.gateway_changed',
   'admin.billing.plan_granted',
   'admin.billing.plan_revoked',
+  // Billing administration part 2 (ADR-0095): reads of customer billing records (payment and
+  // subscription lists, the operations views) are audited like P10-07's user reads; coupon
+  // create / deactivate; plan draft versions created / discarded / published.
+  'admin.billing.records_viewed',
+  'admin.billing.coupon_created',
+  'admin.billing.coupon_deactivated',
+  'admin.billing.plan_draft_created',
+  'admin.billing.plan_draft_discarded',
+  'admin.billing.plan_version_published',
   // User management (P10-07 part 1, ADR-0094): directory searches and profile reads are audited
   // (reads of customer records, unlike the audit viewer); suspend / restore / forced sign-out.
   'admin.users.searched',

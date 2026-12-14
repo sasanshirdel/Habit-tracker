@@ -89,6 +89,7 @@ const EXPECTED_STEP_UP: AdminPermissionName[] = [
   'subscriptions.adjust',
   'payments.refund',
   'payments.providers.write',
+  'coupons.write',
   'ai.config.write',
   'system.flags.write',
   'system.maintenance.write',

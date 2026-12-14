@@ -99,5 +99,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0092](0092-billing-administration.md)                        | Billing administration part 1: read-only plans / subscriptions / payments, gateway on/off switches (never credentials), audited idempotent plan grant / revoke              | Accepted          |
 | [0093](0093-background-jobs-and-error-views.md)               | Background jobs and server error views: redacted queue reads, one audited idempotent retry (`system.jobs.write`), identifier-only 5xx store (30 days)                       | Accepted          |
 | [0094](0094-admin-user-management.md)                         | Admin user management part 1: exact-match directory, masked e-mail (`users.email.read`), audited reads, suspend / restore / forced sign-out (step-up, idempotent)           | Accepted          |
+| [0095](0095-billing-administration-operations.md)             | Billing administration part 2: audited operations views (failed payments, webhooks, reconciliation), coupon admin over HTTP, plan draft versions; refunds deferred          | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

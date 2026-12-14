@@ -220,7 +220,10 @@ export class AdminBillingService {
 
   // ── Subscriptions and payments ──────────────────────────────────────────────────────────────
 
-  async subscriptions(query: AdminSubscriptionsQuery): Promise<AdminPage<AdminSubscriptionView>> {
+  async subscriptions(
+    actor: BillingActor,
+    query: AdminSubscriptionsQuery,
+  ): Promise<AdminPage<AdminSubscriptionView>> {
     const rows = await this.prisma.userPlanAssignment.findMany({
       where: {
         ...(query.status ? { status: query.status } : {}),
@@ -231,10 +234,24 @@ export class AdminBillingService {
       take: query.limit + 1,
       select: SUBSCRIPTION_SELECT,
     });
-    return page(rows, query.limit, toSubscriptionView);
+    const result = page(rows, query.limit, toSubscriptionView);
+    await this.recordRead(
+      actor,
+      {
+        view: 'subscriptions',
+        filter: query.status ?? null,
+        count: result.items.length,
+        page: query.cursor ? 'next' : 'first',
+      },
+      query.userId ? { type: 'user', id: query.userId } : null,
+    );
+    return result;
   }
 
-  async payments(query: AdminPaymentsQuery): Promise<AdminPage<AdminPaymentView>> {
+  async payments(
+    actor: BillingActor,
+    query: AdminPaymentsQuery,
+  ): Promise<AdminPage<AdminPaymentView>> {
     const rows = await this.prisma.payment.findMany({
       where: {
         ...(query.status ? { status: query.status } : {}),
@@ -246,7 +263,38 @@ export class AdminBillingService {
       take: query.limit + 1,
       select: PAYMENT_SELECT,
     });
-    return page(rows, query.limit, toPaymentView);
+    const result = page(rows, query.limit, toPaymentView);
+    await this.recordRead(
+      actor,
+      {
+        view: 'payments',
+        filter: query.status ?? null,
+        provider: query.provider ?? null,
+        count: result.items.length,
+        page: query.cursor ? 'next' : 'first',
+      },
+      query.userId ? { type: 'user', id: query.userId } : null,
+    );
+    return result;
+  }
+
+  /**
+   * The read audit of a list of customer billing records (P10-08 part 2, ADR-0095: audited like
+   * P10-07's user reads, ADR-0094) — the view, filters and result count, the account when the list
+   * was filtered to one. Written before the answer leaves; a failed write fails the read.
+   */
+  async recordRead(
+    actor: BillingActor,
+    details: AdminAuditPayload,
+    target: { type: string; id: string } | null = null,
+  ): Promise<void> {
+    await this.auditLog.record({
+      action: 'admin.billing.records_viewed',
+      outcome: 'success',
+      actor: { type: 'admin', adminId: actor.adminId, sessionId: actor.sessionId },
+      target,
+      details: { ...details, actorRole: actor.role },
+    });
   }
 
   // ── Gateways ────────────────────────────────────────────────────────────────────────────────
