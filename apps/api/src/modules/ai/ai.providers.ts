@@ -14,6 +14,7 @@ import type { BaseEnv } from '../../config/env.js';
 import { RedisRateLimitStore, type RateLimitStore } from '../../rate-limit/index.js';
 import { EntitlementService } from '../billing/index.js';
 import { AiGateway } from './ai-gateway.js';
+import { AiRuntimeSettingsService } from './ai-runtime-settings.js';
 import { AiUsageStore } from './ai-usage.store.js';
 
 /** Injection tokens of the AI layer (ADR-0061). Inject `AI_PROVIDER`; never an adapter. */
@@ -30,6 +31,7 @@ export function aiConfigFromEnv(config: ConfigService<BaseEnv, true>): AiConfig 
     NODE_ENV: config.get('NODE_ENV', { infer: true }),
     AI_PROVIDER: config.get('AI_PROVIDER', { infer: true }),
     AI_MODEL: config.get('AI_MODEL', { infer: true }),
+    AI_MODEL_OPTIONS: config.get('AI_MODEL_OPTIONS', { infer: true }),
     AI_TIMEOUT_MS: config.get('AI_TIMEOUT_MS', { infer: true }),
     AI_MAX_RETRIES: config.get('AI_MAX_RETRIES', { infer: true }),
     AI_REPAIR_INVALID_OUTPUT: config.get('AI_REPAIR_INVALID_OUTPUT', { infer: true }),
@@ -88,21 +90,35 @@ export const aiProviders: Provider[] = [
   },
   { provide: AI_RATE_LIMIT_STORE, useClass: RedisRateLimitStore },
   AiUsageStore,
+  AiRuntimeSettingsService,
   {
     provide: AiGateway,
-    inject: [AI_PROVIDER, AiUsageStore, AI_RATE_LIMIT_STORE, AI_USAGE_POLICY, EntitlementService],
+    inject: [
+      AI_PROVIDER,
+      AI_CONFIG,
+      AiUsageStore,
+      AI_RATE_LIMIT_STORE,
+      AI_USAGE_POLICY,
+      EntitlementService,
+      AiRuntimeSettingsService,
+    ],
     useFactory: (
       provider: AiProvider,
+      config: AiConfig,
       store: AiUsageStore,
       rateLimit: RateLimitStore,
       policy: AiUsagePolicy,
       entitlements: EntitlementService,
+      runtime: AiRuntimeSettingsService,
     ): AiGateway =>
       new AiGateway({
         provider,
         store,
         rateLimit,
         policy,
+        // P10-09 (ADR-0096): the admin's runtime overrides, read on every call.
+        runtime,
+        modelOptions: config.modelOptions,
         // P9-02 (ADR-0075): monthly limits come from the user's plan.
         planLimits: async (userId) => {
           const plan = await entitlements.resolve(userId);

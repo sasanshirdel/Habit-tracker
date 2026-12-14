@@ -427,7 +427,7 @@ export class AiPlanningService {
     | { blocks: AiWeekPlanBlock[]; prompt: { key: string; version: number } }
     | { blocks: null; fallbackReason: AiPlanFallbackReason; prompt: null }
   > {
-    if (!this.gateway.provider.enabled) {
+    if (!(await this.gateway.available())) {
       return { blocks: null, fallbackReason: 'ai_unavailable', prompt: null };
     }
     const prompt = await this.prompts.render(PLANNING_PROMPT_KEYS.weekly_plan[request.locale], {

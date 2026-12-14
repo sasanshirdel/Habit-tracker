@@ -13,6 +13,7 @@ import { AiPlanningController } from './ai-planning.controller.js';
 import { AiPlanningService } from './ai-planning.service.js';
 import { AiPromptService } from './ai-prompts.service.js';
 import { AiGateway } from './ai-gateway.js';
+import { AiRuntimeSettingsService } from './ai-runtime-settings.js';
 import { AiToolActionsController } from './ai-tool-actions.controller.js';
 import { AiToolActionsService } from './ai-tool-actions.service.js';
 import {
@@ -37,6 +38,8 @@ import {
  * applies once (`/ai/goals/{goalId}/breakdown`, `/ai/planning/week`, `/ai/plan-drafts/…`).
  * P9-02 (ADR-0075): the routes that call the AI require the `ai.coach` entitlement, and the
  * monthly quota limits come from the user's plan (`BillingModule`).
+ * P10-09 (ADR-0096): `AiRuntimeSettingsService` — the super-admin's runtime overrides (provider
+ * off, model, global limits, rate, budget), read by `AiGateway` on every call.
  */
 @Module({
   imports: [TasksModule, HabitsModule, PlannerModule, GoalsModule, BillingModule],
@@ -57,6 +60,7 @@ import {
     AI_RATE_LIMIT_STORE,
     AiGateway,
     AiPromptService,
+    AiRuntimeSettingsService,
   ],
 })
 export class AiModule {}

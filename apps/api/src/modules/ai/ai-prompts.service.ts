@@ -9,6 +9,7 @@ import {
   type PromptVariables,
 } from '@habit/ai';
 import { PrismaService } from '../../database/index.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 
 /** A stored prompt version (system data; never holds user content). */
 export interface AiPromptVersionRecord {
@@ -47,7 +48,8 @@ export interface RenderedPrompt {
  * (partial unique index) and calls resolve the active one, so a rollback is `activate(key, n-1)`.
  * The version used is returned with every render, for P7-02 usage records and audits.
  *
- * Internal service: no route writes prompts yet (super-admin prompt management is Phase 10).
+ * No route creates versions yet; the admin AI console (P10-09, ADR-0096) lists versions and
+ * activates one (`activateIn`, audited).
  */
 @Injectable()
 export class AiPromptService {
@@ -89,18 +91,28 @@ export class AiPromptService {
 
   /** Makes `version` the active one for `key` (and deactivates the previous one). */
   async activate(key: string, version: number): Promise<AiPromptVersionRecord> {
+    return this.prisma.$transaction((tx) => this.activateIn(tx, key, version));
+  }
+
+  /**
+   * `activate` inside the caller's transaction (P10-09, ADR-0096: the admin console activates a
+   * version and writes its audit record in one transaction). Takes the per-key advisory lock.
+   */
+  async activateIn(
+    tx: Prisma.TransactionClient,
+    key: string,
+    version: number,
+  ): Promise<AiPromptVersionRecord> {
     assertKey(key);
-    return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`ai_prompt:${key}`}))`;
-      const row = await tx.aiPromptVersion.findUnique({ where: { key_version: { key, version } } });
-      if (!row) throw new AiPromptError('PROMPT_NOT_FOUND', [key]);
-      if (row.active) return row;
-      await tx.aiPromptVersion.updateMany({
-        where: { key, active: true },
-        data: { active: false },
-      });
-      return tx.aiPromptVersion.update({ where: { id: row.id }, data: { active: true } });
+    await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`ai_prompt:${key}`}))`;
+    const row = await tx.aiPromptVersion.findUnique({ where: { key_version: { key, version } } });
+    if (!row) throw new AiPromptError('PROMPT_NOT_FOUND', [key]);
+    if (row.active) return row;
+    await tx.aiPromptVersion.updateMany({
+      where: { key, active: true },
+      data: { active: false },
     });
+    return tx.aiPromptVersion.update({ where: { id: row.id }, data: { active: true } });
   }
 
   async resolveActive(key: string): Promise<AiPromptVersionRecord> {

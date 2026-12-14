@@ -1688,6 +1688,27 @@ model AiBudgetCounter {
   @@map("ai_budget_counters")
 }
 
+/// Runtime AI settings (P10-09 part 1, ADR-0096): a singleton (id = 1) of super-admin overrides
+/// that `AiGateway` reads on every call, so a change takes effect without a redeploy. NULL = the
+/// `AI_*` environment value applies. `providerEnabled = false` switches the configured provider
+/// off; it never selects or activates a provider, and no credential is ever stored here. System
+/// data: no user id, not exported.
+model AiRuntimeSettings {
+  id                   Int      @id @default(1) @db.SmallInt
+  providerEnabled      Boolean  @default(true) @map("provider_enabled")
+  /// One of the server-configured model options (`AI_MODEL` + `AI_MODEL_OPTIONS`); NULL = `AI_MODEL`.
+  model                String?
+  quotaDailyRequests   Int?     @map("quota_daily_requests")
+  quotaDailyTokens     Int?     @map("quota_daily_tokens")
+  quotaMonthlyRequests Int?     @map("quota_monthly_requests")
+  quotaMonthlyTokens   Int?     @map("quota_monthly_tokens")
+  ratePerMinute        Int?     @map("rate_per_minute")
+  budgetMonthlyMicros  BigInt?  @map("budget_monthly_micros")
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("ai_runtime_settings")
+}
+
 /// AI coach opt-in and context-source toggles (backlog P7-03, ADR-0063): one row per user once they
 /// first choose; no row = off with the default toggles. `consented_at` is when the user last opted
 /// in (kept after opting out; CHECK: enabled → set). Journal and mood default to off.

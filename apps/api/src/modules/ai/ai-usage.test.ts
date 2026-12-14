@@ -18,6 +18,12 @@ import {
   type RateLimitStore,
 } from '../../rate-limit/index.js';
 import { AiGateway, type AiUsageEvent } from './ai-gateway.js';
+import {
+  effectiveAiSettings,
+  NO_AI_OVERRIDES,
+  overridesOf,
+  type AiRuntimeOverrides,
+} from './ai-runtime-settings.js';
 import { aiUsagePeriods, nextUtcMonth, secondsUntil } from './ai-usage.periods.js';
 import { aiUsageSchema } from './ai.schemas.js';
 import type {
@@ -135,6 +141,8 @@ function setup(
     provider?: AiProvider;
     policy?: AiUsagePolicy;
     rateLimit?: RateLimitStore;
+    runtime?: Partial<AiRuntimeOverrides>;
+    modelOptions?: readonly string[];
   } = {},
 ) {
   const store = new FakeStore();
@@ -146,6 +154,12 @@ function setup(
     policy: options.policy ?? policyOf(),
     sink: { record: (e) => events.push(e) },
     now: () => NOW,
+    ...(options.runtime
+      ? {
+          runtime: { read: async () => ({ ...NO_AI_OVERRIDES, ...options.runtime }) },
+          modelOptions: options.modelOptions ?? ['fake-1'],
+        }
+      : {}),
   });
   return { gateway, store, events };
 }
@@ -343,5 +357,153 @@ describe('AiGateway (ADR-0062 §5)', () => {
     expect(JSON.stringify(usage)).not.toMatch(/cost|micro|price/i);
     expect(aiUsageSchema.parse(usage)).toEqual(usage);
     expectTypeOf<z.output<typeof aiUsageSchema>>().toEqualTypeOf<AiUsageResponse>();
+  });
+});
+
+describe('AiGateway with the admin runtime overrides (ADR-0096)', () => {
+  it('without overrides behaves exactly like the environment', async () => {
+    const { gateway } = setup({ runtime: {} });
+    const settings = await gateway.settings();
+    expect(settings).toEqual({
+      enabled: true,
+      disabledByAdmin: false,
+      model: 'fake-1',
+      limits: policyOf().limits,
+      ratePerMinute: 10,
+      budgetMonthlyMicros: null,
+    });
+    expect(await gateway.available()).toBe(true);
+  });
+
+  it('provider switched off by an admin: 503 AI_UNAVAILABLE disabled_by_admin, nothing recorded', async () => {
+    const { gateway, store, events } = setup({ runtime: { providerEnabled: false } });
+    const error = await refusal(gateway.run(ctx, hello));
+    expect([error.getStatus(), error.code, error.details]).toEqual([
+      503,
+      'AI_UNAVAILABLE',
+      { reason: 'disabled_by_admin' },
+    ]);
+    expect(store.reservations).toEqual([]);
+    expect(store.blocked).toEqual([]);
+    expect(events).toEqual([]);
+    expect(await gateway.available()).toBe(false);
+    expect((await gateway.usage(ctx.userId)).enabled).toBe(false);
+  });
+
+  it('switching the admin switch on never enables the none provider', async () => {
+    const { gateway } = setup({
+      provider: createAiProvider(new NoneAiAdapter()),
+      runtime: { providerEnabled: true, model: 'fake-1' },
+    });
+    expect(await gateway.available()).toBe(false);
+    expect((await gateway.settings()).model).toBeNull();
+    expect((await refusal(gateway.run(ctx, hello))).details).toEqual({ reason: 'disabled' });
+  });
+
+  it('a selected model among the configured options is used for the call and the ledger', async () => {
+    const { gateway, store } = setup({
+      runtime: { model: 'fake-2' },
+      modelOptions: ['fake-1', 'fake-2'],
+    });
+    const result = await gateway.run(ctx, hello);
+    expect(result.model).toBe('fake-2');
+    expect(store.reservations[0]).toMatchObject({ model: 'fake-2' });
+    expect(store.settlements[0]).toMatchObject({ model: 'fake-2' });
+  });
+
+  it('a stored model that is no longer configured is ignored (the environment model applies)', async () => {
+    const { gateway, store } = setup({
+      runtime: { model: 'gone-model' },
+      modelOptions: ['fake-1'],
+    });
+    expect((await gateway.run(ctx, hello)).model).toBe('fake-1');
+    expect(store.reservations[0]).toMatchObject({ model: 'fake-1' });
+  });
+
+  it('global limit overrides reach the reservation; a plan monthly limit still wins', async () => {
+    const store = new FakeStore();
+    const gateway = new AiGateway({
+      provider: createAiProvider(new FakeAiAdapter()),
+      store: store as unknown as AiUsageStore,
+      rateLimit: new MemoryRateLimitStore(() => NOW.getTime()),
+      policy: policyOf(),
+      sink: { record: () => undefined },
+      now: () => NOW,
+      planLimits: async () => ({ monthlyRequests: 7, monthlyTokens: null }),
+      runtime: {
+        read: async () => ({
+          ...NO_AI_OVERRIDES,
+          dailyRequests: 3,
+          dailyTokens: 4_000,
+          monthlyRequests: 99,
+          monthlyTokens: 55_555,
+        }),
+      },
+    });
+    await gateway.run(ctx, hello);
+    expect(store.reservations[0]!.limits).toEqual({
+      dailyRequests: 3,
+      dailyTokens: 4_000,
+      monthlyRequests: 7,
+      monthlyTokens: 55_555,
+    });
+    const usage = await gateway.usage(ctx.userId);
+    expect([usage.today.requests.limit, usage.month.tokens.limit]).toEqual([3, 55_555]);
+  });
+
+  it('rate and budget overrides apply on the next call without a restart', async () => {
+    let overrides: AiRuntimeOverrides = { ...NO_AI_OVERRIDES, ratePerMinute: 1 };
+    const store = new FakeStore();
+    const gateway = new AiGateway({
+      provider: createAiProvider(new FakeAiAdapter()),
+      store: store as unknown as AiUsageStore,
+      rateLimit: new MemoryRateLimitStore(() => NOW.getTime()),
+      policy: policyOf(),
+      sink: { record: () => undefined },
+      now: () => NOW,
+      runtime: { read: async () => overrides },
+    });
+    await gateway.run(ctx, hello);
+    expect((await refusal(gateway.run(ctx, hello))).code).toBe('AI_RATE_LIMITED');
+    overrides = { ...NO_AI_OVERRIDES, budgetMonthlyMicros: 0 };
+    expect((await refusal(gateway.run(ctx, hello))).code).toBe('AI_BUDGET_EXHAUSTED');
+    overrides = NO_AI_OVERRIDES;
+    await expect(gateway.run(ctx, hello)).resolves.toMatchObject({ model: 'fake-1' });
+  });
+
+  it('effectiveAiSettings and overridesOf are pure mappings', () => {
+    expect(overridesOf(null)).toBe(NO_AI_OVERRIDES);
+    expect(
+      overridesOf({
+        providerEnabled: false,
+        model: 'm',
+        quotaDailyRequests: 1,
+        quotaDailyTokens: 2,
+        quotaMonthlyRequests: 3,
+        quotaMonthlyTokens: 4,
+        ratePerMinute: 5,
+        budgetMonthlyMicros: 6n,
+      }),
+    ).toEqual({
+      providerEnabled: false,
+      model: 'm',
+      dailyRequests: 1,
+      dailyTokens: 2,
+      monthlyRequests: 3,
+      monthlyTokens: 4,
+      ratePerMinute: 5,
+      budgetMonthlyMicros: 6,
+    });
+    const env = policyOf({ AI_BUDGET_MONTHLY_MICROS: '500' });
+    expect(
+      effectiveAiSettings({ enabled: true, model: 'fake-1' }, env, ['fake-1'], {
+        ...NO_AI_OVERRIDES,
+        budgetMonthlyMicros: 0,
+      }).budgetMonthlyMicros,
+    ).toBe(0);
+    expect(
+      effectiveAiSettings({ enabled: true, model: 'fake-1' }, env, ['fake-1'], NO_AI_OVERRIDES)
+        .budgetMonthlyMicros,
+    ).toBe(500);
   });
 });

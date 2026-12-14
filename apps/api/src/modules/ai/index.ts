@@ -9,6 +9,8 @@
  * `/ai/context-preview`, `/ai/conversations…`).
  * P7-04 (ADR-0064): controlled AI tools (`AiToolActionsService`, `AI_TOOL_REGISTRY`,
  * `/ai/tool-actions…`).
+ * P10-09 (ADR-0096): runtime overrides of the super-admin (`AiRuntimeSettingsService`, table
+ * `ai_runtime_settings`), applied by `AiGateway` on every call.
  */
 export { AiModule } from './ai.module.js';
 export {
@@ -30,6 +32,16 @@ export {
   type AiUsageSink,
 } from './ai-gateway.js';
 export { AiUsageStore } from './ai-usage.store.js';
+export {
+  AiRuntimeSettingsService,
+  effectiveAiSettings,
+  NO_AI_OVERRIDES,
+  overridesOf,
+  providerWithModel,
+  type AiEffectiveSettings,
+  type AiRuntimeOverrides,
+  type AiRuntimeSource,
+} from './ai-runtime-settings.js';
 export { aiUsagePeriods, type AiUsagePeriods } from './ai-usage.periods.js';
 export {
   AiPromptService,
