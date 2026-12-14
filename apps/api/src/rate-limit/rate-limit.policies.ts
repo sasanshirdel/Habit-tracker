@@ -88,6 +88,18 @@ export const RATE_LIMIT_CLASSES = {
     onStoreFailure: 'deny',
   },
   /**
+   * Opening a support ticket (P10-11 part 1, ADR-0098): `POST /support/tickets`. Per user, 5 per
+   * hour, so one account cannot flood the support queue; replies count only against `default`.
+   * Fails closed (ROADMAP decision #88 asks whether a Redis outage should rather let tickets in).
+   */
+  'support-ticket': {
+    name: 'support-ticket',
+    limit: 5,
+    windowSeconds: 3_600,
+    key: 'user-or-ip',
+    onStoreFailure: 'deny',
+  },
+  /**
    * Admin credential endpoints (P10-01, ADR-0083): admin sign-in (MFA steps have their own
    * `admin-mfa` class, P10-03). Per client address, a budget of its own (customer sign-in traffic never spends it),
    * stricter than `auth` (5 per 15 minutes); a progressive per-address lockout of the admin
