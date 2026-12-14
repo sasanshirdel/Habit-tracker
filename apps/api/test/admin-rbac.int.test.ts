@@ -118,6 +118,29 @@ const MFA_ROUTES: {
     path: `/admin/billing/users/${ANY_ID}/plan/revoke`,
     permission: 'subscriptions.adjust',
   },
+  // P10-08 part 2 (ADR-0095): operations reads and the coupon list answer 200; writes with an empty
+  // body fail validation (400), so nothing changes.
+  { method: 'get', path: '/admin/billing/operations/reconciliation', permission: 'payments.read' },
+  { method: 'get', path: '/admin/billing/operations/webhooks', permission: 'payments.read' },
+  { method: 'get', path: '/admin/billing/operations/payments', permission: 'payments.read' },
+  { method: 'get', path: '/admin/billing/coupons', permission: 'coupons.read' },
+  { method: 'post', path: '/admin/billing/coupons', permission: 'coupons.write' },
+  {
+    method: 'post',
+    path: `/admin/billing/coupons/${ANY_ID}/deactivate`,
+    permission: 'coupons.write',
+  },
+  { method: 'post', path: '/admin/billing/plans/pro/drafts', permission: 'plans.write' },
+  {
+    method: 'post',
+    path: `/admin/billing/plans/versions/${ANY_ID}/discard`,
+    permission: 'plans.write',
+  },
+  {
+    method: 'post',
+    path: `/admin/billing/plans/versions/${ANY_ID}/publish`,
+    permission: 'plans.write',
+  },
   // P10-07 part 1 (ADR-0094): the list answers 200, an unknown id 404, writes with an empty body
   // fail validation (400), so nothing changes.
   { method: 'get', path: '/admin/users', permission: 'users.read' },
