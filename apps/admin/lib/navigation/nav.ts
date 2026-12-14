@@ -15,6 +15,7 @@ export const NAV_ITEMS = [
     href: '/billing',
     permission: ['plans.read', 'subscriptions.read', 'payments.read'],
   },
+  { key: 'ai', href: '/ai', permission: 'ai.read' },
   { key: 'system', href: '/system', permission: 'system.read' },
   { key: 'security', href: '/security', permission: null },
 ] as const;

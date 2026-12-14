@@ -524,3 +524,97 @@ export interface BillingChange<T> {
   readonly changed: boolean;
   readonly item: T;
 }
+
+/** One AI setting (P10-09, ADR-0096): enforced value, environment value, admin override. */
+export interface AiSettingValue<T> {
+  readonly effective: T;
+  readonly environment: T;
+  readonly override: T | null;
+}
+
+/** `GET /admin/ai/config`. Never a key: only whether one is configured. */
+export interface AiConsoleConfig {
+  readonly provider: {
+    readonly id: string;
+    readonly configured: boolean;
+    readonly apiKeyConfigured: boolean;
+    readonly adminEnabled: boolean;
+    readonly enabled: boolean;
+  };
+  readonly model: {
+    readonly effective: string | null;
+    readonly environment: string | null;
+    readonly override: string | null;
+    readonly options: readonly string[];
+  };
+  readonly limits: {
+    readonly dailyRequests: AiSettingValue<number>;
+    readonly dailyTokens: AiSettingValue<number>;
+    readonly monthlyRequests: AiSettingValue<number>;
+    readonly monthlyTokens: AiSettingValue<number>;
+  };
+  readonly ratePerMinute: AiSettingValue<number>;
+  readonly budgetMonthlyMicros: AiSettingValue<number | null>;
+  readonly currency: string;
+  readonly planQuotas: readonly {
+    readonly planKey: string;
+    readonly version: number;
+    readonly monthlyRequests: number | null;
+    readonly monthlyTokens: number | null;
+  }[];
+  readonly killSwitch: { readonly module: 'ai_coach'; readonly enabled: boolean };
+  readonly updatedAt: string | null;
+}
+
+export interface AiCost {
+  readonly currency: string;
+  readonly micros: number;
+}
+
+export interface AiCounts {
+  readonly requests: number;
+  readonly succeeded: number;
+  readonly failed: number;
+  readonly blocked: number;
+  readonly contentRefused: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly totalTokens: number;
+  readonly cost: readonly AiCost[];
+}
+
+/** `GET /admin/ai/usage?days` — aggregates only. */
+export interface AiConsoleUsage {
+  readonly days: number;
+  readonly from: string;
+  readonly to: string;
+  readonly totals: AiCounts & { readonly users: number };
+  readonly daily: readonly (AiCounts & { readonly day: string })[];
+  readonly models: readonly (AiCounts & {
+    readonly provider: string;
+    readonly model: string | null;
+  })[];
+  readonly features: readonly (AiCounts & { readonly feature: string })[];
+  readonly errors: readonly { readonly code: string; readonly count: number }[];
+}
+
+/** `GET /admin/ai/users/:userId/usage?days` — one account's counts by id. */
+export interface AiConsoleUserUsage {
+  readonly userId: string;
+  readonly days: number;
+  readonly totals: AiCounts;
+}
+
+/** `GET /admin/ai/prompts` item: versions without the template text. */
+export interface AiConsolePrompt {
+  readonly key: string;
+  readonly activeVersion: number | null;
+  readonly versions: readonly {
+    readonly version: number;
+    readonly active: boolean;
+    readonly outputSchema: string | null;
+    readonly modelHint: string | null;
+    readonly templateLength: number;
+    readonly createdAt: string;
+  }[];
+}
