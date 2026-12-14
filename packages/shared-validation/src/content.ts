@@ -34,10 +34,7 @@ export const CONTENT_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Why a title or body is refused (the `code` of the validation issue). */
 export type ContentTextProblem =
-  | 'markup_not_allowed'
-  | 'control_character'
-  | 'bidi_control'
-  | 'line_break_not_allowed';
+  'markup_not_allowed' | 'control_character' | 'bidi_control' | 'line_break_not_allowed';
 
 // Anything a browser could read as a tag, closing tag, comment, doctype or processing
 // instruction: `<a`, `</`, `<!`, `<?`. A lone `<` followed by a space or a digit stays allowed
@@ -67,7 +64,10 @@ export function normalizeContentBody(value: string): string {
 
 /** The canonical form of a title: NFC, inner whitespace runs collapsed to one space, trimmed. */
 export function normalizeContentTitle(value: string): string {
-  return value.normalize('NFC').replace(/[ \t]+/g, ' ').trim();
+  return value
+    .normalize('NFC')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
 }
 
 /** The problems of an already normalised text (empty = acceptable). */
@@ -153,9 +153,7 @@ export function parseContentInline(line: string): ContentInline[] {
     const last = parts.pop() ?? '';
     parts[parts.length - 1] = `${parts[parts.length - 1] ?? ''}**${last}`;
   }
-  return parts
-    .map((text, i) => ({ text, strong: i % 2 === 1 }))
-    .filter((run) => run.text !== '');
+  return parts.map((text, i) => ({ text, strong: i % 2 === 1 })).filter((run) => run.text !== '');
 }
 
 /** The blocks of a body in the strict text format (the input is normalised first). */
