@@ -18,6 +18,7 @@ import { RateLimit } from '../../rate-limit/index.js';
 import {
   confirmEmailBodySchema,
   emailVerifiedResponseSchema,
+  accountSuspendedErrorSchema,
   invalidCredentialsErrorSchema,
   invalidTokenErrorSchema,
   verificationEmailAcceptedResponseSchema,
@@ -113,6 +114,12 @@ export class AuthController {
         description: 'Unknown address or wrong password (`INVALID_CREDENTIALS`).',
         schema: invalidCredentialsErrorSchema,
       },
+      403: {
+        description:
+          'Right password, but the account is suspended by an administrator ' +
+          '(`ACCOUNT_SUSPENDED`); no session is opened.',
+        schema: accountSuspendedErrorSchema,
+      },
       429: {
         description:
           'Too many attempts (`RATE_LIMITED`): the per-address `auth` limit, or the submitted ' +
@@ -138,6 +145,13 @@ export class AuthController {
         res.setHeader('Retry-After', String(error.retryAfterSeconds));
       }
       throw error;
+    }
+    if (result.kind === 'suspended') {
+      throw new ApiException(
+        HttpStatus.FORBIDDEN,
+        'ACCOUNT_SUSPENDED',
+        'This account is suspended.',
+      );
     }
     if (result.kind !== 'signed-in') {
       throw new ApiException(

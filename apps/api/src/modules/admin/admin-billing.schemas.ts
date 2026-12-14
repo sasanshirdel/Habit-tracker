@@ -56,8 +56,11 @@ export type AdminBillingUserLookup = z.output<typeof adminBillingUserLookupSchem
 
 export const adminUserIdParamSchema = uuid;
 
-/** Why the plan was changed: plain text, 3–200 characters (stored in the audit log). */
-const reasonSchema = z
+/**
+ * Why an admin made a change: plain text, 3–200 characters, no control characters (stored in the
+ * audit log). Shared by billing (P10-08) and user management (P10-07).
+ */
+export const adminReasonSchema = z
   .string()
   .trim()
   .min(3)
@@ -71,14 +74,14 @@ export const ADMIN_GRANT_MAX_DAYS = 366;
 export const adminPlanGrantBodySchema = z.strictObject({
   planKey: z.string().regex(/^[a-z][a-z0-9_]{1,31}$/),
   days: z.number().int().min(1).max(ADMIN_GRANT_MAX_DAYS),
-  reason: reasonSchema,
+  reason: adminReasonSchema,
   /** Client-generated per attempt: a retried request with the same key changes nothing twice. */
   requestKey: uuid,
 });
 export type AdminPlanGrantInput = z.output<typeof adminPlanGrantBodySchema>;
 
 export const adminPlanRevokeBodySchema = z.strictObject({
-  reason: reasonSchema,
+  reason: adminReasonSchema,
   requestKey: uuid,
 });
 export type AdminPlanRevokeInput = z.output<typeof adminPlanRevokeBodySchema>;

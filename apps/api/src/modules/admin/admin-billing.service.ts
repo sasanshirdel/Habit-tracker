@@ -16,6 +16,7 @@ import {
 import type { AdminAuditAction, AdminAuditPayload } from './admin-audit.js';
 import { AdminAuditService } from './admin-audit.service.js';
 import { gatewayViews, grantPeriodEnd, revokeRefusal } from './admin-billing.policy.js';
+import { exactUserQuery } from './admin-users.policy.js';
 import type {
   AdminBillingAccountView,
   AdminBillingUserLookup,
@@ -297,14 +298,30 @@ export class AdminBillingService {
 
   // ── One account ─────────────────────────────────────────────────────────────────────────────
 
-  /** Exact lookup by id or e-mail (no fuzzy search); a deleted account is not found. */
-  async lookup(query: AdminBillingUserLookup): Promise<AdminBillingAccountView> {
+  /**
+   * Exact lookup by id or e-mail (no fuzzy search; the same exact match as the user directory,
+   * `exactUserQuery`); a deleted account is not found. The read is audited `admin.users.viewed`
+   * (`via: billing`) before the answer (P10-07, ADR-0094; resolves decision #82 (4)).
+   */
+  async lookup(
+    actor: BillingActor,
+    query: AdminBillingUserLookup,
+  ): Promise<AdminBillingAccountView> {
+    const exact = exactUserQuery(query.userId ?? query.email!);
     const user = await this.prisma.user.findFirst({
-      where: query.userId ? { id: query.userId } : { email: query.email! },
+      where: exact.kind === 'id' ? { id: exact.id } : { email: exact.email },
       select: { id: true, deletedAt: true },
     });
     if (!user || user.deletedAt !== null) throw notFound();
-    return this.account(user.id);
+    const view = await this.account(user.id);
+    await this.auditLog.record({
+      action: 'admin.users.viewed',
+      outcome: 'success',
+      actor: { type: 'admin', adminId: actor.adminId, sessionId: actor.sessionId },
+      target: { type: 'user', id: user.id },
+      details: { via: 'billing', actorRole: actor.role },
+    });
+    return view;
   }
 
   async account(
