@@ -37,11 +37,17 @@ describe('support ticket input rules', () => {
   });
 
   it('enforces lengths, one-line subjects, known categories and a UUID key', () => {
-    expect(supportSubjectSchema.safeParse('x'.repeat(SUPPORT_LIMITS.subjectMaxLength + 1)).success).toBe(false);
+    expect(
+      supportSubjectSchema.safeParse('x'.repeat(SUPPORT_LIMITS.subjectMaxLength + 1)).success,
+    ).toBe(false);
     expect(supportSubjectSchema.safeParse('two\nlines').success).toBe(false);
     expect(supportSubjectSchema.safeParse('   ').success).toBe(false);
-    expect(supportMessageSchema.safeParse('x'.repeat(SUPPORT_LIMITS.messageMaxLength + 1)).success).toBe(false);
-    expect(supportMessageSchema.safeParse('x'.repeat(SUPPORT_LIMITS.messageMaxLength)).success).toBe(true);
+    expect(
+      supportMessageSchema.safeParse('x'.repeat(SUPPORT_LIMITS.messageMaxLength + 1)).success,
+    ).toBe(false);
+    expect(
+      supportMessageSchema.safeParse('x'.repeat(SUPPORT_LIMITS.messageMaxLength)).success,
+    ).toBe(true);
     const base = { category: 'other', subject: 's', message: 'm', requestKey: key };
     expect(supportTicketCreateSchema.safeParse({ ...base, category: 'legal' }).success).toBe(false);
     expect(supportTicketCreateSchema.safeParse({ ...base, requestKey: 'x' }).success).toBe(false);
