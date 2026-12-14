@@ -106,7 +106,11 @@ export class SupportService {
         select: { ticketId: true, userId: true, authorType: true },
       });
       if (existing) {
-        if (existing.ticketId === ticketId && existing.userId === userId && existing.authorType === 'user') {
+        if (
+          existing.ticketId === ticketId &&
+          existing.userId === userId &&
+          existing.authorType === 'user'
+        ) {
           return this.view(tx, userId, ticketId);
         }
         throw keyReused();
@@ -142,7 +146,10 @@ export class SupportService {
   }
 
   /** The ticket a create `requestKey` already made for this user, or `null`. */
-  private async replayedTicket(userId: string, requestKey: string): Promise<SupportTicketView | null> {
+  private async replayedTicket(
+    userId: string,
+    requestKey: string,
+  ): Promise<SupportTicketView | null> {
     const row = await this.prisma.supportTicket.findUnique({
       where: { requestKey },
       select: { id: true, userId: true },

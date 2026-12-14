@@ -3,7 +3,12 @@ import type { SupportTicketList, SupportTicketView } from '@habit/shared-types';
 import type { SupportReplyRequest, SupportTicketCreateRequest } from '@habit/shared-validation';
 import { CurrentUser, type RequestPrincipal } from '../../common/auth/index.js';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe.js';
-import { ApiDoc, ApiTag, apiErrorSchema, validationFailedErrorSchema } from '../../openapi/index.js';
+import {
+  ApiDoc,
+  ApiTag,
+  apiErrorSchema,
+  validationFailedErrorSchema,
+} from '../../openapi/index.js';
 import { RateLimit } from '../../rate-limit/index.js';
 import {
   supportReplyBodySchema,

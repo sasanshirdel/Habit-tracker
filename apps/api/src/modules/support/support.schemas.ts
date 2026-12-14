@@ -1,5 +1,9 @@
 import { SUPPORT_CATEGORIES, SUPPORT_STATUSES } from '@habit/shared-types';
-import { SUPPORT_LIMITS, supportReplySchema, supportTicketCreateSchema } from '@habit/shared-validation';
+import {
+  SUPPORT_LIMITS,
+  supportReplySchema,
+  supportTicketCreateSchema,
+} from '@habit/shared-validation';
 import { z } from 'zod';
 import { component } from '../../openapi/index.js';
 
@@ -55,7 +59,10 @@ export const supportMessageSchema = component(
 
 export const supportTicketSchema = component(
   z.strictObject({ ...summaryShape, messages: z.array(supportMessageSchema) }),
-  { id: 'SupportTicket', description: 'One of your support tickets with its messages, oldest first.' },
+  {
+    id: 'SupportTicket',
+    description: 'One of your support tickets with its messages, oldest first.',
+  },
 );
 
 export const supportTicketListSchema = component(

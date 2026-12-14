@@ -11,6 +11,8 @@ import { AdminAiController } from './admin-ai.controller.js';
 import { AdminAiService } from './admin-ai.service.js';
 import { AdminContentController } from './admin-content.controller.js';
 import { AdminContentService } from './admin-content.service.js';
+import { AdminSupportController } from './admin-support.controller.js';
+import { AdminSupportService } from './admin-support.service.js';
 import { AdminBillingOpsController } from './admin-billing-ops.controller.js';
 import { AdminBillingOpsService } from './admin-billing-ops.service.js';
 import { AdminBillingController } from './admin-billing.controller.js';
@@ -54,7 +56,8 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
  * management console under `/api/v1/admin/ai` (P10-09 part 1, ADR-0096; uses the AI module's
  * gateway settings, config and prompt service), help content administration under
  * `/api/v1/admin/content` (P10-10 part 1, ADR-0097; uses the content module's cache invalidation),
- * and the
+ * support ticket administration under `/api/v1/admin/support` (P10-11 part 1, ADR-0098; uses the
+ * support module's status rules), and the
  * {@link ADMIN_AUTHENTICATOR} the global `AuthGuard` calls for every admin route.
  *
  * `@Global()` only so the identity module's `AuthGuard` can inject {@link ADMIN_AUTHENTICATOR} (a
@@ -78,6 +81,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminUsersController,
     AdminAiController,
     AdminContentController,
+    AdminSupportController,
   ],
   providers: [
     {
@@ -113,6 +117,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminUsersService,
     AdminAiService,
     AdminContentService,
+    AdminSupportService,
     AdminSessionService,
     AdminAuthService,
     AdminPasskeyService,
