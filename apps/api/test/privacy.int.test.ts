@@ -383,6 +383,10 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'Append-only audit of operator actions on coupons (ADR-0081): operator name, action, terms; no user data, not exported.',
       ai_budget_counters:
         'Global AI spend per UTC month (ADR-0062): totals only, no per-user data, not exported.',
+      content_entries:
+        'Help content (ADR-0097): admin-editable help articles and FAQ items (kind, slug); no user data; system content, not exported.',
+      content_versions:
+        'Help content (ADR-0097): bilingual text of each draft / published / archived version; no user id, no admin id; system content, not exported.',
       ai_runtime_settings:
         'Runtime AI settings (ADR-0096): one row of admin overrides (provider on/off, model, global limits, rate, budget); no credential, no user data; system data, not exported.',
       plan_entitlements:

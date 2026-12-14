@@ -163,6 +163,32 @@ const MFA_ROUTES: {
   },
   { method: 'get', path: '/admin/ai/prompts', permission: 'ai.read' },
   { method: 'post', path: '/admin/ai/prompts/coach.chat/activate', permission: 'ai.config.write' },
+  // P10-10 part 1 (ADR-0097): the list answers 200, an unknown entry 404; writes with an empty
+  // body fail validation (400), so nothing changes.
+  { method: 'get', path: '/admin/content/entries', permission: 'content.read' },
+  { method: 'get', path: `/admin/content/entries/${ANY_ID}`, permission: 'content.read' },
+  { method: 'post', path: '/admin/content/entries', permission: 'content.write' },
+  { method: 'put', path: `/admin/content/entries/${ANY_ID}/draft`, permission: 'content.write' },
+  {
+    method: 'post',
+    path: `/admin/content/entries/${ANY_ID}/draft/discard`,
+    permission: 'content.write',
+  },
+  {
+    method: 'post',
+    path: `/admin/content/entries/${ANY_ID}/publish`,
+    permission: 'content.publish',
+  },
+  {
+    method: 'post',
+    path: `/admin/content/entries/${ANY_ID}/rollback`,
+    permission: 'content.publish',
+  },
+  {
+    method: 'post',
+    path: `/admin/content/entries/${ANY_ID}/unpublish`,
+    permission: 'content.publish',
+  },
 ];
 
 /** An admin route that forgot its permission declaration. */
