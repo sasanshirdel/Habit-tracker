@@ -70,6 +70,8 @@ const MFA_ROUTES: {
   method: 'get' | 'post' | 'put' | 'delete';
   path: string;
   permission: AdminPermissionName | 'self';
+  /** A second permission the service checks as well (P10-09: per-account AI usage). */
+  alsoNeeds?: AdminPermissionName;
 }[] = [
   { method: 'post', path: '/admin/mfa/recovery-codes', permission: 'self' },
   { method: 'delete', path: '/admin/mfa/totp', permission: 'self' },
@@ -148,6 +150,19 @@ const MFA_ROUTES: {
   { method: 'post', path: `/admin/users/${ANY_ID}/suspend`, permission: 'users.suspend' },
   { method: 'post', path: `/admin/users/${ANY_ID}/restore`, permission: 'users.suspend' },
   { method: 'post', path: `/admin/users/${ANY_ID}/sign-out`, permission: 'users.suspend' },
+  // P10-09 part 1 (ADR-0096): reads answer 200 (an unknown account 404); writes with an empty body
+  // fail validation (400), so nothing changes.
+  { method: 'get', path: '/admin/ai/config', permission: 'ai.read' },
+  { method: 'put', path: '/admin/ai/config', permission: 'ai.config.write' },
+  { method: 'get', path: '/admin/ai/usage', permission: 'ai.read' },
+  {
+    method: 'get',
+    path: `/admin/ai/users/${ANY_ID}/usage`,
+    permission: 'ai.read',
+    alsoNeeds: 'users.read',
+  },
+  { method: 'get', path: '/admin/ai/prompts', permission: 'ai.read' },
+  { method: 'post', path: '/admin/ai/prompts/coach.chat/activate', permission: 'ai.config.write' },
 ];
 
 /** An admin route that forgot its permission declaration. */
@@ -330,7 +345,10 @@ describe('admin RBAC and step-up (real PostgreSQL + Redis)', () => {
           expected.push({
             role,
             route: key,
-            denied: route.permission !== 'self' && !roleHasPermission(role, route.permission),
+            denied:
+              route.permission !== 'self' &&
+              (!roleHasPermission(role, route.permission) ||
+                (route.alsoNeeds !== undefined && !roleHasPermission(role, route.alsoNeeds))),
           });
           // Allowed requests never reach a change here: empty bodies fail validation, unknown ids
           // are 404 and the last factor cannot be removed.
