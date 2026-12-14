@@ -249,8 +249,8 @@ describe('admin AI console (real PostgreSQL + Redis)', () => {
         ['post', '/admin/ai/prompts/coach.chat/activate'],
       ] as const) {
         // Like a script would: the customer cookie and CSRF token, no browser Origin.
-        const res = await http()
-          [method](`/api/v1${path}`)
+        const agent = http();
+        const res = await agent[method](`/api/v1${path}`)
           .set('X-Forwarded-For', freshIp())
           .set('Cookie', who.cookie)
           .set('X-CSRF-Token', who.csrf)
