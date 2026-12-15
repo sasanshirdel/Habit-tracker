@@ -16,7 +16,9 @@ import type {
   PaymentWebhookEvent,
   PaymentWebhookKind,
   PortalSession,
+  ProviderRefundStatus,
   ProviderSubscription,
+  RefundInput,
   RefundResult,
   VerifyReturnInput,
   WebhookRequest,
@@ -49,8 +51,11 @@ import { DEFAULT_WEBHOOK_TOLERANCE_SECONDS, verifyWebhookSignature } from '../we
  * to {@link STRIPE_API_BASE} and never appears in a result, an error or a log. Errors carry
  * Stripe's `type` / `code` / `decline_code` (short enums) only — never its `message`.
  *
- * Refunds are not implemented here (capability not declared; refunds are P9-10); a refund made
- * in the Stripe Dashboard still reaches us as `charge.refunded`.
+ * Refunds (P9-10, ADR-0101): full and partial, `POST /v1/refunds` on the payment intent behind
+ * our checkout session or invoice, with our idempotency key as Stripe's `Idempotency-Key` and as
+ * `metadata.habit_refund_key`, and a reason code from Stripe's enum only (never free text). The
+ * synchronous answer is not the final state: `refund.created` / `refund.updated` /
+ * `refund.failed` (and the full `charge.refunded`) are.
  */
 export type StripeMode = 'test' | 'live';
 
@@ -74,14 +79,22 @@ const CUSTOMER_ID = /^cus_[A-Za-z0-9]{1,250}$/;
 /** Any Stripe object id we read from a payload (prefix + opaque alphanumerics). */
 const OBJECT_ID = /^[a-z]{2,8}_(?:test_|live_)?[A-Za-z0-9]{1,250}$/;
 const EVENT_ID = /^evt_[A-Za-z0-9_]{1,250}$/;
+const REFUND_ID = /^(?:re|pyr)_[A-Za-z0-9]{1,250}$/;
+const PAYMENT_INTENT_ID = /^pi_[A-Za-z0-9]{1,250}$/;
+/** Stripe's refund `reason` enum; anything else is not sent. */
+const STRIPE_REFUND_REASONS: ReadonlySet<string> = new Set([
+  'duplicate',
+  'fraudulent',
+  'requested_by_customer',
+]);
 /** Stripe enums (`card_declined`, `insufficient_funds`…) we may copy into errors and results. */
 const STRIPE_CODE = /^[a-z0-9_]{1,64}$/;
 const HABIT_KEY = /^[A-Za-z0-9._:-]{8,128}$/;
 
 /**
  * One-time and recurring charges in USD, confirmed by a server-side retrieve or a signed webhook;
- * Stripe honours idempotency keys; a hosted customer portal. No refunds yet (P9-10), no trials or
- * proration (not used). Regions: none declared — eligibility is the merchant's (ADR-0080 §6).
+ * Stripe honours idempotency keys; a hosted customer portal; full and partial refunds (P9-10,
+ * ADR-0101). No trials or proration (not used). Regions: none declared — eligibility is the merchant's (ADR-0080 §6).
  */
 export const STRIPE_CAPABILITIES: PaymentCapabilityProfile = defineCapabilities({
   features: [
@@ -91,6 +104,7 @@ export const STRIPE_CAPABILITIES: PaymentCapabilityProfile = defineCapabilities(
     'redirect_verify',
     'native_idempotency',
     'customer_portal',
+    'refund_partial',
   ],
   currencies: ['USD'],
   regions: [],
@@ -339,13 +353,95 @@ export class StripePaymentAdapter implements PaymentAdapter {
     return this.status(input.providerRef, input.expectedAmount);
   }
 
-  refund(): Promise<RefundResult> {
-    return Promise.reject(
-      new PaymentError('CAPABILITY_NOT_SUPPORTED', {
-        provider: this.id,
-        details: { capability: 'refund_full' },
-      }),
+  /**
+   * P9-10 (ADR-0101): refunds the payment intent behind `providerRef` (a checkout session or an
+   * invoice). `amount` omitted = everything not yet refunded. The answer carries the refund's
+   * state at creation and the charge after it; the final state arrives by webhook.
+   */
+  async refund(input: RefundInput): Promise<RefundResult> {
+    if (input.amount !== undefined) this.requireUsd(input.amount);
+    const intent = await this.paymentIntentOf(input.providerRef);
+    const reason =
+      input.reason !== undefined && STRIPE_REFUND_REASONS.has(input.reason) ? input.reason : null;
+    const refund = await this.post(
+      '/v1/refunds',
+      {
+        payment_intent: intent,
+        amount: input.amount?.amountMinor,
+        reason,
+        metadata: { habit_refund_key: input.idempotencyKey },
+        expand: ['charge'],
+      },
+      `habit-refund:${input.idempotencyKey}`,
     );
+    const refundRef = typeof refund.id === 'string' && REFUND_ID.test(refund.id) ? refund.id : null;
+    const status = refundStatus(refund.status);
+    const charge = asObject(refund.charge);
+    if (
+      refundRef === null ||
+      status === null ||
+      refund.currency !== 'usd' ||
+      !isMinor(refund.amount) ||
+      charge === null ||
+      charge.currency !== 'usd' ||
+      !isMinor(charge.amount) ||
+      !isMinor(charge.amount_refunded)
+    ) {
+      throw this.malformed();
+    }
+    const amount = money(charge.amount, 'USD');
+    const refunded = money(charge.amount_refunded, 'USD');
+    return {
+      provider: this.id,
+      providerRef: input.providerRef,
+      refundRef,
+      status: status === 'canceled' ? 'failed' : status,
+      amount: money(refund.amount, 'USD'),
+      payment: {
+        provider: this.id,
+        providerRef: input.providerRef,
+        status:
+          charge.refunded === true
+            ? 'refunded'
+            : refunded.amountMinor > 0
+              ? 'partially_refunded'
+              : 'succeeded',
+        amount,
+        refunded,
+        failureCode: null,
+        traceId: intent,
+      },
+    };
+  }
+
+  /** The payment intent that took the money of a checkout session or an invoice (P9-10). */
+  private async paymentIntentOf(ref: string): Promise<string> {
+    let invoice: string | null = null;
+    if (STRIPE_SESSION_ID_PATTERN.test(ref)) {
+      const session = await this.get(`/v1/checkout/sessions/${ref}`);
+      const intent = idOf(session.payment_intent);
+      if (intent !== null && PAYMENT_INTENT_ID.test(intent)) return intent;
+      invoice = matching(idOf(session.invoice), INVOICE_ID);
+    } else if (INVOICE_ID.test(ref)) {
+      invoice = ref;
+    } else if (PAYMENT_INTENT_ID.test(ref)) {
+      return ref;
+    }
+    if (invoice === null) {
+      // Nothing was paid on this session (or the reference is not one of ours).
+      throw new PaymentError('PAYMENT_NOT_FOUND', { provider: this.id });
+    }
+    const list = await this.get('/v1/invoice_payments', {
+      invoice,
+      status: 'paid',
+      limit: '10',
+    });
+    for (const raw of Array.isArray(list.data) ? list.data : []) {
+      const payment = asObject(asObject(raw)?.payment);
+      const intent = payment?.type === 'payment_intent' ? idOf(payment.payment_intent) : null;
+      if (intent !== null && PAYMENT_INTENT_ID.test(intent)) return intent;
+    }
+    throw new PaymentError('PAYMENT_NOT_FOUND', { provider: this.id });
   }
 
   private async status(ref: string, expected: Money | undefined): Promise<PaymentResult> {
@@ -746,6 +842,7 @@ export interface ParsedStripeEvent {
  * | `customer.subscription.updated` (cancel undone) | `subscription.resumed` | `sub_…`   |
  * | `customer.subscription.deleted`               | `subscription.ended`  | `sub_…`      |
  * | `charge.refunded` (fully refunded)            | `payment.refunded`    | `pi_…`       |
+ * | `refund.created` / `.updated` / `.failed`, `charge.refund.updated` (P9-10) | `refund.updated` | `pi_…` |
  * | anything else, partial refunds, non-USD, other billing reasons, mode mismatch | `event.ignored` | object id |
  */
 export function parseStripeEvent(body: unknown, mode: StripeMode): ParsedStripeEvent | null {
@@ -863,6 +960,30 @@ export function parseStripeEvent(body: unknown, mode: StripeMode): ParsedStripeE
       if (!scheduled && wasScheduled) return make('subscription.resumed', 'renewal', null, extra);
       return ignored('no_cancel_change');
     }
+    case 'refund.created':
+    case 'refund.updated':
+    case 'refund.failed':
+    case 'charge.refund.updated': {
+      // P9-10 (ADR-0101): the refund object. The payment is named by its intent (an invoice
+      // payment's invoice is looked up like a full refund's); our key comes back in metadata.
+      if (!REFUND_ID.test(objectId)) return ignored('malformed_object');
+      const amount = usd(object.currency, object.amount);
+      if (amount === null) return ignored('unsupported_currency');
+      const status = type === 'refund.failed' ? 'failed' : refundStatus(object.status);
+      if (status === null) return ignored('unknown_refund_status');
+      const intent = matching(idOf(object.payment_intent), PAYMENT_INTENT_ID);
+      if (intent === null) return ignored('no_payment_intent');
+      const key = asObject(object.metadata)?.habit_refund_key;
+      const parsed = make('refund.updated', 'initial', amount, {
+        providerRef: intent,
+        refund: {
+          refundRef: objectId,
+          status,
+          refundKey: typeof key === 'string' && HABIT_KEY.test(key) ? key : null,
+        },
+      });
+      return { ...parsed, lookupInvoiceFor: intent };
+    }
     case 'charge.refunded': {
       if (object.refunded !== true) return ignored('partial_refund');
       const amount = usd(object.currency, object.amount);
@@ -879,6 +1000,21 @@ export function parseStripeEvent(body: unknown, mode: StripeMode): ParsedStripeE
 
 // -----------------------------------------------------------------------------------------------
 // Small pure helpers
+
+/** Stripe refund status → ours (`requires_action` waits like `pending`); unknown → null. */
+function refundStatus(value: unknown): ProviderRefundStatus | null {
+  switch (value) {
+    case 'pending':
+    case 'requires_action':
+      return 'pending';
+    case 'succeeded':
+    case 'failed':
+    case 'canceled':
+      return value;
+    default:
+      return null;
+  }
+}
 
 function asObject(value: unknown): Json | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)

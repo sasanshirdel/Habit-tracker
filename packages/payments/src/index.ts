@@ -31,7 +31,13 @@ export type {
   PaymentCapability,
   PaymentCapabilityProfile,
 } from './capabilities.js';
-export { PAYMENT_PURPOSES, PAYMENT_STATUSES, PAYMENT_WEBHOOK_KINDS } from './types.js';
+export {
+  PAYMENT_PURPOSES,
+  PAYMENT_STATUSES,
+  PAYMENT_WEBHOOK_KINDS,
+  PROVIDER_REFUND_STATUSES,
+  REFUND_REASONS,
+} from './types.js';
 export type * from './types.js';
 export { createPaymentGateway, IDEMPOTENCY_KEY_PATTERN } from './gateway.js';
 export type { PaymentCallEvent, PaymentGatewayDeps } from './gateway.js';

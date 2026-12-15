@@ -66,6 +66,22 @@ export interface StripeTestMock {
   event(type: string, objectId: string, opts?: StripeMockEventOptions): Json;
   /** A charge (of a session or an invoice payment), fully or partly refunded. */
   refundEvent(ref: string, opts?: { partial?: boolean; created?: number }): Json;
+  /** P9-10: refunds created through `POST /v1/refunds` or {@link dashboardRefund}, by id. */
+  readonly refunds: ReadonlyMap<string, Json>;
+  /** P9-10: the next refunds are created with this status (default `succeeded`). */
+  refundCreateStatus(status: 'succeeded' | 'pending' | 'requires_action' | 'failed'): void;
+  /** P9-10: a refund made outside our API (the Stripe Dashboard): no `habit_refund_key`. */
+  dashboardRefund(ref: string, amount?: number): string;
+  /** P9-10: a refund changes state at Stripe (`failure_reason` set when it fails). */
+  setRefundStatus(refundId: string, status: 'succeeded' | 'pending' | 'failed' | 'canceled'): void;
+  /** P9-10: a `refund.*` event for the refund's current state. */
+  refundObjectEvent(
+    type: 'refund.created' | 'refund.updated' | 'refund.failed' | 'charge.refund.updated',
+    refundId: string,
+    opts?: StripeMockEventOptions,
+  ): Json;
+  /** P9-10: `charge.refunded` for the charge's real state (after refunds made through the mock). */
+  chargeRefundedEvent(ref: string, opts?: StripeMockEventOptions): Json;
   /** Signs an event like Stripe does. */
   deliver(
     event: Json | string,
@@ -128,6 +144,10 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
   const invoices = new Map<string, Json>();
   const invoicePayments = new Map<string, Json>(); // pi → invoice payment
   const customers = new Set<string>();
+  // P9-10: one charge per paid payment intent, and the refunds made on it.
+  const charges = new Map<string, Json>(); // pi → charge
+  const refunds = new Map<string, Json>(); // re → refund
+  let refundStatusOnCreate: 'succeeded' | 'pending' | 'requires_action' | 'failed' = 'succeeded';
   const calls: StripeMockCall[] = [];
   const scripted = new Map<string, StripeMockOutcome>();
   const idempotency = new Map<string, { params: string; status: number; body: unknown }>();
@@ -222,6 +242,108 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
   const intentOf = (invoiceId: string): string | undefined => {
     for (const [pi, payment] of invoicePayments) if (payment.invoice === invoiceId) return pi;
     return undefined;
+  };
+
+  /** The paid payment intent behind a session or an invoice id (or a `pi_` itself). */
+  const paidIntentOf = (ref: string): string | undefined => {
+    if (ref.startsWith('pi_')) return ref;
+    if (ref.startsWith('cs_')) {
+      const s = sessions.get(ref);
+      const pi = s?.payment_intent as string | undefined;
+      if (pi) return pi;
+      return typeof s?.invoice === 'string' ? intentOf(s.invoice) : undefined;
+    }
+    return intentOf(ref);
+  };
+
+  /** The charge of a paid intent (created on first use), or undefined when nothing was paid. */
+  const chargeOf = (pi: string): Json | undefined => {
+    const existing = charges.get(pi);
+    if (existing) return existing;
+    let amount: number | undefined;
+    const intent = intents.get(pi);
+    if (intent?.status === 'succeeded') amount = Number(intent.amount);
+    const payment = invoicePayments.get(pi);
+    if (payment?.status === 'paid') amount = Number(payment.amount_paid);
+    if (amount === undefined) return undefined;
+    const charge: Json = {
+      id: `ch_${letters(24)}`,
+      object: 'charge',
+      amount,
+      amount_captured: amount,
+      amount_refunded: 0,
+      refunded: false,
+      currency: 'usd',
+      payment_intent: pi,
+      status: 'succeeded',
+      livemode: false,
+    };
+    charges.set(pi, charge);
+    return charge;
+  };
+
+  /** Moves a charge's refunded total by `delta` (a failed refund gives the money back). */
+  const adjustCharge = (charge: Json, delta: number) => {
+    charge.amount_refunded = Math.max(0, Number(charge.amount_refunded) + delta);
+    charge.refunded = charge.amount_refunded === charge.amount;
+  };
+
+  const newRefund = (
+    pi: string,
+    charge: Json,
+    amount: number,
+    status: string,
+    extra: Json = {},
+  ): Json => {
+    const refund: Json = {
+      id: `re_${letters(24)}`,
+      object: 'refund',
+      amount,
+      currency: 'usd',
+      charge: charge.id,
+      payment_intent: pi,
+      status,
+      reason: null,
+      failure_reason: status === 'failed' ? 'unknown' : null,
+      metadata: {},
+      created: nowS(),
+      ...extra,
+    };
+    refunds.set(refund.id as string, refund);
+    if (status !== 'failed' && status !== 'canceled') adjustCharge(charge, amount);
+    return refund;
+  };
+
+  const createRefund = (body: Json): Response => {
+    const pi = typeof body.payment_intent === 'string' ? body.payment_intent : '';
+    if (!pi) return stripeError(400, 'invalid_request_error', 'parameter_missing');
+    const charge = chargeOf(pi);
+    if (!charge) return missing(pi);
+    const remaining = Number(charge.amount) - Number(charge.amount_refunded);
+    if (remaining <= 0) return stripeError(400, 'invalid_request_error', 'charge_already_refunded');
+    const amount = body.amount === undefined ? remaining : Number(body.amount);
+    if (!Number.isSafeInteger(amount) || amount < 1) {
+      return stripeError(400, 'invalid_request_error', 'parameter_invalid_integer', {
+        param: 'amount',
+      });
+    }
+    if (amount > remaining) return stripeError(400, 'invalid_request_error', 'amount_too_large');
+    if (
+      body.reason !== undefined &&
+      !['duplicate', 'fraudulent', 'requested_by_customer'].includes(String(body.reason))
+    ) {
+      return stripeError(400, 'invalid_request_error', 'parameter_invalid_string', {
+        param: 'reason',
+      });
+    }
+    const refund = newRefund(pi, charge, amount, refundStatusOnCreate, {
+      reason: body.reason ?? null,
+      metadata: { ...((body.metadata as Json | undefined) ?? {}) },
+    });
+    const expand = body.expand as unknown[] | undefined;
+    const out: Json = { ...refund };
+    if (Array.isArray(expand) && expand.includes('charge')) out.charge = { ...charge };
+    return json(200, out);
   };
 
   const complete = (sessionId: string) => {
@@ -442,14 +564,26 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
     }
     if (path === '/v1/invoice_payments' && method === 'GET') {
       const pi = query['payment[payment_intent]'];
-      const payment = typeof pi === 'string' ? invoicePayments.get(pi) : undefined;
+      let data: Json[];
+      if (typeof query.invoice === 'string') {
+        // P9-10: by invoice (and status), as the refund call looks up the paying intent.
+        data = [...invoicePayments.values()].filter(
+          (p) =>
+            p.invoice === query.invoice &&
+            (query.status === undefined || p.status === query.status),
+        );
+      } else {
+        const payment = typeof pi === 'string' ? invoicePayments.get(pi) : undefined;
+        data = payment ? [payment] : [];
+      }
       return json(200, {
         object: 'list',
         url: '/v1/invoice_payments',
         has_more: false,
-        data: payment ? [payment] : [],
+        data,
       });
     }
+    if (path === '/v1/refunds' && method === 'POST') return createRefund(body);
     if (path === '/v1/billing_portal/sessions' && method === 'POST') {
       const customer = String(body.customer);
       if (!customers.has(customer)) return missing(customer);
@@ -526,6 +660,21 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
     }
     return route(method, url.pathname, query, body);
   }) as typeof fetch;
+
+  const wrap = (type: string, object: Json, opts: StripeMockEventOptions = {}): Json => ({
+    id: opts.id ?? `evt_${letters(24)}`,
+    object: 'event',
+    api_version: STRIPE_API_VERSION,
+    created: opts.created ?? nowS(),
+    livemode: opts.livemode ?? false,
+    pending_webhooks: 1,
+    request: { id: null, idempotency_key: null },
+    type,
+    data: {
+      object: structuredClone(object),
+      ...(opts.previousAttributes ? { previous_attributes: opts.previousAttributes } : {}),
+    },
+  });
 
   const event = (type: string, objectId: string, opts: StripeMockEventOptions = {}): Json => {
     let object: Json | undefined;
@@ -619,6 +768,38 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
       sub.canceled_at = sub.canceled_at ?? nowS();
     },
     event,
+    refunds,
+    refundCreateStatus: (status) => {
+      refundStatusOnCreate = status;
+    },
+    dashboardRefund: (ref, amount) => {
+      const pi = paidIntentOf(ref);
+      const charge = pi ? chargeOf(pi) : undefined;
+      if (!pi || !charge) throw new Error('stripe mock: nothing to refund');
+      const remaining = Number(charge.amount) - Number(charge.amount_refunded);
+      return newRefund(pi, charge, amount ?? remaining, 'succeeded').id as string;
+    },
+    setRefundStatus: (refundId, status) => {
+      const refund = refunds.get(refundId);
+      if (!refund) throw new Error('stripe mock: unknown refund');
+      const charge = charges.get(refund.payment_intent as string)!;
+      const counted = (s: unknown) => s !== 'failed' && s !== 'canceled';
+      if (counted(refund.status) && !counted(status)) adjustCharge(charge, -Number(refund.amount));
+      if (!counted(refund.status) && counted(status)) adjustCharge(charge, Number(refund.amount));
+      refund.status = status;
+      refund.failure_reason = status === 'failed' ? 'expired_or_canceled_card' : null;
+    },
+    refundObjectEvent: (type, refundId, opts = {}) => {
+      const refund = refunds.get(refundId);
+      if (!refund) throw new Error('stripe mock: unknown refund');
+      return wrap(type, refund, opts);
+    },
+    chargeRefundedEvent: (ref, opts = {}) => {
+      const pi = paidIntentOf(ref);
+      const charge = pi ? charges.get(pi) : undefined;
+      if (!charge) throw new Error('stripe mock: no refunded charge');
+      return wrap('charge.refunded', charge, opts);
+    },
     refundEvent: (ref, opts = {}) => {
       let pi: string | undefined;
       let amount: number;
@@ -678,6 +859,9 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
       invoices.clear();
       invoicePayments.clear();
       customers.clear();
+      charges.clear();
+      refunds.clear();
+      refundStatusOnCreate = 'succeeded';
       calls.length = 0;
       scripted.clear();
       idempotency.clear();
