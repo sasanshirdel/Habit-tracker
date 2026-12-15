@@ -526,7 +526,7 @@
     }
   },
   "settings": {
-    "more": "Billing, integration and accountability settings will be added here.",
+    "more": "Integration and accountability settings will be added here.",
     "profile": {
       "title": "Profile",
       "summary": "Your display name.",
@@ -906,6 +906,122 @@
     "support": {
       "title": "Support",
       "summary": "Contact our support team and see your tickets."
+    },
+    "billing": {
+      "title": "Plan and billing",
+      "summary": "Your plan, payments and receipts, cancel or resume.",
+      "description": "Your current plan, the plans you can buy and every payment you made. Prices and payment results come from our server.",
+      "loading": "Loading your plan…",
+      "offline": "You're offline. Payments, cancelling and resuming need a connection.",
+      "money": {
+        "toman": "{amount} Toman"
+      },
+      "status": {
+        "none": "Free plan",
+        "trial": "Trial",
+        "active": "Active",
+        "past_due": "Payment overdue",
+        "grace": "Grace period",
+        "canceled": "Canceled — ends at period end",
+        "suspended": "On hold",
+        "expired": "Expired",
+        "refunded": "Refunded"
+      },
+      "current": {
+        "title": "Your plan",
+        "freeName": "Free",
+        "freeNote": "You're on the free plan. Paid plans below unlock higher limits and more features.",
+        "paidThrough": "Paid through {when}",
+        "autoRenews": "Renews automatically on {when}",
+        "endsOn": "Ends on {when}",
+        "trialEnds": "Trial ends on {when}",
+        "openEnded": "No end date",
+        "graceEnds": "Keep your plan by paying before {when}",
+        "pastDueAlert": "Your last payment didn't go through. Pay again to keep your plan; until then it stays active.",
+        "graceAlert": "Your paid period has ended. Renew during the grace period to keep your plan.",
+        "suspendedAlert": "Your subscription is on hold. Contact support if you think this is a mistake."
+      },
+      "actions": {
+        "cancel": "Cancel subscription",
+        "cancelConfirm": "Your plan stays until {when}, then you return to the free plan. Cancel the subscription?",
+        "cancelYes": "Yes, cancel",
+        "cancelNo": "Keep subscription",
+        "canceled": "Subscription canceled. You keep your plan until the end of the paid period.",
+        "resume": "Resume subscription",
+        "resumed": "Subscription resumed.",
+        "portal": "Manage billing",
+        "portalHint": "Your payment method, invoices and resuming a canceled subscription are managed on the payment provider's page."
+      },
+      "plans": {
+        "title": "Plans",
+        "loading": "Loading plans…",
+        "emptyTitle": "Paid plans aren't on sale yet",
+        "emptyDescription": "When paid plans become available, you'll be able to buy them here.",
+        "paymentsOff": "Payments aren't available right now. Your plan, history and cancelling are not affected.",
+        "currency": "Currency",
+        "currencies": {
+          "IRR": "Toman (Iranian rial)",
+          "USD": "US dollar"
+        },
+        "currencyClosed": "Payments in this currency aren't available right now. Try another currency or come back later.",
+        "notInCurrency": "Not offered in this currency.",
+        "price": {
+          "month": "{price} per month",
+          "year": "{price} per year",
+          "lifetime": "{price} once, for life"
+        },
+        "autoRenews": "Renews automatically until you cancel.",
+        "pay": "Continue to payment",
+        "payLabel": "Continue to payment: {plan}, {price}",
+        "redirecting": "Taking you to the secure payment page…",
+        "serverNote": "The price is set by our server and confirmed on the payment page. Your plan changes only after the payment is confirmed."
+      },
+      "blocked": {
+        "provider_subscription": "Your subscription renews automatically. Use “Manage billing” to change it.",
+        "open_ended": "Your plan has no end date, so there's nothing to renew.",
+        "canceled": "Your subscription is canceled. Resume it to keep it, instead of buying again.",
+        "suspended": "Your subscription is on hold, so it can't be renewed right now.",
+        "plan_change": "Switching to another plan or billing period isn't available yet. Renew your current plan instead.",
+        "currency_mismatch": "Renewals are paid in the same currency as your last payment. Choose that currency."
+      },
+      "coupon": {
+        "label": "Coupon code (optional)",
+        "hint": "The discount is applied by our server and shown on the payment page.",
+        "invalid": "Enter a code of 4 to 32 letters or digits."
+      },
+      "return": {
+        "title": "Payment result",
+        "checking": "Checking your payment with our server…",
+        "succeeded": "Payment confirmed. Your plan is updated.",
+        "failed": "The payment didn't go through, and your plan didn't change. If money left your account, the bank returns it automatically.",
+        "refunded": "This payment was refunded.",
+        "still_pending": "Your payment is still being confirmed. It is checked again automatically and appears in your payment history once it is settled.",
+        "unknown": "We couldn't find a payment to check. Your payment history below is up to date.",
+        "dismiss": "Dismiss"
+      },
+      "history": {
+        "title": "Payment history",
+        "loading": "Loading your payments…",
+        "emptyTitle": "No payments yet",
+        "emptyDescription": "Payments you make appear here, each with its receipt details.",
+        "status": {
+          "pending": "Being confirmed",
+          "succeeded": "Paid",
+          "declined": "Declined",
+          "canceled": "Canceled",
+          "refunded": "Refunded",
+          "partially_refunded": "Partly refunded"
+        },
+        "purpose": {
+          "initial": "New subscription",
+          "renewal": "Renewal",
+          "recovery": "Overdue payment"
+        },
+        "paidThrough": "paid through {when}",
+        "coupon": "Coupon {code}: {amount} off",
+        "refunded": "Refunded: {amount}",
+        "reference": "Reference: {id}"
+      }
     }
   },
   "habits": {

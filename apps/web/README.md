@@ -260,6 +260,14 @@ security-settings.tsx` (devices with "This device", sign out one / all others be
   the fragment, restored on a button press, no automatic sign-in). Both auth pages are `noindex`.
   Playwright: `e2e/browser/privacy.spec.ts`.
 
+- **Settings → Plan and billing** (P9-08 part 2, ADR-0100): `/{locale}/settings/billing` in
+  `components/billing/billing-view.tsx`, on `lib/billing/{queries,state,money,navigate}.ts` — plan
+  and state, paid plans with server prices (exact minor-unit formatting; IRR as Toman), checkout
+  (fresh `checkoutKey`, no amount) → same-tab `https:` provider page, the return section that polls
+  the payment from the API (`?payment=` never trusted; the payment id waits in `sessionStorage`),
+  cancel / resume / provider portal, history. Buying hides while the `payments` module is off.
+  Playwright: `e2e/browser/billing.spec.ts` (no provider configured).
+
 - **Data layer** (P1-12, ADR-0014): `lib/api/client.ts` (`createApiClient`; the app's instance is
   `lib/api/api.ts`, base URL `NEXT_PUBLIC_API_BASE_URL`), `lib/api/errors.ts` (`ApiError`, client
   codes), `lib/api/query-client.ts` (TanStack Query defaults, `QueryProvider` in the locale layout),

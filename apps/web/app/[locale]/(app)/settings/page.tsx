@@ -1,6 +1,7 @@
 import {
   BellIcon,
   ChevronRightIcon,
+  CreditCardIcon,
   DatabaseIcon,
   HeartPulseIcon,
   LifeBuoyIcon,
@@ -36,6 +37,7 @@ const PAGES: readonly {
     | 'privacy'
     | 'wellbeing'
     | 'ai'
+    | 'billing'
     | 'help'
     | 'support';
   icon: LucideIcon;
@@ -50,6 +52,8 @@ const PAGES: readonly {
   { key: 'privacy', icon: DatabaseIcon },
   { key: 'wellbeing', icon: HeartPulseIcon },
   { key: 'ai', icon: SparklesIcon },
+  // P9-08 part 2 (ADR-0100): plan, checkout, payment history, cancel / resume.
+  { key: 'billing', icon: CreditCardIcon },
   // P10-10 (ADR-0097): help articles and FAQ published by admins live on their own page.
   { key: 'help', icon: LifeBuoyIcon, href: '/help' },
   // P10-11 (ADR-0098): support tickets to the support team live on their own page.
@@ -74,6 +78,7 @@ const PAGE_MODULES: Partial<Record<(typeof PAGES)[number]['key'], 'ai_coach' | '
  * `/settings/offline`);
  * Help — articles and FAQ published by admins (P10-10, `/help`);
  * Support — tickets to the support team (P10-11, `/support`);
+ * Plan and billing — plan, checkout, payments, cancel / resume (P9-08, `/settings/billing`);
  * the rest are added by the features that own them
  * (ARCHITECTURE §7). Static: no user data in the server HTML (ADR-0020).
  */
