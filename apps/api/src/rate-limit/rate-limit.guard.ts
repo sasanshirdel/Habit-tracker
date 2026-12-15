@@ -23,6 +23,10 @@ import {
   type SessionResolver,
 } from '../common/auth/index.js';
 import { currentRequestContext } from '../common/request/request-context.js';
+import {
+  SECURITY_SIGNAL_RECORDER,
+  type SecuritySignalRecorder,
+} from '../common/security/security-signal-recorder.js';
 import type { Env } from '../config/env.js';
 import { ApiException } from '../common/errors/api-exception.js';
 import { OutageLogger } from '../queue/outage-logger.js';
@@ -133,6 +137,11 @@ export class RateLimitGuard implements CanActivate {
     config: ConfigService<Env, true>,
     // Provided by the identity module (P2-03); absent in apps composed without it (tests).
     @Optional() @Inject(SESSION_RESOLVER) private readonly sessions?: SessionResolver,
+    // Security monitoring (P10-13, ADR-0099): every 429 is handed on as an aggregated signal;
+    // absent in apps composed without the system module.
+    @Optional()
+    @Inject(SECURITY_SIGNAL_RECORDER)
+    private readonly signals?: SecuritySignalRecorder,
   ) {
     this.enabled = config.get('RATE_LIMIT_ENABLED', { infer: true });
     this.trustedOrigins = new Set(config.get('CORS_ORIGINS', { infer: true }));
@@ -195,12 +204,22 @@ export class RateLimitGuard implements CanActivate {
     };
     // Debug only: the access line already records the 429; ids come from the log context.
     this.logger.debug({ msg: 'rate limit exceeded', policy: details.policy, retryAfterSeconds });
+    this.recordSignal(details.policy, req.ip);
     throw new ApiException(
       HttpStatus.TOO_MANY_REQUESTS,
       'RATE_LIMITED',
       'Too many requests.',
       details,
     );
+  }
+
+  /** Hands the trip to the security signal store; never throws (P10-13, ADR-0099). */
+  private recordSignal(policy: string, ip: string | undefined): void {
+    try {
+      this.signals?.record({ type: 'rate_limited', detail: policy, ip: ip ?? null });
+    } catch {
+      // Monitoring must never change the response.
+    }
   }
 
   /**

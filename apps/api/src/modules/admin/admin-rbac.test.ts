@@ -67,6 +67,7 @@ const EXPECTED: Record<AdminPermissionName, string> = {
   'system.maintenance.write': 'OS',
   'system.jobs.write': 'OS',
   'system.security.write': 'O',
+  'security.read': 'OS',
 };
 
 const LETTER: Record<AdminRoleName, string> = {

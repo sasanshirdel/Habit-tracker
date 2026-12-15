@@ -91,6 +91,22 @@ describe('permission-gated navigation', () => {
     expect(keys(['content.read', 'ai.read', 'plans.read'])).not.toContain('support');
   });
 
+  it('shows Security monitoring only with security.read (P10-13): owner / super admin, not others', () => {
+    expect(keys(['security.read'])).toEqual(['overview', 'monitoring', 'security']);
+    expect(keys(['system.read', 'security.read', 'audit.read'])).toEqual([
+      'overview',
+      'audit',
+      'system',
+      'monitoring',
+      'security',
+    ]);
+    expect(canOpen('/monitoring', ['security.read'])).toBe(true);
+    expect(canOpen('/monitoring', ['system.read', 'audit.read', 'users.read'])).toBe(false);
+    expect(keys(['support.tickets.read', 'content.read', 'plans.read', 'ai.read'])).not.toContain(
+      'monitoring',
+    );
+  });
+
   it('shows only the self-service sections for no permissions at all', () => {
     expect(keys([])).toEqual(['overview', 'security']);
   });

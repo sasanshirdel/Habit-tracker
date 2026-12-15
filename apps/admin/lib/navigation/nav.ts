@@ -19,6 +19,7 @@ export const NAV_ITEMS = [
   { key: 'content', href: '/content', permission: 'content.read' },
   { key: 'support', href: '/support', permission: 'support.tickets.read' },
   { key: 'system', href: '/system', permission: 'system.read' },
+  { key: 'monitoring', href: '/monitoring', permission: 'security.read' },
   { key: 'security', href: '/security', permission: null },
 ] as const;
 

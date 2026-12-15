@@ -189,6 +189,10 @@ const MFA_ROUTES: {
     path: `/admin/content/entries/${ANY_ID}/unpublish`,
     permission: 'content.publish',
   },
+  // P10-13 part 1 (ADR-0099): read-only security view; every read answers 200 and is audited.
+  { method: 'get', path: '/admin/security/overview', permission: 'security.read' },
+  { method: 'get', path: '/admin/security/events', permission: 'security.read' },
+  { method: 'get', path: '/admin/security/audit-chain', permission: 'security.read' },
 ];
 
 /** An admin route that forgot its permission declaration. */

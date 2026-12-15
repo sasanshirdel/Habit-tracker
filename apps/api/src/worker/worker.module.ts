@@ -49,6 +49,11 @@ import {
   LifecycleScanHandler,
   PaymentsReconcileHandler,
 } from '../modules/billing/index.js';
+import {
+  SYSTEM_SCHEDULES,
+  SecuritySignalsPurgeHandler,
+  SystemJobsModule,
+} from '../modules/system/index.js';
 import { QueueModule } from '../queue/queue.module.js';
 import { JOB_HANDLERS, type JobHandler } from './job-handler.js';
 import { JOB_SCHEDULES, JobScheduleRegistrar } from './job-schedules.service.js';
@@ -94,6 +99,8 @@ import { WorkerHost } from './worker-host.service.js';
     RemindersJobsModule,
     // P9-03: the hourly subscription lifecycle scan.
     BillingJobsModule,
+    // P10-13 (ADR-0099): the daily security signal retention purge.
+    SystemJobsModule,
   ],
   providers: [
     SystemNoopJobHandler,
@@ -120,6 +127,7 @@ import { WorkerHost } from './worker-host.service.js';
         remindersScan: RemindersScanHandler,
         lifecycleScan: LifecycleScanHandler,
         paymentsReconcile: PaymentsReconcileHandler,
+        securitySignalsPurge: SecuritySignalsPurgeHandler,
       ): JobHandler[] => [
         noop,
         verificationEmail,
@@ -141,6 +149,7 @@ import { WorkerHost } from './worker-host.service.js';
         remindersScan,
         lifecycleScan,
         paymentsReconcile,
+        securitySignalsPurge,
       ],
       inject: [
         SystemNoopJobHandler,
@@ -163,6 +172,7 @@ import { WorkerHost } from './worker-host.service.js';
         RemindersScanHandler,
         LifecycleScanHandler,
         PaymentsReconcileHandler,
+        SecuritySignalsPurgeHandler,
       ],
     },
     // Recurring jobs (ADR-0026): feature modules declare them next to their jobs.
@@ -180,6 +190,7 @@ import { WorkerHost } from './worker-host.service.js';
         ...NOTIFICATION_SCHEDULES,
         ...REMINDER_SCHEDULES,
         ...BILLING_SCHEDULES,
+        ...SYSTEM_SCHEDULES,
       ],
     },
     JobScheduleRegistrar,

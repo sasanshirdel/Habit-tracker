@@ -133,7 +133,12 @@ export class AuthController {
   ): Promise<LoginResponse> {
     let result;
     try {
-      result = await this.auth.login(body, readSessionCookie(req), describeClient(req));
+      result = await this.auth.login(
+        body,
+        readSessionCookie(req),
+        describeClient(req),
+        (req as IncomingMessage & { ip?: string }).ip,
+      );
     } catch (error) {
       if (error instanceof LoginLockedError) {
         res.setHeader('Retry-After', String(error.retryAfterSeconds));

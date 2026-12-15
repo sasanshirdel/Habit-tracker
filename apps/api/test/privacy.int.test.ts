@@ -406,6 +406,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'Payment gateway on/off switches (ADR-0092): provider id → enabled; no credential, no user data; system data, not exported.',
       system_error_events:
         'Admin error view (ADR-0093): unexpected server errors as identifiers only (request id, method, route template, status, error code, error class); no message, body, header, address or user id; kept ≤ 30 days; system data, not exported.',
+      security_signal_events:
+        'Security monitoring (ADR-0099): aggregated customer sign-in failures / lockouts / suspended sign-ins and rate-limit trips as a type, a policy name, the client network prefix and a count; no e-mail, user id or full address; kept ≤ 90 days; system data, not exported.',
       system_maintenance:
         'Maintenance mode (ADR-0091): one row with the state and its notice; system data, not exported.',
       users: 'The account root itself (exported under `account`, erased by the purge).',

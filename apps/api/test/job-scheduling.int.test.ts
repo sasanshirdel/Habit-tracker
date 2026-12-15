@@ -113,6 +113,7 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
       'reminders.scan-5m',
       'reviews.generate-hourly',
       'sync.idempotency-purge-hourly',
+      'system.security-signals-purge-daily',
       'tasks.deleted-purge-daily',
     ]);
     // P6-01 (ADR-0055): nightly materialisation and the 15-minute stale sweep.

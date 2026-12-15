@@ -2729,6 +2729,34 @@ model SystemErrorEvent {
   @@map("system_error_events")
 }
 
+/// Aggregated customer-side security signals (P10-13 part 1, ADR-0099): failed customer sign-ins,
+/// sign-in lockouts, attempts refused while locked, sign-ins on suspended accounts and rate-limit
+/// trips, counted in memory per API process and written at most once a minute as one row per
+/// (type, detail, client network prefix) and minute. Holds identifiers only — a type, an optional
+/// rate-limit policy name and the client's network prefix (IPv4 /24, IPv6 /48, as the admin audit
+/// log) — never an e-mail address, user id, token or message (CHECKs). Admin security events are
+/// read from the admin audit log, not copied here. Kept 90 days (daily purge job). System data, no
+/// user data, not exported.
+model SecuritySignalEvent {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// Start of the aggregation window (the first signal of the bucket).
+  firstSeenAt DateTime @map("first_seen_at") @db.Timestamptz(3)
+  /// The last signal counted in this row.
+  lastSeenAt  DateTime @map("last_seen_at") @db.Timestamptz(3)
+  /// One of `SECURITY_SIGNAL_TYPES` (CHECK).
+  type        String
+  /// Identifier-like detail, e.g. the exceeded rate-limit policy (`auth`); null when none.
+  detail      String?
+  /// Client network prefix (`a.b.c.0/24`, `x:y:z::/48`); null when unknown or aggregated away.
+  ipPrefix    String?  @map("ip_prefix")
+  /// How many signals the row stands for (≥ 1).
+  count       Int
+
+  @@index([firstSeenAt])
+  @@index([type, firstSeenAt])
+  @@map("security_signal_events")
+}
+
 /// One admin-editable help-content entry (P10-10 part 1, ADR-0097): a help article or an FAQ
 /// item, named by `kind` + `slug`. Its text lives in versions; customers see only the version in
 /// status `published`. System content: no user data, not exported.
