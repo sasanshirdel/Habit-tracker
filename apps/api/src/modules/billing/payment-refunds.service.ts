@@ -30,7 +30,8 @@ import { PAYMENT_REGISTRY } from './payments.providers.js';
  *    refunded amount and status. A synchronous provider refusal (over-refund, invalid request,
  *    unknown payment) marks the row `failed` and releases the hold. A provider outage or an
  *    unreadable answer leaves it `requested` (still held): retrying with the same request key
- *    re-sends the same provider idempotency key.
+ *    re-sends the same provider idempotency key — within {@link REFUND_RESEND_WINDOW_MS} only;
+ *    later the stuck-refund sweep (ADR-0103, `billing.refunds-reconcile`) resolves it by lookup.
  *
  * Entitlements: a refund changes no plan by itself. When the webhooks show the whole payment
  * refunded, the existing `refund` lifecycle event applies (ADR-0076: `refunded`, plan withdrawn)

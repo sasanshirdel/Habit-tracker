@@ -41,7 +41,7 @@ deleted habits, goals and tasks, and (P6-01, ADR-0055) `analytics.materialise-da
 `sync.idempotency-purge-hourly` at minute 25 of every hour (deletes expired idempotency records), and (P8-04, ADR-0070)
 `notifications.purge-daily` at 01:05 UTC (deletes expired notifications and those read or dismissed 30+ days ago), and (P8-07, ADR-0073)
 `reminders.scan-5m` every five minutes at minutes 2, 7, … 57 (sends habit, task, goal, focus and inactivity reminders due in the last 30 minutes, in each user's time zone), and (P10-13, ADR-0099)
-`system.security-signals-purge-daily` at 23:50 UTC (deletes security signal rows older than 90 days); the worker also consumes `notifications.deliver` (one queued channel delivery; nothing is queued until push or email is available). A run missed while no
+`system.security-signals-purge-daily` at 23:50 UTC (deletes security signal rows older than 90 days), and the billing jobs `billing.lifecycle-scan-hourly` (minute 13), `billing.payments-reconcile-hourly` (minute 33) and (P9-10 part 2, ADR-0103) `billing.refunds-reconcile-15m` at minutes 8, 23, 38 and 53 (looks up refunds stuck in requested / pending for 30+ minutes at the provider and settles them through the webhook path; one run at a time by advisory lock; never re-sends a refund); the worker also consumes `notifications.deliver` (one queued channel delivery; nothing is queued until push or email is available). A run missed while no
 worker was up executes once when one is back. `JOB_SCHEDULES_ENABLED=false` skips registration
 (integration tests; a deployment that triggers the jobs itself). To run one now, enqueue the job
 (empty payload) — all are idempotent.

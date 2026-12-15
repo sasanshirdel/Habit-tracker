@@ -114,8 +114,8 @@ receipts / invoices and a refund reconciliation sweep are the next part.
   a per-admin or high-value limit only if the owner sets one — #85 (1) / #76 (1)), admin refund
   history views, a reconciliation sweep for refunds stuck in `requested` / `pending` (a provider
   refund lookup on the adapter; Stripe forgets idempotency keys after 24 h, so a stuck `requested`
-  row must be resolved by lookup, not re-sent, after that), receipts / invoices, and the customer
-  refund history in the billing page.
+  row must be resolved by lookup, not re-sent, after that — built: ADR-0103), receipts / invoices,
+  and the customer refund history in the billing page.
 
 ## Alternatives considered
 
