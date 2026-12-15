@@ -7,7 +7,8 @@ import type { DatabaseTransaction } from '../../database/index.js';
  * plan assignment of the user with the plan key and version it pointed at, and (P9-03, ADR-0076)
  * the subscription lifecycle history (the internal idempotency key is not exported), and (P9-07,
  * ADR-0078) the user's payments, and (P9-06, ADR-0080) the user's provider subscriptions, and
- * (P9-09, ADR-0081) the user's coupon redemptions (not the coupons table, nor the idempotency key). The
+ * (P9-09, ADR-0081) the user's coupon redemptions (not the coupons table, nor the idempotency key),
+ * and (P9-10, ADR-0101) the refunds of the user's payments (not the idempotency key). The
  * plan catalog is
  * system data and not exported. Account deletion needs nothing here: the table cascades from
  * `users`.
@@ -28,6 +29,8 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
     },
     // P9-09 (ADR-0081): the user's own coupon redemptions (the coupons table is system data).
     coupon_redemptions: 'included',
+    // P9-10 (ADR-0101): refunds of the user's payments (no idempotency key, no requester id).
+    payment_refunds: 'included',
     payment_webhook_events: {
       excluded:
         'Processing ledger of provider webhooks (ids, kinds, statuses, a body hash): the outcome is exported in payments and subscriptionEvents; purged after 90 days',
@@ -62,6 +65,10 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
       where: { userId },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       include: { coupon: { select: { code: true } } },
+    });
+    const refunds = await db.paymentRefund.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
     return {
       planAssignments: rows.map((r) => ({
@@ -134,6 +141,20 @@ export class BillingDataExportContributor implements UserDataContributor, OnModu
         redeemedAt: r.redeemedAt?.toISOString() ?? null,
         releasedAt: r.releasedAt?.toISOString() ?? null,
         releaseReason: r.releaseReason,
+      })),
+      paymentRefunds: refunds.map((r) => ({
+        id: r.id,
+        paymentId: r.paymentId,
+        provider: r.provider,
+        providerRefundRef: r.providerRefundRef,
+        amountMinor: Number(r.amountMinor),
+        currency: r.currency,
+        status: r.status,
+        reason: r.reason,
+        origin: r.origin,
+        failureCode: r.failureCode,
+        createdAt: r.createdAt.toISOString(),
+        settledAt: r.settledAt?.toISOString() ?? null,
       })),
     };
   }

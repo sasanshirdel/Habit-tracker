@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   isPaymentError,
+  PROVIDER_REFUND_STATUSES,
   type PaymentGateway,
   type PaymentRegistry,
   type PaymentStatus,
@@ -12,6 +13,7 @@ import {
 import type { SubscriptionEvent } from '@habit/shared-types';
 import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { settleCouponForPaymentIn } from './coupon.service.js';
+import { isRefundTransition, type RefundStatus } from './payment-refunds.service.js';
 import { PAYMENT_REGISTRY, lifecycleInputForPayment } from './payments.providers.js';
 import { SubscriptionTransitionError } from './subscription-lifecycle.js';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service.js';
@@ -50,6 +52,13 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
  *   on its way);
  * - verified events of kind `event.ignored` are stored as `ignored` (with the adapter's reason)
  *   and never processed.
+ *
+ * Refunds (P9-10, ADR-0101): `refund.updated` carries the provider refund (id, status, our
+ * refund key) and is applied in {@link PaymentWebhookService.applyRefundEvent}: the refund row
+ * (ours, found by provider id or key, or a new `provider`-origin row for a refund made at the
+ * provider) moves forward only, then the payment's refunded amount and status follow; when the
+ * whole payment is refunded the lifecycle `refund` applies with the same event key a full
+ * `charge.refunded` uses, so it happens once whichever event comes first.
  *
  * Never logs bodies or headers: ids, kinds, statuses and codes only.
  */
@@ -115,6 +124,24 @@ interface LockedPayment {
   period_ends_at: Date | null;
 }
 
+/** P9-10: a refund event's context, validated for storage. */
+function refundContext(event: PaymentWebhookEvent): {
+  refundRef: string | null;
+  refundStatus: string | null;
+  refundKey: string | null;
+} {
+  const r = event.kind === 'refund.updated' ? event.refund : undefined;
+  if (!r) return { refundRef: null, refundStatus: null, refundKey: null };
+  return {
+    refundRef: REF_TEXT.test(r.refundRef) ? r.refundRef : null,
+    refundStatus: (PROVIDER_REFUND_STATUSES as readonly string[]).includes(r.status)
+      ? r.status
+      : null,
+    refundKey:
+      typeof r.refundKey === 'string' && PAYMENT_KEY_TEXT.test(r.refundKey) ? r.refundKey : null,
+  };
+}
+
 interface LockedEvent {
   id: string;
   provider: string;
@@ -132,6 +159,17 @@ interface LockedEvent {
   related_refs: string[];
   period_ends_at: Date | null;
   occurred_at: Date;
+  refund_ref: string | null;
+  refund_status: string | null;
+  refund_key: string | null;
+}
+
+interface LockedRefund {
+  id: string;
+  payment_id: string;
+  provider_refund_ref: string | null;
+  amount_minor: bigint;
+  status: string;
 }
 
 interface LockedSubscription {
@@ -266,6 +304,7 @@ export class PaymentWebhookService {
     }
 
     const ctx = eventContext(event);
+    const refund = refundContext(event);
     // A verified event the adapter deliberately does not act on (P9-06): stored as `ignored`.
     const ignored = event.kind === 'event.ignored';
     const ignoredReason = ignored
@@ -275,7 +314,8 @@ export class PaymentWebhookService {
       INSERT INTO payment_webhook_events (
         id, provider, provider_event_id, provider_ref, kind, purpose, amount_minor, currency,
         payload_sha256, status, error_code, occurred_at, received_at, processed_at,
-        next_attempt_at, subscription_ref, customer_ref, payment_key, related_refs, period_ends_at
+        next_attempt_at, subscription_ref, customer_ref, payment_key, related_refs, period_ends_at,
+        refund_ref, refund_status, refund_key
       ) VALUES (
         ${randomUUID()}::uuid, ${provider}, ${event.eventId}, ${event.providerRef}, ${event.kind},
         ${event.purpose}, ${event.amount ? BigInt(event.amount.amountMinor) : null},
@@ -284,7 +324,8 @@ export class PaymentWebhookService {
         ${ignored ? 'ignored' : 'received'}, ${ignoredReason},
         ${occurredAt}, ${now}, ${ignored ? now : null}, ${ignored ? null : now},
         ${ctx.subscriptionRef}, ${ctx.customerRef}, ${ctx.paymentKey},
-        ${ctx.relatedRefs}::text[], ${ctx.periodEndsAt}
+        ${ctx.relatedRefs}::text[], ${ctx.periodEndsAt},
+        ${refund.refundRef}, ${refund.refundStatus}, ${refund.refundKey}
       )
       ON CONFLICT (provider, provider_event_id) DO NOTHING
       RETURNING id`;
@@ -311,7 +352,7 @@ export class PaymentWebhookService {
         const rows = await tx.$queryRaw<LockedEvent[]>`
           SELECT id, provider, provider_event_id, provider_ref, kind, purpose, amount_minor,
                  currency, status, attempts, subscription_ref, customer_ref, payment_key,
-                 related_refs, period_ends_at, occurred_at
+                 related_refs, period_ends_at, occurred_at, refund_ref, refund_status, refund_key
           FROM payment_webhook_events WHERE id = ${eventId}::uuid FOR UPDATE`;
         const row = rows[0];
         if (!row || (row.status !== 'received' && row.status !== 'failed')) return 'skipped';
@@ -356,6 +397,7 @@ export class PaymentWebhookService {
     attempts: number,
     now: Date,
   ): Promise<WebhookProcessOutcome> {
+    if (row.kind === 'refund.updated') return this.applyRefundEvent(tx, row, attempts, now);
     let payment = await this.resolvePayment(tx, row);
     if (!payment && SUBSCRIPTION_KINDS.has(row.kind)) {
       return this.applySubscriptionEvent(tx, row, attempts, now);
@@ -429,6 +471,166 @@ export class PaymentWebhookService {
     const status = changed || (input !== null && noop === null) ? 'processed' : 'ignored';
     await this.finish(tx, row.id, payment, status, attempts, now, noop);
     return status;
+  }
+
+  /**
+   * `refund.updated` (P9-10, ADR-0101). The refund row: ours (by provider refund id, or by our
+   * key echoed back in metadata — the webhook can beat the API's own record of the id), else a
+   * new `provider`-origin row (a refund made at the provider). Its status moves forward only
+   * (`isRefundTransition`; a database trigger enforces the same and the money ceiling). Then the
+   * payment: refunded amount = what succeeded (never lowered by a late, partial view; lowered only
+   * when this event turns a succeeded refund into a failed one — flagged `refund_reversed` for a
+   * human, the payment status is not moved back); status forward to `partially_refunded` /
+   * `refunded`; on `refunded`, the coupon settle and the lifecycle `refund` (event key of
+   * `payment.refunded` on the same payment-intent reference as `charge.refunded`, so it applies
+   * once). A refund of a payment that is not settled yet is retried.
+   */
+  private async applyRefundEvent(
+    tx: DatabaseTransaction,
+    row: LockedEvent,
+    attempts: number,
+    now: Date,
+  ): Promise<WebhookProcessOutcome> {
+    if (row.refund_ref === null || row.refund_status === null || row.amount_minor === null) {
+      throw new ProcessFailure('invalid_refund_event', true);
+    }
+    const refunds = await tx.$queryRaw<LockedRefund[]>`
+      SELECT id, payment_id, provider_refund_ref, amount_minor, status FROM payment_refunds
+      WHERE provider = ${row.provider}
+        AND (provider_refund_ref = ${row.refund_ref}
+             OR (${row.refund_key}::text IS NOT NULL AND idempotency_key = ${row.refund_key}))
+      ORDER BY (provider_refund_ref IS NOT DISTINCT FROM ${row.refund_ref}) DESC
+      LIMIT 1 FOR UPDATE`;
+    let refund = refunds[0];
+    let payment: LockedPayment | undefined;
+    if (refund) {
+      const rows = await tx.$queryRaw<LockedPayment[]>`
+        SELECT id, user_id, status, purpose, plan_key, amount_minor, currency, period_ends_at
+        FROM payments WHERE id = ${refund.payment_id}::uuid FOR UPDATE`;
+      payment = rows[0];
+    } else {
+      payment = await this.resolvePayment(tx, row);
+    }
+    if (!payment) throw new ProcessFailure('unknown_reference', false);
+    await this.recordAliases(tx, row, payment);
+    if (row.currency !== payment.currency || row.amount_minor > payment.amount_minor) {
+      throw new ProcessFailure('amount_mismatch', true);
+    }
+    if (refund && refund.amount_minor !== row.amount_minor) {
+      throw new ProcessFailure('amount_mismatch', true);
+    }
+    if (refund?.provider_refund_ref && refund.provider_refund_ref !== row.refund_ref) {
+      // Our key came back on a different provider refund: never merge two refunds.
+      throw new ProcessFailure('refund_mismatch', true);
+    }
+    const current = payment.status as PaymentStatus;
+    if (current !== 'succeeded' && current !== 'partially_refunded' && current !== 'refunded') {
+      throw new ProcessFailure('payment_not_settled', false);
+    }
+    const target = row.refund_status as RefundStatus;
+    const final = target !== 'pending';
+    let previous: RefundStatus | null = null;
+    let refundChanged = false;
+    try {
+      if (!refund) {
+        const id = randomUUID();
+        await tx.$executeRaw`
+          INSERT INTO payment_refunds (
+            id, payment_id, user_id, provider, provider_refund_ref, amount_minor, currency, status,
+            origin, idempotency_key, failure_code, settled_at, created_at, updated_at
+          ) VALUES (
+            ${id}::uuid, ${payment.id}::uuid, ${payment.user_id}::uuid, ${row.provider},
+            ${row.refund_ref}, ${row.amount_minor}, ${payment.currency}, ${target}, 'provider',
+            ${`webhook:${row.provider}:${row.refund_ref}`.slice(0, 128)},
+            ${target === 'failed' || target === 'canceled' ? `refund_${target}` : null},
+            ${final ? now : null}, ${now}, ${now}
+          )`;
+        refund = {
+          id,
+          payment_id: payment.id,
+          provider_refund_ref: row.refund_ref,
+          amount_minor: row.amount_minor,
+          status: target,
+        };
+        refundChanged = true;
+      } else {
+        previous = refund.status as RefundStatus;
+        const move = isRefundTransition(previous, target);
+        if (move || refund.provider_refund_ref === null) {
+          await tx.$executeRaw`
+            UPDATE payment_refunds SET
+              provider_refund_ref = COALESCE(provider_refund_ref, ${row.refund_ref}),
+              status = ${move ? target : previous},
+              failure_code = COALESCE(${
+                move && (target === 'failed' || target === 'canceled') ? `refund_${target}` : null
+              }::text, failure_code),
+              settled_at = COALESCE(${move && final ? now : null}::timestamptz, settled_at),
+              updated_at = ${now}
+            WHERE id = ${refund.id}::uuid`;
+          refundChanged = move;
+        }
+      }
+    } catch (error) {
+      if (error instanceof Error && /payment_refunds_within_payment/.test(error.message)) {
+        // The provider reports more refunded than the payment: a human must look.
+        throw new ProcessFailure('refund_exceeds_payment', true);
+      }
+      throw error;
+    }
+    if (!refundChanged) {
+      await this.finish(tx, row.id, payment, 'ignored', attempts, now, 'stale_status');
+      return 'ignored';
+    }
+    const amounts = await tx.$queryRaw<{ refunded: bigint | null; paid: bigint }[]>`
+      SELECT (SELECT SUM(amount_minor)::bigint FROM payment_refunds
+               WHERE payment_id = ${payment.id}::uuid AND status = 'succeeded') AS refunded,
+             refunded_minor AS paid
+      FROM payments WHERE id = ${payment.id}::uuid`;
+    const succeeded = amounts[0]?.refunded ?? 0n;
+    const before = amounts[0]?.paid ?? 0n;
+    const reversal = previous === 'succeeded' && target === 'failed';
+    let refundedMinor: bigint;
+    let next: PaymentStatus = current;
+    if (reversal) {
+      refundedMinor = before > row.amount_minor ? before - row.amount_minor : 0n;
+    } else {
+      refundedMinor = succeeded > before ? succeeded : before;
+      if (refundedMinor >= payment.amount_minor) {
+        refundedMinor = payment.amount_minor;
+        next = 'refunded';
+      } else if (refundedMinor > 0n) {
+        next = 'partially_refunded';
+      }
+    }
+    const forward = isForward(current, next);
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { refundedMinor, ...(forward ? { status: next } : {}) },
+    });
+    let noop: string | null = reversal ? 'refund_reversed' : null;
+    if (forward && next === 'refunded') {
+      await settleCouponForPaymentIn(tx, payment.id, next, now, this.logger);
+      const input = lifecycleInputForPayment({
+        source: 'webhook',
+        kind: 'payment.refunded',
+        purpose: payment.purpose as PaymentPurpose,
+        provider: row.provider,
+        ref: row.provider_ref,
+      });
+      if (input !== null) {
+        noop =
+          (await this.applyLifecycle(tx, {
+            userId: payment.user_id,
+            event: input.event as SubscriptionEvent,
+            eventKey: input.eventKey,
+            source: input.source,
+            ...(payment.plan_key ? { planKey: payment.plan_key } : {}),
+            now,
+          })) ?? noop;
+      }
+    }
+    await this.finish(tx, row.id, payment, 'processed', attempts, now, noop);
+    return 'processed';
   }
 
   /**
