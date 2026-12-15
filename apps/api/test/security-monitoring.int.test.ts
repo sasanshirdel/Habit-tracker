@@ -122,7 +122,7 @@ describe('security monitoring (real PostgreSQL + Redis)', () => {
   const signalRows = (prefix: string) =>
     db.securitySignalEvent.findMany({
       where: { ipPrefix: prefix },
-      orderBy: { windowStart: 'asc' },
+      orderBy: { firstSeenAt: 'asc' },
     });
 
   const sumByType = (rows: { type: string; detail: string | null; count: number }[]) => {
@@ -225,14 +225,14 @@ describe('security monitoring (real PostgreSQL + Redis)', () => {
     it('the table refuses free text, unknown types and full addresses (CHECKs)', async () => {
       const insert = (type: string, detail: string | null, ipPrefix: string | null) =>
         db.$executeRaw`INSERT INTO security_signal_events
-          (id, window_start, last_seen_at, type, detail, ip_prefix, count)
+          (id, first_seen_at, last_seen_at, type, detail, ip_prefix, count)
           VALUES (gen_random_uuid(), now(), now(), ${type}, ${detail}, ${ipPrefix}, 1)`;
       await expect(insert('rate_limited', 'user@example.test', null)).rejects.toThrow();
       await expect(insert('password_guess', null, null)).rejects.toThrow();
       await expect(insert('rate_limited', 'auth', '100.75.5.9')).rejects.toThrow();
       await expect(
         db.$executeRaw`INSERT INTO security_signal_events
-          (id, window_start, last_seen_at, type, count)
+          (id, first_seen_at, last_seen_at, type, count)
           VALUES (gen_random_uuid(), now(), now(), 'rate_limited', 0)`,
       ).rejects.toThrow();
     });
@@ -374,7 +374,7 @@ describe('security monitoring (real PostgreSQL + Redis)', () => {
       const now = Date.now();
       const old = await db.securitySignalEvent.create({
         data: {
-          windowStart: new Date(now - 91 * DAY_MS),
+          firstSeenAt: new Date(now - 91 * DAY_MS),
           lastSeenAt: new Date(now - 91 * DAY_MS),
           type: 'customer_sign_in_failed',
           ipPrefix: '100.75.9.0/24',
@@ -383,7 +383,7 @@ describe('security monitoring (real PostgreSQL + Redis)', () => {
       });
       const kept = await db.securitySignalEvent.create({
         data: {
-          windowStart: new Date(now - 89 * DAY_MS),
+          firstSeenAt: new Date(now - 89 * DAY_MS),
           lastSeenAt: new Date(now - 89 * DAY_MS),
           type: 'customer_sign_in_failed',
           ipPrefix: '100.75.9.0/24',

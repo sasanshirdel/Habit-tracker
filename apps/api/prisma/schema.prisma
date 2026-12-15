@@ -2740,7 +2740,7 @@ model SystemErrorEvent {
 model SecuritySignalEvent {
   id          String   @id @default(uuid(7)) @db.Uuid
   /// Start of the aggregation window (the first signal of the bucket).
-  windowStart DateTime @map("window_start") @db.Timestamptz(3)
+  firstSeenAt DateTime @map("first_seen_at") @db.Timestamptz(3)
   /// The last signal counted in this row.
   lastSeenAt  DateTime @map("last_seen_at") @db.Timestamptz(3)
   /// One of `SECURITY_SIGNAL_TYPES` (CHECK).
@@ -2752,8 +2752,8 @@ model SecuritySignalEvent {
   /// How many signals the row stands for (≥ 1).
   count       Int
 
-  @@index([windowStart])
-  @@index([type, windowStart])
+  @@index([firstSeenAt])
+  @@index([type, firstSeenAt])
   @@map("security_signal_events")
 }
 

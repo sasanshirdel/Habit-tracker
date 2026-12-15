@@ -66,9 +66,9 @@ bucket without a prefix, so counts stay right while writes stay bounded under an
 flood. A failed write drops that window and logs the number dropped (the database may be the
 incident). Nothing touches the database on the request path.
 
-Additive migration `20270121090000_security_monitoring`: `security_signal_events` (`window_start`,
+Additive migration `20270121090000_security_monitoring`: `security_signal_events` (`first_seen_at`,
 `last_seen_at`, `type`, `detail`, `ip_prefix`, `count`), CHECKs on the type list, an
-identifier-only detail, a prefix-only address, `count ≥ 1` and `last_seen_at ≥ window_start`.
+identifier-only detail, a prefix-only address, `count ≥ 1` and `last_seen_at ≥ first_seen_at`.
 **No user id** (a targeted-account view is decision #89 (1)), no foreign key; system data, not
 exported (privacy allowlist updated).
 

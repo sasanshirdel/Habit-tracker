@@ -157,7 +157,7 @@ export class AdminSecurityService {
           id: row.id,
           type: row.type as SecurityEventType,
           occurredAt: row.lastSeenAt.toISOString(),
-          firstSeenAt: row.windowStart.toISOString(),
+          firstSeenAt: row.firstSeenAt.toISOString(),
           count: row.count,
           ipPrefix: row.ipPrefix,
           detail: row.detail,

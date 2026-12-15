@@ -18,7 +18,7 @@
 -- CreateTable
 CREATE TABLE "security_signal_events" (
     "id" UUID NOT NULL,
-    "window_start" TIMESTAMPTZ(3) NOT NULL,
+    "first_seen_at" TIMESTAMPTZ(3) NOT NULL,
     "last_seen_at" TIMESTAMPTZ(3) NOT NULL,
     "type" TEXT NOT NULL,
     "detail" TEXT,
@@ -29,10 +29,10 @@ CREATE TABLE "security_signal_events" (
 );
 
 -- CreateIndex
-CREATE INDEX "security_signal_events_window_start_idx" ON "security_signal_events"("window_start");
+CREATE INDEX "security_signal_events_first_seen_at_idx" ON "security_signal_events"("first_seen_at");
 
 -- CreateIndex
-CREATE INDEX "security_signal_events_type_window_start_idx" ON "security_signal_events"("type", "window_start");
+CREATE INDEX "security_signal_events_type_first_seen_at_idx" ON "security_signal_events"("type", "first_seen_at");
 
 ALTER TABLE "security_signal_events" ADD CONSTRAINT "security_signal_events_type_check"
     CHECK ("type" IN ('customer_sign_in_failed', 'customer_sign_in_lockout',
@@ -44,4 +44,4 @@ ALTER TABLE "security_signal_events" ADD CONSTRAINT "security_signal_events_ip_p
 ALTER TABLE "security_signal_events" ADD CONSTRAINT "security_signal_events_count_check"
     CHECK ("count" >= 1);
 ALTER TABLE "security_signal_events" ADD CONSTRAINT "security_signal_events_window_check"
-    CHECK ("last_seen_at" >= "window_start");
+    CHECK ("last_seen_at" >= "first_seen_at");

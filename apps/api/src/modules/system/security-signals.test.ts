@@ -51,7 +51,7 @@ describe('SecuritySignalsService (P10-13 part 1, ADR-0099)', () => {
       ipPrefix: '203.0.113.0/24',
       count: 2,
     });
-    expect((data[0]!.lastSeenAt as Date).getTime() - (data[0]!.windowStart as Date).getTime()).toBe(
+    expect((data[0]!.lastSeenAt as Date).getTime() - (data[0]!.firstSeenAt as Date).getTime()).toBe(
       1_000,
     );
     expect(data[1]).toMatchObject({
@@ -128,7 +128,7 @@ describe('SecuritySignalsService (P10-13 part 1, ADR-0099)', () => {
     const now = Date.UTC(2026, 11, 14, 12);
     await expect(svc.purgeExpired(now, 2)).resolves.toBe(3);
     const where = findMany.mock.calls[0]![0].where;
-    expect(where.windowStart.lt.getTime()).toBe(now - SECURITY_SIGNAL_RETENTION_DAYS * 86_400_000);
+    expect(where.firstSeenAt.lt.getTime()).toBe(now - SECURITY_SIGNAL_RETENTION_DAYS * 86_400_000);
     expect(SECURITY_SIGNAL_RETENTION_DAYS).toBe(90);
     expect(SECURITY_SIGNAL_PURGE_SCHEDULE).toMatchObject({
       id: 'system.security-signals-purge-daily',

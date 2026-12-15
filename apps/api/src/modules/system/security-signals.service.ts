@@ -128,12 +128,12 @@ export class SecuritySignalsService implements SecuritySignalRecorder, OnModuleD
     now = this.now(),
     batchSize: number = SECURITY_SIGNAL_PURGE_BATCH,
   ): Promise<number> {
-    const where = { windowStart: { lt: securitySignalRetentionStart(now) } };
+    const where = { firstSeenAt: { lt: securitySignalRetentionStart(now) } };
     let total = 0;
     for (;;) {
       const ids = await this.prisma.securitySignalEvent.findMany({
         where,
-        orderBy: { windowStart: 'asc' },
+        orderBy: { firstSeenAt: 'asc' },
         take: batchSize,
         select: { id: true },
       });
@@ -161,7 +161,7 @@ export class SecuritySignalsService implements SecuritySignalRecorder, OnModuleD
     try {
       const { count } = await this.prisma.securitySignalEvent.createMany({
         data: batch.map((b) => ({
-          windowStart: new Date(b.first),
+          firstSeenAt: new Date(b.first),
           lastSeenAt: new Date(b.last),
           type: b.type,
           detail: b.detail,
