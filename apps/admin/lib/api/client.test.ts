@@ -76,6 +76,28 @@ describe('admin API client', () => {
     expect(error).toMatchObject({ code: 'RATE_LIMITED', status: 429, retryAfterSeconds: 30 });
   });
 
+  it('keeps the envelope details object (e.g. the reason of a refusal)', async () => {
+    const { fetch } = fakeFetch([
+      {
+        status: 409,
+        body: {
+          error: {
+            code: 'ADMIN_REFUND_REFUSED',
+            message: 'x',
+            details: { reason: 'exceeds_refundable' },
+          },
+        },
+      },
+    ]);
+    const api = createAdminApi({ baseUrl: base, fetch });
+    const error = await api.post('/admin/billing/payments/p/refunds', {}).catch((e: unknown) => e);
+    expect(error).toMatchObject({
+      code: 'ADMIN_REFUND_REFUSED',
+      status: 409,
+      details: { reason: 'exceeds_refundable' },
+    });
+  });
+
   it('reports a 401 of any request but the session read', async () => {
     const onUnauthenticated = vi.fn();
     const unauthorized = {
