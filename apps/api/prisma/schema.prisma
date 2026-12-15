@@ -227,6 +227,7 @@ model User {
   paymentWebhookEvents PaymentWebhookEvent[]
   paymentSubscriptions PaymentSubscription[]
   paymentRefAliases    PaymentRefAlias[]
+  paymentRefunds       PaymentRefund[]
   couponRedemptions    CouponRedemption[]
   supportTickets       SupportTicket[]
   supportMessages      SupportMessage[]
@@ -2198,6 +2199,8 @@ model Payment {
   subscriptions    PaymentSubscription[]
   /// P9-09 (ADR-0081): the coupon redemption this payment settles, if any.
   couponRedemption CouponRedemption?
+  /// P9-10 (ADR-0101): refunds of this payment (ours and those made at the provider).
+  refunds          PaymentRefund[]
 
   @@unique([provider, providerRef])
   @@index([userId, createdAt])
@@ -2241,6 +2244,11 @@ model PaymentWebhookEvent {
   paymentKey      String?   @map("payment_key")
   relatedRefs     String[]  @default([]) @map("related_refs")
   periodEndsAt    DateTime? @map("period_ends_at") @db.Timestamptz(3)
+  /// P9-10 (ADR-0101), `refund.updated` only: the provider refund id, its status
+  /// (`pending` | `succeeded` | `failed` | `canceled`, CHECK) and our refund key echoed back.
+  refundRef       String?   @map("refund_ref")
+  refundStatus    String?   @map("refund_status")
+  refundKey       String?   @map("refund_key")
 
   @@unique([provider, providerEventId])
   @@index([userId])
@@ -2281,6 +2289,49 @@ model PaymentSubscription {
   @@index([userId])
   @@index([initialPaymentId])
   @@map("payment_subscriptions")
+}
+
+/// A refund of a `payments` row (P9-10, ADR-0101): requested by us through the provider layer
+/// (`origin` `api`, written before the provider call so the amount is held) or made at the
+/// provider and learnt from its webhook (`provider`). Integer minor units in the payment's
+/// currency. `requested` → `pending` → `succeeded` | `failed` | `canceled` (a `succeeded` refund
+/// may still fail at the bank); final states only from signed webhooks. A trigger keeps the
+/// refunds that hold money within the payment, the currency and user equal to the payment's,
+/// money columns immutable and statuses forward-only. `requestedBy` is an actor string, never a
+/// foreign key to admin tables. Direct user FK (cascade); exported in the `billing` section.
+model PaymentRefund {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  paymentId         String    @map("payment_id") @db.Uuid
+  payment           Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  userId            String    @map("user_id") @db.Uuid
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Adapter id (`stripe`). CHECK `^[a-z][a-z0-9_-]{0,31}$`.
+  provider          String
+  /// The provider's refund id (`re_…`); set once, when the provider accepted the refund.
+  providerRefundRef String?   @map("provider_refund_ref")
+  /// Integer minor units (> 0), in the payment's currency.
+  amountMinor       BigInt    @map("amount_minor")
+  currency          String
+  /// `requested` | `pending` | `succeeded` | `failed` | `canceled` (CHECK; forward only).
+  status            String    @default("requested")
+  /// `requested_by_customer` | `duplicate` | `fraudulent` | `other` (CHECK); null from the provider.
+  reason            String?
+  /// `api` (we asked the provider) | `provider` (made elsewhere, learnt by webhook).
+  origin            String
+  /// `admin:<id>` / `system:<name>` for `api` refunds; null for `provider` ones. Not a foreign key.
+  requestedBy       String?   @map("requested_by")
+  /// Sent to the provider as its idempotency key (unique; not exported).
+  idempotencyKey    String    @unique @map("idempotency_key")
+  failureCode       String?   @map("failure_code")
+  /// When the refund reached a final state.
+  settledAt         DateTime? @map("settled_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([provider, providerRefundRef])
+  @@index([paymentId])
+  @@index([userId, createdAt])
+  @@map("payment_refunds")
 }
 
 /// Another provider id of a `payments` row (P9-06, ADR-0080): Stripe names the same payment by
