@@ -35,6 +35,11 @@ SELECT admin_audit_events_chain_break();
 a security incident (someone with database-owner rights edited, removed or inserted records
 behind the triggers). Records written before P10-05 have no hash and are not checked.
 
+The same check runs on demand from the admin console (Security monitoring → "Verify now",
+`GET /api/v1/admin/security/audit-chain`, `security.read`, P10-13 / ADR-0099): read-only, the
+request itself is audited (`admin.security.viewed`), and it shows the head `seq` and hash to copy
+elsewhere.
+
 Recommended (owner decision #77): copy the newest `hash` and `seq` daily to a store the database
 owner cannot change (e.g. the deployment's log sink); a later chain that does not contain that
 hash at that `seq` proves the tail was rewritten.
