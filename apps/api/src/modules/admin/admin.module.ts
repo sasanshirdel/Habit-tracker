@@ -19,6 +19,8 @@ import { AdminBillingOpsController } from './admin-billing-ops.controller.js';
 import { AdminBillingOpsService } from './admin-billing-ops.service.js';
 import { AdminBillingController } from './admin-billing.controller.js';
 import { AdminBillingService } from './admin-billing.service.js';
+import { AdminRefundsController } from './admin-refunds.controller.js';
+import { AdminRefundsService } from './admin-refunds.service.js';
 import { AdminAuditController } from './admin-audit.controller.js';
 import { AdminAuditService } from './admin-audit.service.js';
 import { AdminDashboardController } from './admin-dashboard.controller.js';
@@ -80,6 +82,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminSystemController,
     AdminBillingController,
     AdminBillingOpsController,
+    AdminRefundsController,
     AdminUsersController,
     AdminAiController,
     AdminContentController,
@@ -117,6 +120,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminJobsService,
     AdminBillingService,
     AdminBillingOpsService,
+    AdminRefundsService,
     AdminUsersService,
     AdminAiService,
     AdminContentService,
