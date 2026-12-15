@@ -131,7 +131,8 @@ export {
   type CheckoutContext,
   type CheckoutDecision,
 } from './checkout-policy.js';
-// P9-10 part 1 (ADR-0101): refunds through the provider layer (server-side; no route yet).
+// P9-10 part 1 (ADR-0101): refunds through the provider layer; the admin action (part 2,
+// ADR-0102) calls `requestRefund` with audit hooks.
 export {
   isRefundTransition,
   PaymentRefundService,
@@ -144,6 +145,7 @@ export {
   toRefundView,
 } from './payment-refunds.service.js';
 export type {
+  RefundHooks,
   RefundRefusalReason,
   RefundRequest,
   RefundResultView,

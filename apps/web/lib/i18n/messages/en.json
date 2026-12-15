@@ -372,7 +372,8 @@
     "PLAN_NOT_GRANTABLE": "This plan cannot be granted.",
     "ACCOUNT_SUSPENDED": "This account is suspended. Contact support if you think this is a mistake.",
     "ADMIN_PLAN_EDIT_REFUSED": "This plan change is not possible right now.",
-    "ADMIN_COUPON_REFUSED": "This coupon change is not possible."
+    "ADMIN_COUPON_REFUSED": "This coupon change is not possible.",
+    "ADMIN_REFUND_REFUSED": "This refund is not possible."
   },
   "status": {
     "title": "System status",

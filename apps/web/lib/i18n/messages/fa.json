@@ -372,7 +372,8 @@
     "PLAN_NOT_GRANTABLE": "این طرح قابل اعطا نیست.",
     "ACCOUNT_SUSPENDED": "این حساب تعلیق شده است. اگر فکر می‌کنید اشتباهی رخ داده، با پشتیبانی تماس بگیرید.",
     "ADMIN_PLAN_EDIT_REFUSED": "این تغییر طرح اکنون ممکن نیست.",
-    "ADMIN_COUPON_REFUSED": "این تغییر کوپن ممکن نیست."
+    "ADMIN_COUPON_REFUSED": "این تغییر کوپن ممکن نیست.",
+    "ADMIN_REFUND_REFUSED": "این بازپرداخت ممکن نیست."
   },
   "status": {
     "title": "وضعیت سامانه",

@@ -96,6 +96,7 @@ const GENERIC_MESSAGES: Record<ApiErrorCode, string> = {
   ACCOUNT_SUSPENDED: 'This account is suspended.',
   ADMIN_PLAN_EDIT_REFUSED: 'This plan change is not possible now.',
   ADMIN_COUPON_REFUSED: 'This coupon change is not possible.',
+  ADMIN_REFUND_REFUSED: 'This refund is not possible.',
 };
 
 /** Errors raised by the JSON body parser (raw-body/body-parser) before routing. */
