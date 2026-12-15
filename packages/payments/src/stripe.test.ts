@@ -127,7 +127,7 @@ describe('Stripe adapter — conformance kit against the in-memory Stripe mock',
 });
 
 describe('Stripe adapter — requests', () => {
-  it('declares USD one-time + recurring + webhooks + redirect verify + portal, and no refunds yet', () => {
+  it('declares USD one-time + recurring + webhooks + redirect verify + portal + refunds (P9-10)', () => {
     expect(supports(STRIPE_CAPABILITIES, { currency: 'USD' })).toBe(true);
     expect(supports(STRIPE_CAPABILITIES, { currency: 'IRR' })).toBe(false);
     for (const f of [
@@ -136,10 +136,11 @@ describe('Stripe adapter — requests', () => {
       'webhooks',
       'redirect_verify',
       'customer_portal',
+      'refund_full',
+      'refund_partial',
     ] as const) {
       expect(supports(STRIPE_CAPABILITIES, f)).toBe(true);
     }
-    expect(supports(STRIPE_CAPABILITIES, 'refund_full')).toBe(false);
   });
 
   it('creates a payment-mode Checkout Session: form-encoded, Bearer, pinned version, idempotency key', async () => {
@@ -733,6 +734,235 @@ describe('Stripe webhooks — event mapping', () => {
         { object: 'event', id: 'evt_A', type: 'x', created: -1, data: { object: {} } },
         'test',
       ),
+    ).toBeNull();
+  });
+});
+
+describe('Stripe refunds (P9-10, ADR-0101)', () => {
+  async function paidCheckout() {
+    const env = setup();
+    env.mock.script('ref-refund', 'succeed');
+    const s = await checkout(env.gateway, 'ref-refund');
+    return { ...env, ref: s.providerRef };
+  }
+
+  it('refunds part of a one-time payment: POST /v1/refunds on its intent, key, reason enum, metadata', async () => {
+    const env = await paidCheckout();
+    const k = key('refund');
+    const r = await env.gateway.refund({
+      idempotencyKey: k,
+      providerRef: env.ref,
+      amount: USD(199),
+      reason: 'requested_by_customer',
+    });
+    expect(r).toMatchObject({
+      provider: 'stripe',
+      providerRef: env.ref,
+      status: 'succeeded',
+      amount: { amountMinor: 199, currency: 'USD' },
+      payment: {
+        status: 'partially_refunded',
+        amount: { amountMinor: 499, currency: 'USD' },
+        refunded: { amountMinor: 199, currency: 'USD' },
+      },
+    });
+    expect(r.refundRef).toMatch(/^re_/);
+    expect(r.payment.traceId).toMatch(/^pi_/);
+    const call = env.mock.calls.at(-1)!;
+    expect(call.method).toBe('POST');
+    expect(call.path).toBe('/v1/refunds');
+    expect(call.headers['idempotency-key']).toBe(`habit-refund:${k}`);
+    expect(call.body).toMatchObject({
+      payment_intent: r.payment.traceId,
+      amount: '199',
+      reason: 'requested_by_customer',
+      metadata: { habit_refund_key: k },
+      expand: ['charge'],
+    });
+  });
+
+  it('a replay with the same key returns the same refund; the rest is refunded without an amount', async () => {
+    const env = await paidCheckout();
+    const k = key('refund');
+    const first = await env.gateway.refund({
+      idempotencyKey: k,
+      providerRef: env.ref,
+      amount: USD(100),
+    });
+    const again = await env.gateway.refund({
+      idempotencyKey: k,
+      providerRef: env.ref,
+      amount: USD(100),
+    });
+    expect(again.refundRef).toBe(first.refundRef);
+    expect(env.mock.refunds.size).toBe(1);
+    const reused = await errorOf(
+      env.gateway.refund({ idempotencyKey: k, providerRef: env.ref, amount: USD(50) }),
+    );
+    expect(reused.code).toBe('IDEMPOTENCY_KEY_REUSED');
+    const rest = await env.gateway.refund({ idempotencyKey: key('refund'), providerRef: env.ref });
+    expect(rest.amount.amountMinor).toBe(399);
+    expect(rest.payment.status).toBe('refunded');
+    expect(env.mock.calls.at(-1)!.body).not.toHaveProperty('amount');
+  });
+
+  it('never sends a free-text or unknown reason; over-refunds are REFUND_EXCEEDS_CAPTURED', async () => {
+    const env = await paidCheckout();
+    await env.gateway.refund({
+      idempotencyKey: key('refund'),
+      providerRef: env.ref,
+      amount: USD(10),
+      reason: 'other',
+    });
+    expect(env.mock.calls.at(-1)!.body).not.toHaveProperty('reason');
+    const over = await errorOf(
+      env.gateway.refund({ idempotencyKey: key('refund'), providerRef: env.ref, amount: USD(490) }),
+    );
+    expect(over.code).toBe('REFUND_EXCEEDS_CAPTURED');
+    await env.gateway.refund({ idempotencyKey: key('refund'), providerRef: env.ref });
+    const twice = await errorOf(
+      env.gateway.refund({ idempotencyKey: key('refund'), providerRef: env.ref }),
+    );
+    expect(twice.code).toBe('REFUND_EXCEEDS_CAPTURED');
+  });
+
+  it('refunds a subscription payment through its invoice payment (session and invoice refs)', async () => {
+    const env = setup();
+    const sub = await subscribe(env.gateway);
+    env.mock.complete(sub.providerRef);
+    const invoiceId = env.mock.sessions.get(sub.providerRef)!.invoice as string;
+    const bySession = await env.gateway.refund({
+      idempotencyKey: key('refund'),
+      providerRef: sub.providerRef,
+      amount: USD(99),
+    });
+    expect(bySession.payment.status).toBe('partially_refunded');
+    const lookup = env.mock.calls.find((c) => c.path === '/v1/invoice_payments')!;
+    expect(lookup.query).toMatchObject({ invoice: invoiceId, status: 'paid' });
+    const byInvoice = await env.gateway.refund({
+      idempotencyKey: key('refund'),
+      providerRef: invoiceId,
+    });
+    expect(byInvoice.payment.traceId).toBe(bySession.payment.traceId);
+    expect(byInvoice.payment.status).toBe('refunded');
+  });
+
+  it('an unpaid or unknown reference is PAYMENT_NOT_FOUND; IRR is refused before any call', async () => {
+    const env = setup();
+    const open = await checkout(env.gateway, 'ref-open');
+    expect(
+      (
+        await errorOf(
+          env.gateway.refund({ idempotencyKey: key('refund'), providerRef: open.providerRef }),
+        )
+      ).code,
+    ).toBe('PAYMENT_NOT_FOUND');
+    expect(
+      (await errorOf(env.gateway.refund({ idempotencyKey: key('refund'), providerRef: 'nope_x' })))
+        .code,
+    ).toBe('PAYMENT_NOT_FOUND');
+    const calls = env.mock.calls.length;
+    const irr = await errorOf(
+      env.gateway.refund({
+        idempotencyKey: key('refund'),
+        providerRef: open.providerRef,
+        amount: money(10_000, 'IRR'),
+      }),
+    );
+    expect(irr.code).toBe('CAPABILITY_NOT_SUPPORTED');
+    expect(env.mock.calls.length).toBe(calls);
+  });
+
+  it('maps a pending / requires_action refund to pending and a failed one to failed; outages are retryable', async () => {
+    const env = await paidCheckout();
+    env.mock.refundCreateStatus('requires_action');
+    const r = await env.gateway.refund({
+      idempotencyKey: key('refund'),
+      providerRef: env.ref,
+      amount: USD(5),
+    });
+    expect(r.status).toBe('pending');
+    env.mock.refundCreateStatus('failed');
+    const f = await env.gateway.refund({
+      idempotencyKey: key('refund'),
+      providerRef: env.ref,
+      amount: USD(5),
+    });
+    expect(f.status).toBe('failed');
+    env.mock.fault('timeout');
+    const down = await errorOf(
+      env.gateway.refund({ idempotencyKey: key('refund'), providerRef: env.ref, amount: USD(5) }),
+    );
+    expect(down.code).toBe('PAYMENT_PROVIDER_UNAVAILABLE');
+    expect(down.retryable).toBe(true);
+    expect(JSON.stringify(down)).not.toContain(KEY);
+  });
+
+  it('refund.* events → refund.updated with the refund id, status, our key and the payment intent', async () => {
+    const env = await paidCheckout();
+    const k = key('refund');
+    const r = await env.gateway.refund({
+      idempotencyKey: k,
+      providerRef: env.ref,
+      amount: USD(150),
+    });
+    const parse = (event: Record<string, unknown>) =>
+      env.adapter.parseWebhook(env.mock.deliver(event, { secret: WHSEC }));
+    const created = await parse(env.mock.refundObjectEvent('refund.created', r.refundRef));
+    expect(created).toMatchObject({
+      kind: 'refund.updated',
+      providerRef: r.payment.traceId,
+      amount: { amountMinor: 150, currency: 'USD' },
+      refund: { refundRef: r.refundRef, status: 'succeeded', refundKey: k },
+    });
+    // A one-time payment's intent has no invoice: the lookup finds none and adds no related ref.
+    expect(created.relatedRefs ?? []).toEqual([]);
+    env.mock.setRefundStatus(r.refundRef, 'failed');
+    const failed = await parse(env.mock.refundObjectEvent('refund.failed', r.refundRef));
+    expect(failed.refund).toMatchObject({ status: 'failed' });
+    env.mock.setRefundStatus(r.refundRef, 'canceled');
+    const legacy = await parse(env.mock.refundObjectEvent('charge.refund.updated', r.refundRef));
+    expect(legacy.refund).toMatchObject({ status: 'canceled' });
+    const dash = env.mock.dashboardRefund(env.ref, 20);
+    const outside = await parse(env.mock.refundObjectEvent('refund.created', dash));
+    expect(outside.refund).toMatchObject({ refundRef: dash, refundKey: null });
+  });
+
+  it('refund events of a subscription payment carry its invoice; malformed ones are ignored', async () => {
+    const env = setup();
+    const sub = await subscribe(env.gateway);
+    env.mock.complete(sub.providerRef);
+    const invoiceId = env.mock.sessions.get(sub.providerRef)!.invoice as string;
+    const r = await env.gateway.refund({
+      idempotencyKey: key('refund'),
+      providerRef: invoiceId,
+      amount: USD(9),
+    });
+    const parse = (event: Record<string, unknown>) =>
+      env.adapter.parseWebhook(env.mock.deliver(event, { secret: WHSEC }));
+    const ev = await parse(env.mock.refundObjectEvent('refund.updated', r.refundRef));
+    expect(ev.relatedRefs).toEqual([invoiceId]);
+    const odd = env.mock.refundObjectEvent('refund.updated', r.refundRef);
+    const object = (odd.data as { object: Record<string, unknown> }).object;
+    object.status = 'mystery';
+    expect(await parse(odd)).toMatchObject({
+      kind: 'event.ignored',
+      ignoredReason: 'unknown_refund_status',
+    });
+    object.status = 'succeeded';
+    object.currency = 'eur';
+    expect(await parse(odd)).toMatchObject({
+      kind: 'event.ignored',
+      ignoredReason: 'unsupported_currency',
+    });
+    object.currency = 'usd';
+    object.payment_intent = null;
+    expect(await parse(odd)).toMatchObject({
+      kind: 'event.ignored',
+      ignoredReason: 'no_payment_intent',
+    });
+    expect(
+      lifecycleEventFor({ source: 'webhook', kind: 'refund.updated', purpose: 'initial' }),
     ).toBeNull();
   });
 });

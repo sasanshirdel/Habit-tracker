@@ -10,6 +10,7 @@ import { EntitlementGuard } from './requires-entitlement.js';
 import { LifecycleScanHandler, LifecycleScanService } from './lifecycle-scan.js';
 import { PaymentCallbackController } from './payment-callback.controller.js';
 import { PaymentCallbackService } from './payment-callback.service.js';
+import { PaymentRefundService } from './payment-refunds.service.js';
 import { PaymentWebhooksController } from './payment-webhooks.controller.js';
 import { PaymentWebhookService } from './payment-webhooks.service.js';
 import { PaymentsReconcileHandler, PaymentsReconcileService } from './payments-reconcile.js';
@@ -28,7 +29,8 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
  * 404 while `none`); since P9-09 (ADR-0081), coupons (`CouponService`, the server-side pricing
  * and reservation the checkout calls, and `POST /billing/coupons/validate`); since P9-08
  * (ADR-0082), checkout and the customer billing portal (`CheckoutService`, `/billing/checkout`,
- * `/billing/payments`, `/billing/subscription/cancel|resume`, `/billing/portal`).
+ * `/billing/payments`, `/billing/subscription/cancel|resume`, `/billing/portal`); since P9-10
+ * part 1 (ADR-0101), provider refunds (`PaymentRefundService`, no route yet).
  */
 @Module({
   controllers: [
@@ -43,6 +45,7 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
     CouponService,
     PaymentWebhookService,
     PaymentCallbackService,
+    PaymentRefundService,
     PlanCatalogService,
     EntitlementService,
     EntitlementGuard,
@@ -52,6 +55,7 @@ import { SubscriptionLifecycleService } from './subscription-lifecycle.service.j
   ],
   exports: [
     CouponService,
+    PaymentRefundService,
     PlanCatalogService,
     EntitlementService,
     EntitlementGuard,

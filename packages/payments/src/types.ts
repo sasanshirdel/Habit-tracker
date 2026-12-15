@@ -98,8 +98,29 @@ export interface RefundInput {
   readonly providerRef: string;
   /** Omit for a full refund; set for a partial one (needs `refund_partial`). */
   readonly amount?: Money;
+  /**
+   * A short reason code (P9-10: {@link REFUND_REASONS}). Adapters forward only codes their
+   * provider knows (Stripe: `duplicate`, `fraudulent`, `requested_by_customer`) and never free text.
+   */
   readonly reason?: string;
 }
+
+/** P9-10 (ADR-0101): the reason codes a refund request may carry. */
+export const REFUND_REASONS = [
+  'requested_by_customer',
+  'duplicate',
+  'fraudulent',
+  'other',
+] as const;
+export type RefundReason = (typeof REFUND_REASONS)[number];
+
+/**
+ * P9-10 (ADR-0101): a refund's state at the provider. `pending` covers Stripe's `pending` and
+ * `requires_action`; `succeeded` money has left; `failed` / `canceled` no money moved (a
+ * `succeeded` refund can still turn `failed` later at the bank).
+ */
+export const PROVIDER_REFUND_STATUSES = ['pending', 'succeeded', 'failed', 'canceled'] as const;
+export type ProviderRefundStatus = (typeof PROVIDER_REFUND_STATUSES)[number];
 
 export interface RefundResult extends PaymentReference {
   readonly refundRef: string;
@@ -178,6 +199,9 @@ export const PAYMENT_WEBHOOK_KINDS = [
   'subscription.resumed',
   'subscription.ended',
   'event.ignored',
+  // P9-10 (ADR-0101): a refund was created or changed state at the provider (Stripe
+  // `refund.created` / `refund.updated` / `refund.failed`); carries {@link RefundEventContext}.
+  'refund.updated',
 ] as const;
 export type PaymentWebhookKind = (typeof PAYMENT_WEBHOOK_KINDS)[number];
 
@@ -207,6 +231,20 @@ export interface PaymentWebhookEvent extends PaymentReference {
   readonly periodEnd?: string | null;
   /** P9-06: why an `event.ignored` was ignored (a short code, e.g. `unhandled_type`). */
   readonly ignoredReason?: string;
+  /**
+   * P9-10 (ADR-0101), only on `refund.updated`: the refund itself. `amount` (on the event) is the
+   * refund's amount; `providerRef` names the payment (Stripe: the payment intent).
+   */
+  readonly refund?: RefundEventContext;
+}
+
+/** P9-10 (ADR-0101): the refund a `refund.updated` event is about. */
+export interface RefundEventContext {
+  /** The provider's refund id (Stripe `re_…`). */
+  readonly refundRef: string;
+  readonly status: ProviderRefundStatus;
+  /** Our refund idempotency key echoed back from provider metadata (null: made elsewhere). */
+  readonly refundKey: string | null;
 }
 
 /**
