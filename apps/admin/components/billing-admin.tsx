@@ -63,7 +63,9 @@ export function lookupQuery(text: string): { userId: string } | { email: string 
  * exact id or e-mail (`subscriptions.read`; grant / revoke a plan with `subscriptions.adjust`,
  * step-up and a reason), recent subscriptions and payments. Part 2: plan draft versions (create /
  * publish / discard with `plans.write`), coupons (`coupons.read`; create / deactivate with
- * `coupons.write`) and the operations views (`payments.read`). The API enforces all of it.
+ * `coupons.write`) and the operations views (`payments.read`). Refunds (P9-10 part 2, ADR-0102):
+ * each settled payment's refund history and the recent refunds (`payments.read`), the refund
+ * dialog with `payments.refund`. The API enforces all of it.
  */
 export function BillingAdmin() {
   const t = useTranslations('billing');
