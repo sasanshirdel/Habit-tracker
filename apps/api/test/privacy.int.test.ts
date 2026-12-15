@@ -238,6 +238,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         paymentSubscriptions: [],
         // P9-09 (ADR-0081): the user's own coupon redemptions (the coupons table is system data).
         couponRedemptions: [],
+        // P9-10 (ADR-0101): refunds of the user's payments.
+        paymentRefunds: [],
       });
       expect(doc.sections.planner).toMatchObject({ blocks: [], availability: { isDefault: true } });
       // P6-06 (ADR-0060): generated weekly and monthly reviews are part of the reviews section.
