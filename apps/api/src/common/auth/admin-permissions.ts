@@ -67,6 +67,9 @@ export const ADMIN_PERMISSIONS = {
   // Retry a failed background job (P10-12 part 2, ADR-0093).
   'system.jobs.write': { stepUp: true, ownerOnly: false },
   'system.security.write': { stepUp: true, ownerOnly: true },
+  // Security monitoring view (P10-13 part 1, ADR-0099): read-only, Owner / Super Admin (not held
+  // by any limited role; ROADMAP decision #89 (6)).
+  'security.read': { stepUp: false, ownerOnly: false },
 } as const satisfies Record<string, { stepUp: boolean; ownerOnly: boolean }>;
 
 export type AdminPermissionName = keyof typeof ADMIN_PERMISSIONS;

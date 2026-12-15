@@ -204,7 +204,7 @@ export class RateLimitGuard implements CanActivate {
     };
     // Debug only: the access line already records the 429; ids come from the log context.
     this.logger.debug({ msg: 'rate limit exceeded', policy: details.policy, retryAfterSeconds });
-    this.recordSignal(details.policy);
+    this.recordSignal(details.policy, req.ip);
     throw new ApiException(
       HttpStatus.TOO_MANY_REQUESTS,
       'RATE_LIMITED',
@@ -214,9 +214,9 @@ export class RateLimitGuard implements CanActivate {
   }
 
   /** Hands the trip to the security signal store; never throws (P10-13, ADR-0099). */
-  private recordSignal(policy: string): void {
+  private recordSignal(policy: string, ip: string | undefined): void {
     try {
-      this.signals?.record({ type: 'rate_limited', detail: policy });
+      this.signals?.record({ type: 'rate_limited', detail: policy, ip: ip ?? null });
     } catch {
       // Monitoring must never change the response.
     }

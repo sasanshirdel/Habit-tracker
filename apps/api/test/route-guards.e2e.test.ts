@@ -228,6 +228,10 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'POST /admin/support/tickets/:ticketId/reply': 'mfa',
   'POST /admin/support/tickets/:ticketId/status': 'mfa',
   'POST /admin/support/tickets/:ticketId/assign': 'mfa',
+  // P10-13 part 1 (ADR-0099): security monitoring view (read-only).
+  'GET /admin/security/overview': 'mfa',
+  'GET /admin/security/events': 'mfa',
+  'GET /admin/security/audit-chain': 'mfa',
 };
 
 /**
@@ -332,6 +336,9 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
     permission: 'support.tickets.reply',
     stepUp: false,
   },
+  'GET /admin/security/overview': { permission: 'security.read', stepUp: false },
+  'GET /admin/security/events': { permission: 'security.read', stepUp: false },
+  'GET /admin/security/audit-chain': { permission: 'security.read', stepUp: false },
 };
 
 /**

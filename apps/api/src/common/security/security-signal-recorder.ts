@@ -12,7 +12,7 @@
  *
  * A signal holds a type and an optional identifier-like `detail` (a rate-limit policy name) — never
  * an e-mail address, password, token, user id, message or URL. The store adds only the client's
- * network prefix (IPv4 /24, IPv6 /48) from the request context. The platform defines only the
+ * network prefix (IPv4 /24, IPv6 /48) of the client address. The platform defines only the
  * contract; it never imports the module that stores it (ADR-0006, ADR-0016).
  */
 export const SECURITY_SIGNAL_RECORDER = Symbol('SECURITY_SIGNAL_RECORDER');
@@ -38,6 +38,12 @@ export const SECURITY_SIGNAL_DETAIL = /^[a-z0-9][a-z0-9_.,-]{0,63}$/;
 export interface SecuritySignal {
   readonly type: SecuritySignalType;
   readonly detail?: string | null;
+  /**
+   * The client address as Express resolved it (`trust proxy`). Held in memory only: the store
+   * reduces it to its network prefix before anything is counted or written. When absent, the
+   * request context's client (admin requests) is used.
+   */
+  readonly ip?: string | null;
 }
 
 /** Stores security signals. Must never throw and never delay the request. */

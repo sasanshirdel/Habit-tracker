@@ -142,11 +142,14 @@ export class AuthService {
     input: LoginInput,
     previousToken: string | undefined,
     client: ClientDescription = UNKNOWN_CLIENT,
+    /** Client address for security signals only (reduced to its network prefix by the store). */
+    clientIp?: string,
   ): Promise<LoginResult> {
+    const signal = (type: SecuritySignalType) => this.signal(type, clientIp);
     try {
       await this.throttle.assertNotLocked(input.email);
     } catch (error) {
-      if (error instanceof LoginLockedError) this.signal('customer_sign_in_locked');
+      if (error instanceof LoginLockedError) signal('customer_sign_in_locked');
       throw error;
     }
 
@@ -165,7 +168,7 @@ export class AuthService {
 
     if (!user || !verification.valid) {
       const { lockSeconds } = await this.throttle.recordFailure(input.email);
-      this.signal(lockSeconds > 0 ? 'customer_sign_in_lockout' : 'customer_sign_in_failed');
+      signal(lockSeconds > 0 ? 'customer_sign_in_lockout' : 'customer_sign_in_failed');
       return { kind: 'invalid-credentials' };
     }
 
@@ -173,7 +176,7 @@ export class AuthService {
     // Suspended (P10-07): said only after the password verified, so it reveals nothing to someone
     // who does not know it; no session is opened and the planted cookie stays as it was.
     if (user.suspendedAt !== null) {
-      this.signal('customer_suspended_sign_in');
+      signal('customer_suspended_sign_in');
       return { kind: 'suspended' };
     }
     if (verification.needsRehash) await this.upgradeHash(user.id, input.password);
@@ -187,9 +190,9 @@ export class AuthService {
   }
 
   /** Hands a security signal on; never throws (monitoring must not change the answer). */
-  private signal(type: SecuritySignalType): void {
+  private signal(type: SecuritySignalType, ip: string | undefined): void {
     try {
-      this.signals?.record({ type });
+      this.signals?.record({ type, ip: ip ?? null });
     } catch {
       // Best effort.
     }

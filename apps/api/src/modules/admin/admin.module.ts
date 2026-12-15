@@ -11,6 +11,8 @@ import { AdminAiController } from './admin-ai.controller.js';
 import { AdminAiService } from './admin-ai.service.js';
 import { AdminContentController } from './admin-content.controller.js';
 import { AdminContentService } from './admin-content.service.js';
+import { AdminSecurityController } from './admin-security.controller.js';
+import { AdminSecurityService } from './admin-security.service.js';
 import { AdminSupportController } from './admin-support.controller.js';
 import { AdminSupportService } from './admin-support.service.js';
 import { AdminBillingOpsController } from './admin-billing-ops.controller.js';
@@ -82,6 +84,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminAiController,
     AdminContentController,
     AdminSupportController,
+    AdminSecurityController,
   ],
   providers: [
     {
@@ -118,6 +121,7 @@ import { ADMIN_SESSION_POLICY, AdminSessionService } from './admin-session.servi
     AdminAiService,
     AdminContentService,
     AdminSupportService,
+    AdminSecurityService,
     AdminSessionService,
     AdminAuthService,
     AdminPasskeyService,

@@ -45,4 +45,3 @@ function expandIPv6(address: string): string[] | null {
   if (tail === undefined ? missing !== 0 : missing < 0) return null;
   return [...left, ...Array<string>(tail === undefined ? 0 : missing).fill('0'), ...right];
 }
-

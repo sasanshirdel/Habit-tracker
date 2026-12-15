@@ -43,7 +43,7 @@ interface Bucket {
  *
  * - **Record** ({@link record}): called by the rate limiter and customer sign-in through the
  *   platform token `SECURITY_SIGNAL_RECORDER`. Synchronous and in memory only: the signal's type,
- *   its identifier-like detail and the client's network prefix (from the request context) are
+ *   its identifier-like detail and the client's network prefix (the full address is never kept) are
  *   counted in a bucket. Never throws, never touches the database on the request path.
  * - **Flush** ({@link flush}): at most once per {@link SECURITY_SIGNAL_FLUSH_INTERVAL_MS} (timer,
  *   and on shutdown) the buckets are written as one `createMany`; at most
@@ -67,7 +67,7 @@ export class SecuritySignalsService implements SecuritySignalRecorder, OnModuleD
     try {
       if (!isSecuritySignalType(signal.type)) return;
       const detail = signalDetailOf(signal.detail);
-      let ipPrefix = ipNetworkPrefix(currentRequestContext()?.client?.ip ?? null);
+      let ipPrefix = ipNetworkPrefix(signal.ip ?? currentRequestContext()?.client?.ip ?? null);
       let key = bucketKey(signal.type, detail, ipPrefix);
       if (!this.buckets.has(key) && this.buckets.size >= SECURITY_SIGNAL_MAX_BUCKETS) {
         ipPrefix = null;

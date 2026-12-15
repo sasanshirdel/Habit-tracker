@@ -100,6 +100,9 @@ export const ADMIN_AUDIT_ACTIONS = [
   'admin.support.replied',
   'admin.support.status_changed',
   'admin.support.assigned',
+  // Security monitoring (P10-13 part 1, ADR-0099): every read of the security view (overview,
+  // events, audit-chain verification) is audited in its transaction.
+  'admin.security.viewed',
   // Authorization refusals after MFA: missing permission, undeclared route, stale step-up.
   'admin.access.denied',
 ] as const;
