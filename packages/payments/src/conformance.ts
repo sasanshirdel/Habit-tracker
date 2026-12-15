@@ -284,6 +284,62 @@ export function paymentAdapterConformance(harness: ConformanceHarness): Conforma
       },
     },
     {
+      // P9-10 part 2 (ADR-0103): the read-only lookup the stuck-refund sweep relies on.
+      name: 'refund lookups find a refund by its id or by our key, and never create one',
+      run: async () => {
+        const { gateway, driver } = harness.create();
+        await driver.scriptOutcome('ref-lookup', 'succeed');
+        const session = await checkout(gateway, 'ref-lookup');
+        if (supports(gateway.capabilities, 'redirect_verify')) {
+          await verify(gateway, session.providerRef);
+        }
+        if (!supports(gateway.capabilities, 'refund_full')) {
+          await rejectsWith(
+            gateway.retrieveRefund({
+              providerRef: session.providerRef,
+              idempotencyKey: key('refund'),
+            }),
+            'CAPABILITY_NOT_SUPPORTED',
+          );
+          return;
+        }
+        const unknownKey = key('refund');
+        const before = await gateway.retrieveRefund({
+          providerRef: session.providerRef,
+          idempotencyKey: unknownKey,
+        });
+        assert.equal(before.found, false);
+        assert.equal(!before.found && before.exhaustive, true);
+        const refundKey = key('refund');
+        const made = await gateway.refund({
+          idempotencyKey: refundKey,
+          providerRef: session.providerRef,
+        });
+        const byId = await gateway.retrieveRefund({
+          providerRef: session.providerRef,
+          refundRef: made.refundRef,
+          idempotencyKey: refundKey,
+        });
+        assert.ok(byId.found, 'refund found by id');
+        assert.equal(byId.refund.refundRef, made.refundRef);
+        assert.equal(byId.refund.refundKey, refundKey);
+        assert.deepEqual(byId.refund.amount, made.amount);
+        const byKey = await gateway.retrieveRefund({
+          providerRef: session.providerRef,
+          idempotencyKey: refundKey,
+        });
+        assert.ok(byKey.found, 'refund found by key');
+        assert.equal(byKey.refund.refundRef, made.refundRef);
+        assert.equal(byKey.paymentRef, byId.paymentRef);
+        const other = await gateway.retrieveRefund({
+          providerRef: session.providerRef,
+          idempotencyKey: unknownKey,
+        });
+        assert.equal(other.found, false);
+        assert.equal(!other.found && other.unkeyed.length, 0);
+      },
+    },
+    {
       name: 'recurring calls follow the declared recurring capability',
       run: async () => {
         const { gateway } = harness.create();

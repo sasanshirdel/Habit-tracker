@@ -898,6 +898,125 @@ describe('Stripe refunds (P9-10, ADR-0101)', () => {
     expect(JSON.stringify(down)).not.toContain(KEY);
   });
 
+  it('retrieveRefund by id: GET /v1/refunds/:id, current status, our key; a 404 is not found (not exhaustive)', async () => {
+    const env = await paidCheckout();
+    const k = key('refund');
+    env.mock.refundCreateStatus('pending');
+    const r = await env.gateway.refund({
+      idempotencyKey: k,
+      providerRef: env.ref,
+      amount: USD(120),
+    });
+    env.mock.setRefundStatus(r.refundRef, 'succeeded');
+    const posts = env.mock.calls.filter((c) => c.method === 'POST').length;
+    const found = await env.gateway.retrieveRefund({
+      providerRef: env.ref,
+      refundRef: r.refundRef,
+      idempotencyKey: k,
+    });
+    expect(found).toEqual({
+      found: true,
+      provider: 'stripe',
+      paymentRef: r.payment.traceId,
+      refund: {
+        refundRef: r.refundRef,
+        status: 'succeeded',
+        amount: { amountMinor: 120, currency: 'USD' },
+        refundKey: k,
+      },
+    });
+    expect(env.mock.calls.at(-1)).toMatchObject({
+      method: 'GET',
+      path: `/v1/refunds/${r.refundRef}`,
+    });
+    const missing = await env.gateway.retrieveRefund({
+      providerRef: env.ref,
+      refundRef: 're_DoesNotExistAtStripe',
+      idempotencyKey: k,
+    });
+    expect(missing).toEqual({ found: false, provider: 'stripe', exhaustive: false, unkeyed: [] });
+    // A lookup never sends anything that could create a refund.
+    expect(env.mock.calls.filter((c) => c.method === 'POST').length).toBe(posts);
+    const bad = await errorOf(
+      env.gateway.retrieveRefund({ providerRef: env.ref, refundRef: 'ch_123', idempotencyKey: k }),
+    );
+    expect(bad.code).toBe('PAYMENT_INVALID_REQUEST');
+  });
+
+  it('retrieveRefund without an id: lists the intent’s refunds (every page) and matches our key', async () => {
+    const env = await paidCheckout();
+    // The create call reached Stripe but its answer was lost: we never learnt the refund id.
+    const k = key('refund');
+    env.mock.loseNextAnswer('/v1/refunds');
+    const lost = await errorOf(
+      env.gateway.refund({ idempotencyKey: k, providerRef: env.ref, amount: USD(100) }),
+    );
+    expect(lost.code).toBe('PAYMENT_PROVIDER_UNAVAILABLE');
+    const dashboard = env.mock.dashboardRefund(env.ref, 50);
+    const found = await env.gateway.retrieveRefund({ providerRef: env.ref, idempotencyKey: k });
+    expect(found).toMatchObject({
+      found: true,
+      refund: { status: 'succeeded', amount: { amountMinor: 100 }, refundKey: k },
+    });
+    const list = env.mock.calls.findLast((c) => c.path === '/v1/refunds' && c.method === 'GET')!;
+    expect(list.query).toMatchObject({
+      payment_intent: expect.stringMatching(/^pi_/),
+      limit: '100',
+    });
+    // Another key: not found, every refund read; the Dashboard refund is reported as unkeyed.
+    const none = await env.gateway.retrieveRefund({
+      providerRef: env.ref,
+      idempotencyKey: key('refund'),
+    });
+    expect(none).toEqual({
+      found: false,
+      provider: 'stripe',
+      exhaustive: true,
+      unkeyed: [
+        {
+          refundRef: dashboard,
+          status: 'succeeded',
+          amount: { amountMinor: 50, currency: 'USD' },
+          refundKey: null,
+        },
+      ],
+    });
+  });
+
+  it('retrieveRefund pages through many refunds; a cut-short list is not exhaustive; outages throw', async () => {
+    const env = await paidCheckout();
+    for (let i = 0; i < 3; i += 1) {
+      await env.gateway.refund({
+        idempotencyKey: key('refund'),
+        providerRef: env.ref,
+        amount: USD(1),
+      });
+    }
+    const target = key('refund');
+    await env.gateway.refund({ idempotencyKey: target, providerRef: env.ref, amount: USD(2) });
+    for (let i = 0; i < 205; i += 1) env.mock.dashboardRefund(env.ref, 1);
+    // Newest first: our refund sits behind 205 newer ones (pages 1–3).
+    const found = await env.gateway.retrieveRefund({
+      providerRef: env.ref,
+      idempotencyKey: target,
+    });
+    expect(found.found).toBe(true);
+    const pages = env.mock.calls.filter((c) => c.path === '/v1/refunds' && c.method === 'GET');
+    expect(pages).toHaveLength(3);
+    expect(pages[1]!.query.starting_after).toMatch(/^re_/);
+    for (let i = 0; i < 300; i += 1) env.mock.dashboardRefund(env.ref, 1);
+    const cut = await env.gateway.retrieveRefund({
+      providerRef: env.ref,
+      idempotencyKey: key('refund'),
+    });
+    expect(cut).toMatchObject({ found: false, exhaustive: false });
+    env.mock.fault('http_500');
+    const down = await errorOf(
+      env.gateway.retrieveRefund({ providerRef: env.ref, idempotencyKey: target }),
+    );
+    expect(down.code).toBe('PAYMENT_PROVIDER_UNAVAILABLE');
+  });
+
   it('refund.* events → refund.updated with the refund id, status, our key and the payment intent', async () => {
     const env = await paidCheckout();
     const k = key('refund');

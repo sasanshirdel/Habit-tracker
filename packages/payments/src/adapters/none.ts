@@ -26,6 +26,7 @@ export class NonePaymentAdapter implements PaymentAdapter {
   verifyReturn = () => this.unavailable<never>();
   getPaymentStatus = () => this.unavailable<never>();
   refund = () => this.unavailable<never>();
+  retrieveRefund = () => this.unavailable<never>();
   createSubscription = () => this.unavailable<never>();
   cancelSubscription = () => this.unavailable<never>();
   getSubscription = () => this.unavailable<never>();

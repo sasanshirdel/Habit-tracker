@@ -1,5 +1,10 @@
 import { defineCapabilities, type PaymentCapabilityProfile } from '../capabilities.js';
-import { PaymentError, type PaymentErrorCode, type PaymentErrorDetails } from '../errors.js';
+import {
+  isPaymentError,
+  PaymentError,
+  type PaymentErrorCode,
+  type PaymentErrorDetails,
+} from '../errors.js';
 import { equalMoney, money, type Money } from '../money.js';
 import type {
   CancelSubscriptionInput,
@@ -16,10 +21,13 @@ import type {
   PaymentWebhookEvent,
   PaymentWebhookKind,
   PortalSession,
+  ProviderRefund,
   ProviderRefundStatus,
   ProviderSubscription,
   RefundInput,
+  RefundLookup,
   RefundResult,
+  RetrieveRefundInput,
   VerifyReturnInput,
   WebhookRequest,
   WebhookVerification,
@@ -90,6 +98,8 @@ const STRIPE_REFUND_REASONS: ReadonlySet<string> = new Set([
 /** Stripe enums (`card_declined`, `insufficient_funds`…) we may copy into errors and results. */
 const STRIPE_CODE = /^[a-z0-9_]{1,64}$/;
 const HABIT_KEY = /^[A-Za-z0-9._:-]{8,128}$/;
+/** P9-10 part 2: pages of 100 refunds read per payment intent before a lookup gives up. */
+const REFUND_LIST_MAX_PAGES = 5;
 
 /**
  * One-time and recurring charges in USD, confirmed by a server-side retrieve or a signed webhook;
@@ -411,6 +421,80 @@ export class StripePaymentAdapter implements PaymentAdapter {
         failureCode: null,
         traceId: intent,
       },
+    };
+  }
+
+  /**
+   * P9-10 part 2 (ADR-0103): read-only lookup for the stuck-refund sweep. With `refundRef`:
+   * `GET /v1/refunds/:id` (a 404 is "not found", never exhaustive). Without it (our create call
+   * never answered): `GET /v1/refunds?payment_intent=…` on the intent behind `providerRef`, every
+   * page up to {@link REFUND_LIST_MAX_PAGES}, matched by `metadata.habit_refund_key`. Never sends
+   * a refund.
+   */
+  async retrieveRefund(input: RetrieveRefundInput): Promise<RefundLookup> {
+    if (input.refundRef !== undefined && input.refundRef !== null) {
+      if (!REFUND_ID.test(input.refundRef)) {
+        throw new PaymentError('PAYMENT_INVALID_REQUEST', {
+          provider: this.id,
+          details: { field: 'refundRef' },
+        });
+      }
+      let raw: Json;
+      try {
+        raw = await this.get(`/v1/refunds/${input.refundRef}`);
+      } catch (error) {
+        if (isPaymentError(error) && error.code === 'PAYMENT_NOT_FOUND') {
+          return { found: false, provider: this.id, exhaustive: false, unkeyed: [] };
+        }
+        throw error;
+      }
+      const refund = this.providerRefund(raw);
+      const intent = matching(idOf(raw.payment_intent), PAYMENT_INTENT_ID);
+      if (intent === null || refund.refundRef !== input.refundRef) throw this.malformed();
+      return { found: true, provider: this.id, paymentRef: intent, refund };
+    }
+    const intent = await this.paymentIntentOf(input.providerRef);
+    const unkeyed: ProviderRefund[] = [];
+    let startingAfter: string | null = null;
+    for (let page = 0; page < REFUND_LIST_MAX_PAGES; page += 1) {
+      const list = await this.get('/v1/refunds', {
+        payment_intent: intent,
+        limit: '100',
+        ...(startingAfter === null ? {} : { starting_after: startingAfter }),
+      });
+      if (!Array.isArray(list.data)) throw this.malformed();
+      for (const item of list.data) {
+        const raw = asObject(item);
+        if (raw === null) throw this.malformed();
+        const refund = this.providerRefund(raw);
+        if (refund.refundKey === input.idempotencyKey) {
+          return { found: true, provider: this.id, paymentRef: intent, refund };
+        }
+        if (refund.refundKey === null) unkeyed.push(refund);
+        startingAfter = refund.refundRef;
+      }
+      if (list.has_more !== true) {
+        return { found: false, provider: this.id, exhaustive: true, unkeyed };
+      }
+      if (list.data.length === 0) break; // "more" but an empty page: not a complete answer.
+    }
+    // More refunds on one payment than we read: we cannot say ours is not among them.
+    return { found: false, provider: this.id, exhaustive: false, unkeyed };
+  }
+
+  /** A Stripe refund object → {@link ProviderRefund} (USD only; anything unreadable throws). */
+  private providerRefund(raw: Json): ProviderRefund {
+    const refundRef = typeof raw.id === 'string' && REFUND_ID.test(raw.id) ? raw.id : null;
+    const status = refundStatus(raw.status);
+    if (refundRef === null || status === null || raw.currency !== 'usd' || !isMinor(raw.amount)) {
+      throw this.malformed();
+    }
+    const key = asObject(raw.metadata)?.habit_refund_key;
+    return {
+      refundRef,
+      status,
+      amount: money(raw.amount, 'USD'),
+      refundKey: typeof key === 'string' && HABIT_KEY.test(key) ? key : null,
     };
   }
 

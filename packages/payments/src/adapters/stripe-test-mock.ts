@@ -88,6 +88,12 @@ export interface StripeTestMock {
     opts: { secret: string; timestamp?: number; tamper?: boolean },
   ): WebhookRequest;
   fault(kind: StripeMockFault): void;
+  /**
+   * P9-10 part 2: the next POST whose path starts with `pathPrefix` is carried out at "Stripe"
+   * (state changes, the idempotency key is remembered) but its answer is lost on the way back
+   * (the caller sees a network error) — a refund created whose id we never learnt.
+   */
+  loseNextAnswer(pathPrefix: string): void;
   /** Answer the next call whose path starts with `pathPrefix` with this Stripe error. */
   failNext(
     pathPrefix: string,
@@ -151,6 +157,7 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
   const calls: StripeMockCall[] = [];
   const scripted = new Map<string, StripeMockOutcome>();
   const idempotency = new Map<string, { params: string; status: number; body: unknown }>();
+  const lostAnswers: string[] = [];
   const nextFailure: {
     prefix: string;
     error: { status: number; type: string; code?: string; decline_code?: string };
@@ -584,6 +591,30 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
       });
     }
     if (path === '/v1/refunds' && method === 'POST') return createRefund(body);
+    // P9-10 part 2: one refund by id, and a payment intent's refunds (newest first, paginated).
+    if ((m = /^\/v1\/refunds\/([^/]+)$/.exec(path)) && method === 'GET') {
+      const refund = refunds.get(m[1]!);
+      return refund ? json(200, refund) : missing(m[1]!);
+    }
+    if (path === '/v1/refunds' && method === 'GET') {
+      const all = [...refunds.values()]
+        .filter(
+          (r) => query.payment_intent === undefined || r.payment_intent === query.payment_intent,
+        )
+        .reverse();
+      const limit = Math.min(100, Math.max(1, Number(query.limit ?? 10)));
+      const after =
+        typeof query.starting_after === 'string'
+          ? all.findIndex((r) => r.id === query.starting_after) + 1
+          : 0;
+      const data = all.slice(after, after + limit);
+      return json(200, {
+        object: 'list',
+        url: '/v1/refunds',
+        has_more: after + limit < all.length,
+        data,
+      });
+    }
     if (path === '/v1/billing_portal/sessions' && method === 'POST') {
       const customer = String(body.customer);
       if (!customers.has(customer)) return missing(customer);
@@ -656,6 +687,11 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
       const response = route(method, url.pathname, query, body);
       const copy = (await response.clone().json()) as unknown;
       idempotency.set(key, { params, status: response.status, body: copy });
+      const lostAt = lostAnswers.findIndex((prefix) => url.pathname.startsWith(prefix));
+      if (lostAt >= 0) {
+        lostAnswers.splice(lostAt, 1);
+        throw new TypeError('fetch failed');
+      }
       return response;
     }
     return route(method, url.pathname, query, body);
@@ -852,6 +888,7 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
       fault = kind;
     },
     failNext: (pathPrefix, error) => void nextFailure.push({ prefix: pathPrefix, error }),
+    loseNextAnswer: (pathPrefix) => void lostAnswers.push(pathPrefix),
     reset: () => {
       sessions.clear();
       intents.clear();
@@ -866,6 +903,7 @@ export function createStripeTestMock(options: StripeMockOptions): StripeTestMock
       scripted.clear();
       idempotency.clear();
       nextFailure.length = 0;
+      lostAnswers.length = 0;
       fault = null;
     },
   };
