@@ -127,6 +127,7 @@
     "content": "Content",
     "support": "Support",
     "system": "System",
+    "monitoring": "Security monitoring",
     "security": "My security"
   },
   "roles": {
@@ -839,6 +840,79 @@
       "invalid": "Write 1–4,000 characters of plain text, without HTML or special control characters.",
       "send": "Send reply",
       "readOnly": "Your role can read tickets but not reply or change them."
+    }
+  },
+  "monitoring": {
+    "title": "Security monitoring",
+    "description": "Security events from the admin audit log and aggregated customer sign-in and rate-limit signals. Only identifiers are kept: no e-mail addresses, passwords or full IP addresses (network prefix only). Customer signals are kept for {days} days. Every view of this page is recorded in the audit log.",
+    "refresh": "Refresh",
+    "generatedAt": "As of {at}. Customer signals can arrive up to {seconds} seconds late.",
+    "flags": {
+      "title": "Thresholds reached in the last 15 minutes",
+      "none": "No thresholds reached in the last 15 minutes.",
+      "item": "{type}: {count} (threshold {threshold} in {minutes} minutes)"
+    },
+    "counts": {
+      "type": "Event",
+      "last15m": "15 minutes",
+      "last24h": "24 hours",
+      "last7d": "7 days"
+    },
+    "types": {
+      "admin_sign_in_failed": "Failed admin sign-ins",
+      "admin_lockout": "Admin lockouts",
+      "admin_mfa_failed": "Failed admin second-factor checks",
+      "admin_passkey_clone_suspected": "Possible cloned admin passkey",
+      "admin_access_denied": "Admin access denied",
+      "admin_role_changed": "Admin role changed",
+      "admin_disabled": "Admin disabled",
+      "admin_enabled": "Admin enabled",
+      "admin_management_refused": "Refused admin-management changes",
+      "customer_sign_in_failed": "Failed customer sign-ins",
+      "customer_sign_in_lockout": "Customer sign-in lockouts",
+      "customer_sign_in_locked": "Sign-in attempts while locked",
+      "customer_suspended_sign_in": "Sign-ins to suspended accounts",
+      "rate_limited": "Rate-limit refusals"
+    },
+    "chain": {
+      "title": "Audit log integrity",
+      "description": "Checks every link of the admin audit log's hash chain now. Read-only; the check itself is recorded.",
+      "verify": "Verify now",
+      "verifying": "Verifying…",
+      "intact": "The chain is intact ({records, plural, one {# record} other {# records}}).",
+      "broken": "The chain is broken at record {seq}. Treat the log as tampered and follow the audit log runbook.",
+      "verifiedAt": "Verified",
+      "headSeq": "Latest record",
+      "headHash": "Latest hash"
+    },
+    "events": {
+      "title": "Recent events",
+      "description": "Admin events link to their audit record by sequence number; customer signals are counted per minute and network.",
+      "source": "Source",
+      "sources": {
+        "all": "All",
+        "admin": "Admin",
+        "customer": "Customers"
+      },
+      "type": "Event",
+      "allTypes": "All events",
+      "window": "Period",
+      "windows": {
+        "1": "Last hour",
+        "24": "Last 24 hours",
+        "168": "Last 7 days",
+        "720": "Last 30 days",
+        "2160": "Last 90 days"
+      },
+      "refresh": "Refresh",
+      "none": "No security events",
+      "noneDescription": "Security events in this period appear here.",
+      "count": "{count, plural, one {# time} other {# times}}",
+      "network": "Network {prefix}",
+      "auditSeq": "Audit record #{seq}",
+      "reason": "Reason: {reason}",
+      "purpose": "Step: {purpose}",
+      "policy": "Limit: {policy}"
     }
   }
 }

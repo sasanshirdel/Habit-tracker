@@ -717,3 +717,87 @@ export interface SupportWriteResult {
   readonly changed: boolean;
   readonly ticket: SupportTicket;
 }
+
+// --- Security monitoring (P10-13 part 1, ADR-0099) ------------------------------------------------
+
+/** Every event type the security view shows (admin from the audit log, then customer signals). */
+export const SECURITY_EVENT_TYPES = [
+  'admin_sign_in_failed',
+  'admin_lockout',
+  'admin_mfa_failed',
+  'admin_passkey_clone_suspected',
+  'admin_access_denied',
+  'admin_role_changed',
+  'admin_disabled',
+  'admin_enabled',
+  'admin_management_refused',
+  'customer_sign_in_failed',
+  'customer_sign_in_lockout',
+  'customer_sign_in_locked',
+  'customer_suspended_sign_in',
+  'rate_limited',
+] as const;
+export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number];
+
+export interface SecurityFlag {
+  readonly type: SecurityEventType;
+  readonly count: number;
+  readonly threshold: number;
+  readonly windowMinutes: number;
+}
+
+/** `GET /admin/security/overview`. */
+export interface SecurityOverview {
+  readonly generatedAt: string;
+  readonly retentionDays: number;
+  readonly counts: {
+    readonly last15m: Readonly<Record<SecurityEventType, number>>;
+    readonly last24h: Readonly<Record<SecurityEventType, number>>;
+    readonly last7d: Readonly<Record<SecurityEventType, number>>;
+  };
+  readonly flags: readonly SecurityFlag[];
+  readonly signalDelaySeconds: number;
+}
+
+/** One item of `GET /admin/security/events`: identifiers only. */
+export type SecurityEventItem =
+  | {
+      readonly source: 'admin';
+      readonly id: string;
+      readonly type: SecurityEventType;
+      readonly occurredAt: string;
+      readonly count: 1;
+      readonly ipPrefix: string | null;
+      readonly auditEventId: string;
+      readonly auditSeq: string;
+      readonly actorAdminId: string | null;
+      readonly targetAdminId: string | null;
+      readonly reason: string | null;
+      readonly purpose: string | null;
+    }
+  | {
+      readonly source: 'customer';
+      readonly id: string;
+      readonly type: SecurityEventType;
+      readonly occurredAt: string;
+      readonly firstSeenAt: string;
+      readonly count: number;
+      readonly ipPrefix: string | null;
+      readonly detail: string | null;
+    };
+
+export interface SecurityEvents {
+  readonly hours: number;
+  readonly retentionDays: number;
+  readonly items: readonly SecurityEventItem[];
+}
+
+/** `GET /admin/security/audit-chain`. */
+export interface AuditChainStatus {
+  readonly verifiedAt: string;
+  readonly intact: boolean;
+  readonly firstBrokenSeq: string | null;
+  readonly records: number;
+  readonly headSeq: string | null;
+  readonly headHash: string | null;
+}
