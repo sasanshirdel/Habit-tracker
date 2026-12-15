@@ -220,6 +220,14 @@ function WebhookRow({ row }: { row: BillingWebhookEvent }) {
         <span>{formatMinor(String(row.amountMinor), row.currency, locale)}</span>
       ) : null}
       {row.errorCode ? <Code>{row.errorCode}</Code> : null}
+      {row.errorCode === 'refund_reversed' ? (
+        <span
+          className="rounded-sm border border-danger/60 px-1.5 text-xs text-danger"
+          data-testid="refund-reversed"
+        >
+          {t('refundReversed')}
+        </span>
+      ) : null}
       <span className="text-text-secondary">{t('attempts', { count: row.attempts })}</span>
       <span className="text-text-secondary">{dateTime(row.receivedAt)}</span>
       <Code>{row.providerEventId}</Code>
