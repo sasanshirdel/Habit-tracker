@@ -143,6 +143,19 @@ const MFA_ROUTES: {
     path: `/admin/billing/plans/versions/${ANY_ID}/publish`,
     permission: 'plans.write',
   },
+  // P9-10 part 2 (ADR-0102): the refund list answers 200, an unknown payment 404; the refund
+  // action with an empty body fails validation (400), so nothing changes.
+  {
+    method: 'post',
+    path: `/admin/billing/payments/${ANY_ID}/refunds`,
+    permission: 'payments.refund',
+  },
+  {
+    method: 'get',
+    path: `/admin/billing/payments/${ANY_ID}/refunds`,
+    permission: 'payments.read',
+  },
+  { method: 'get', path: '/admin/billing/refunds', permission: 'payments.read' },
   // P10-07 part 1 (ADR-0094): the list answers 200, an unknown id 404, writes with an empty body
   // fail validation (400), so nothing changes.
   { method: 'get', path: '/admin/users', permission: 'users.read' },
