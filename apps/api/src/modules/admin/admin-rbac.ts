@@ -11,7 +11,7 @@ import type { AdminRole } from '../../generated/prisma/client.js';
  *
  * - **Owner**: every permission — also every permission added to the catalogue later.
  * - **Super Admin**: every permission except the owner-only ones (`admins.roles.change`,
- *   `system.security.write`). Not the default for staff (PRD §4.3).
+ *   `system.security.write`, and — interim, ROADMAP decision #92 — `payments.refund`). Not the default for staff (PRD §4.3).
  * - **Billing / Support / Content Admin, Read-Only Analyst**: only what their job needs (below).
  *
  * The rank orders roles for admin management (invite, role change, disable): an admin may act on
@@ -54,7 +54,6 @@ const LIMITED_ROLES: Readonly<
     'subscriptions.read',
     'subscriptions.adjust',
     'payments.read',
-    'payments.refund',
     'coupons.read',
     'coupons.write',
   ],

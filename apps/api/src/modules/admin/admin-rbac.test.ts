@@ -51,7 +51,7 @@ const EXPECTED: Record<AdminPermissionName, string> = {
   'subscriptions.read': 'OSBP',
   'subscriptions.adjust': 'OSB',
   'payments.read': 'OSB',
-  'payments.refund': 'OSB',
+  'payments.refund': 'O',
   'payments.providers.write': 'OS',
   'coupons.read': 'OSBA',
   'coupons.write': 'OSB',
@@ -120,7 +120,11 @@ describe('permission catalogue and role matrix', () => {
     const stepUp = ADMIN_PERMISSION_NAMES.filter((p) => ADMIN_PERMISSIONS[p].stepUp);
     expect(stepUp.sort()).toEqual([...EXPECTED_STEP_UP].sort());
     const ownerOnly = ADMIN_PERMISSION_NAMES.filter((p) => ADMIN_PERMISSIONS[p].ownerOnly);
-    expect(ownerOnly.sort()).toEqual(['admins.roles.change', 'system.security.write']);
+    expect(ownerOnly.sort()).toEqual([
+      'admins.roles.change',
+      'payments.refund',
+      'system.security.write',
+    ]);
   });
 
   it('least privilege: the Owner holds everything, nobody else holds an owner-only permission', () => {

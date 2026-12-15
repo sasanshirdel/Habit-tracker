@@ -44,7 +44,9 @@ export const ADMIN_PERMISSIONS = {
   'subscriptions.read': { stepUp: false, ownerOnly: false },
   'subscriptions.adjust': { stepUp: true, ownerOnly: false },
   'payments.read': { stepUp: false, ownerOnly: false },
-  'payments.refund': { stepUp: true, ownerOnly: false },
+  // Refunds (P9-10 part 2, ADR-0102). Interim Owner only (ROADMAP decision #92) until the owner
+  // sets per-admin / high-value limits (#85 (1)); widening it is a reviewed change of this line.
+  'payments.refund': { stepUp: true, ownerOnly: true },
   'payments.providers.write': { stepUp: true, ownerOnly: false },
   'coupons.read': { stepUp: false, ownerOnly: false },
   // Create / deactivate coupons over HTTP (P10-08 part 2, ADR-0095): a coupon changes what
