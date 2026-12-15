@@ -7,7 +7,9 @@
 --   replies (`admin`, with the admin id for staff only). `user_id` is the ticket owner's.
 --
 -- User data: both tables reference `users` with ON DELETE CASCADE (the account purge erases them)
--- and are in the customer's data export (section `support`). Admin ids use ON DELETE SET NULL.
+-- and are in the customer's data export (section `support`). Admin ids (`assigned_admin_id`,
+-- `author_admin_id`) are plain UUIDs without a foreign key: customer tables never reference the
+-- admin identity domain (ADR-0083; admin identities are disabled, never deleted).
 -- Text is plain: the API validates it; the CHECKs additionally refuse anything that starts like
 -- an HTML tag, comment, doctype or processing instruction, and bound the lengths.
 --
@@ -70,7 +72,5 @@ CREATE INDEX "support_messages_user_id_idx" ON "support_messages"("user_id");
 
 -- AddForeignKey
 ALTER TABLE "support_tickets" ADD CONSTRAINT "support_tickets_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-ALTER TABLE "support_tickets" ADD CONSTRAINT "support_tickets_assigned_admin_id_fkey" FOREIGN KEY ("assigned_admin_id") REFERENCES "admin_identities"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 ALTER TABLE "support_messages" ADD CONSTRAINT "support_messages_ticket_id_fkey" FOREIGN KEY ("ticket_id") REFERENCES "support_tickets"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "support_messages" ADD CONSTRAINT "support_messages_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-ALTER TABLE "support_messages" ADD CONSTRAINT "support_messages_author_admin_id_fkey" FOREIGN KEY ("author_admin_id") REFERENCES "admin_identities"("id") ON DELETE SET NULL ON UPDATE CASCADE;

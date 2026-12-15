@@ -2447,8 +2447,6 @@ model AdminIdentity {
   enrolmentTokens    AdminEnrolmentToken[]
   passkeys           AdminPasskey[]
   webauthnChallenges AdminWebauthnChallenge[]
-  assignedTickets    SupportTicket[]
-  supportMessages    SupportMessage[]
 
   @@map("admin_identities")
 }
@@ -2791,9 +2789,9 @@ model SupportTicket {
   /// One line, 1..160 characters, no HTML-like markup (CHECK).
   subject         String
   status          String           @default("open")
-  /// The admin who took the ticket ("assign to me"); null = unassigned.
+  /// The admin who took the ticket ("assign to me"); null = unassigned. No foreign key: customer
+  /// tables never reference the admin identity domain (ADR-0083).
   assignedAdminId String?          @map("assigned_admin_id") @db.Uuid
-  assignedAdmin   AdminIdentity?   @relation(fields: [assignedAdminId], references: [id], onDelete: SetNull)
   /// The customer's per-attempt key of the create request (a retry answers this ticket).
   requestKey      String           @unique @map("request_key") @db.Uuid
   lastMessageAt   DateTime         @default(now()) @map("last_message_at") @db.Timestamptz(3)
@@ -2811,19 +2809,18 @@ model SupportTicket {
 /// never shown to the customer). `user_id` is the ticket owner's (export and purge scope). Body:
 /// plain text, 1..4000 characters, no HTML-like markup (CHECK). Never edited.
 model SupportMessage {
-  id            String         @id @default(uuid(7)) @db.Uuid
-  ticketId      String         @map("ticket_id") @db.Uuid
-  ticket        SupportTicket  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  userId        String         @map("user_id") @db.Uuid
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            String        @id @default(uuid(7)) @db.Uuid
+  ticketId      String        @map("ticket_id") @db.Uuid
+  ticket        SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId        String        @map("user_id") @db.Uuid
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// `user` | `admin` (CHECK).
-  authorType    String         @map("author_type")
-  authorAdminId String?        @map("author_admin_id") @db.Uuid
-  authorAdmin   AdminIdentity? @relation(fields: [authorAdminId], references: [id], onDelete: SetNull)
+  authorType    String        @map("author_type")
+  authorAdminId String?       @map("author_admin_id") @db.Uuid
   body          String
   /// Per-attempt key of the request that wrote it (a retry answers the same message).
-  requestKey    String         @unique @map("request_key") @db.Uuid
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  requestKey    String        @unique @map("request_key") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([ticketId, createdAt])
   @@index([userId])

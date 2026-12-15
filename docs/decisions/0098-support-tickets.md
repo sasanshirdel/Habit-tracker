@@ -32,11 +32,11 @@ Additive migration `20270120090000_support_tickets`:
 - `support_tickets` — `user_id` (→ `users`, ON DELETE CASCADE), `category` (`account` | `billing` |
   `bug` | `feature` | `other`, CHECK), `subject` (one line, 1 … 160, no HTML-like markup, CHECK),
   `status` (`open` | `pending` | `resolved` | `closed`, CHECK, default `open`),
-  `assigned_admin_id` (→ `admin_identities`, ON DELETE SET NULL), `request_key` (UUID, unique),
+  `assigned_admin_id` (a plain UUID — **no foreign key**: customer tables never reference the admin identity domain, ADR-0083; admin identities are disabled, never deleted), `request_key` (UUID, unique),
   `last_message_at`, timestamps. Indexes by owner and by status, newest activity first.
 - `support_messages` — `ticket_id` (cascade), `user_id` (the ticket owner's, cascade — export and
   purge scope), `author_type` (`user` | `admin`; a `user` message has no admin id, CHECK),
-  `author_admin_id` (SET NULL), `body` (1 … 4000, no HTML-like markup, CHECK), `request_key`
+  `author_admin_id` (plain UUID, no foreign key), `body` (1 … 4000, no HTML-like markup, CHECK), `request_key`
   (UUID, unique), `created_at`. Messages are never edited.
 
 Both tables are customer data: in the data export (new section `support` — every ticket with its
