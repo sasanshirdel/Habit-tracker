@@ -12,6 +12,8 @@ export class ApiError extends Error {
     message: string,
     readonly status?: number,
     readonly retryAfterSeconds?: number,
+    /** The envelope's `details` object when it had one (e.g. `{ reason }` of a refusal). */
+    readonly details?: Readonly<Record<string, unknown>>,
   ) {
     super(message);
   }
@@ -19,6 +21,12 @@ export class ApiError extends Error {
 
 export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
+}
+
+/** `details.reason` of an API error when it is a string (e.g. `ADMIN_REFUND_REFUSED`). */
+export function detailsReasonOf(error: unknown): string | undefined {
+  const reason = isApiError(error) ? error.details?.reason : undefined;
+  return typeof reason === 'string' ? reason : undefined;
 }
 
 /** The code of a non-2xx response: the envelope's when valid, else derived from the status. */

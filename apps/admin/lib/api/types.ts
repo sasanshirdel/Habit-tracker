@@ -378,6 +378,49 @@ export interface BillingPayment {
   readonly settledAt: string | null;
 }
 
+/** Refund statuses (ADR-0101): final ones arrive only by signed provider webhook. */
+export type BillingRefundStatus = 'requested' | 'pending' | 'succeeded' | 'failed' | 'canceled';
+
+/** The provider reason codes the admin refund action sends (ADR-0102; Stripe's enum). */
+export const BILLING_REFUND_REASON_CODES = [
+  'requested_by_customer',
+  'duplicate',
+  'fraudulent',
+] as const;
+export type BillingRefundReasonCode = (typeof BILLING_REFUND_REASON_CODES)[number];
+
+/**
+ * A refund as the admin sees it (`GET /admin/billing/payments/:paymentId/refunds`,
+ * `GET /admin/billing/refunds`; P9-10 part 2, ADR-0102). Integer minor units in the payment's
+ * currency; never the idempotency key.
+ */
+export interface BillingRefund {
+  readonly id: string;
+  readonly paymentId: string;
+  readonly userId: string;
+  readonly provider: string;
+  readonly providerRefundRef: string | null;
+  readonly amountMinor: number;
+  readonly currency: string;
+  readonly status: BillingRefundStatus | (string & {});
+  readonly reasonCode: string | null;
+  readonly origin: 'api' | 'provider' | (string & {});
+  /** Actor string (`admin:<id>`), `null` for a refund made at the provider. */
+  readonly requestedBy: string | null;
+  readonly failureCode: string | null;
+  readonly createdAt: string;
+  readonly settledAt: string | null;
+}
+
+/** `POST /admin/billing/payments/:paymentId/refunds` body (`payments.refund`, step-up). */
+export interface BillingRefundRequest {
+  /** Omitted = everything still refundable, computed by the server. */
+  readonly amountMinor?: number;
+  readonly reasonCode: BillingRefundReasonCode;
+  readonly reason: string;
+  readonly requestKey: string;
+}
+
 export interface BillingPage<T> {
   readonly items: readonly T[];
   readonly nextCursor: string | null;

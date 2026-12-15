@@ -27,6 +27,7 @@ import type {
 import { formatMinor } from '@/lib/dashboard/money';
 import { hasPermission } from '@/lib/navigation/nav';
 import { BillingOperations, CouponsSection, PlanDraftControls } from './billing-operations';
+import { PaymentRefunds, RecentRefundsSection, paymentHasRefunds } from './billing-refunds';
 import { Code, PagedList, newRequestKey, usePagedList, validReason } from './billing-shared';
 import { ErrorAlert } from './error-text';
 import { useDateTime } from './format';
@@ -62,7 +63,9 @@ export function lookupQuery(text: string): { userId: string } | { email: string 
  * exact id or e-mail (`subscriptions.read`; grant / revoke a plan with `subscriptions.adjust`,
  * step-up and a reason), recent subscriptions and payments. Part 2: plan draft versions (create /
  * publish / discard with `plans.write`), coupons (`coupons.read`; create / deactivate with
- * `coupons.write`) and the operations views (`payments.read`). The API enforces all of it.
+ * `coupons.write`) and the operations views (`payments.read`). Refunds (P9-10 part 2, ADR-0102):
+ * each settled payment's refund history and the recent refunds (`payments.read`), the refund
+ * dialog with `payments.refund`. The API enforces all of it.
  */
 export function BillingAdmin() {
   const t = useTranslations('billing');
@@ -80,13 +83,17 @@ export function BillingAdmin() {
         <GatewaysSection canSwitch={can('payments.providers.write')} />
       ) : null}
       {can('subscriptions.read') ? (
-        <AccountSection canAdjust={can('subscriptions.adjust')} />
+        <AccountSection
+          canAdjust={can('subscriptions.adjust')}
+          refunds={can('payments.read') ? { canRefund: can('payments.refund') } : null}
+        />
       ) : null}
       {can('plans.read') ? <PlansSection canWrite={can('plans.write')} /> : null}
       {can('coupons.read') ? <CouponsSection canWrite={can('coupons.write')} /> : null}
       {can('payments.read') ? <BillingOperations /> : null}
       {can('subscriptions.read') ? <SubscriptionsSection /> : null}
-      {can('payments.read') ? <PaymentsSection /> : null}
+      {can('payments.read') ? <PaymentsSection canRefund={can('payments.refund')} /> : null}
+      {can('payments.read') ? <RecentRefundsSection /> : null}
     </section>
   );
 }
@@ -280,24 +287,53 @@ function SubscriptionRow({ row }: { row: BillingSubscription }) {
   );
 }
 
-function PaymentRow({ row }: { row: BillingPayment }) {
+/**
+ * One payment; with `refunds` (`payments.read`) a settled payment also opens its refund history
+ * and, with `payments.refund`, the refund dialog (P9-10 part 2, ADR-0102).
+ */
+function PaymentRow({
+  row,
+  refunds,
+}: {
+  row: BillingPayment;
+  refunds: { canRefund: boolean } | null;
+}) {
+  const t = useTranslations('billing.refunds');
   const locale = useLocale();
   const dateTime = useDateTime();
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="font-medium">
-        {formatMinor(String(row.amountMinor), row.currency, locale)}
-      </span>
-      <Code>{row.status}</Code>
-      <Code>{row.provider}</Code>
-      <span className="text-text-secondary">{dateTime(row.createdAt)}</span>
-      {row.failureCode ? <Code>{row.failureCode}</Code> : null}
-      <Code>{row.userId}</Code>
+    <div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-medium">
+          {formatMinor(String(row.amountMinor), row.currency, locale)}
+        </span>
+        <Code>{row.status}</Code>
+        <Code>{row.provider}</Code>
+        {row.refundedMinor > 0 ? (
+          <span className="text-text-secondary">
+            {t('refunded', {
+              amount: formatMinor(String(row.refundedMinor), row.currency, locale),
+            })}
+          </span>
+        ) : null}
+        <span className="text-text-secondary">{dateTime(row.createdAt)}</span>
+        {row.failureCode ? <Code>{row.failureCode}</Code> : null}
+        <Code>{row.userId}</Code>
+      </div>
+      {refunds && paymentHasRefunds(row) ? (
+        <PaymentRefunds payment={row} canRefund={refunds.canRefund} />
+      ) : null}
     </div>
   );
 }
 
-function AccountSection({ canAdjust }: { canAdjust: boolean }) {
+function AccountSection({
+  canAdjust,
+  refunds,
+}: {
+  canAdjust: boolean;
+  refunds: { canRefund: boolean } | null;
+}) {
   const t = useTranslations('billing.account');
   const withStepUp = useStepUp();
   const [query, setQuery] = useState('');
@@ -520,7 +556,7 @@ function AccountSection({ canAdjust }: { canAdjust: boolean }) {
               <ul className="space-y-1">
                 {account.payments.map((row) => (
                   <li key={row.id}>
-                    <PaymentRow row={row} />
+                    <PaymentRow row={row} refunds={refunds} />
                   </li>
                 ))}
               </ul>
@@ -590,7 +626,7 @@ function SubscriptionsSection() {
   );
 }
 
-function PaymentsSection() {
+function PaymentsSection({ canRefund }: { canRefund: boolean }) {
   const t = useTranslations('billing.payments');
   const [status, setStatus] = useState('');
   const list = usePagedList<BillingPayment>('/admin/billing/payments', status ? { status } : {});
@@ -616,7 +652,7 @@ function PaymentsSection() {
           )}
         </NativeSelect>
       </div>
-      <PagedList list={list} render={(row) => <PaymentRow row={row} />} />
+      <PagedList list={list} render={(row) => <PaymentRow row={row} refunds={{ canRefund }} />} />
     </section>
   );
 }

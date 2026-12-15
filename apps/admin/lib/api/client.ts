@@ -118,6 +118,9 @@ export function createAdminApi(options: AdminApiOptions): AdminApi {
         typeof envelope.message === 'string' ? envelope.message : `HTTP ${response.status}`,
         response.status,
         retryAfter(response, envelope.details),
+        envelope.details && typeof envelope.details === 'object' && !Array.isArray(envelope.details)
+          ? (envelope.details as Record<string, unknown>)
+          : undefined,
       );
     }
     if (parsed && typeof parsed === 'object' && 'csrfToken' in parsed) {

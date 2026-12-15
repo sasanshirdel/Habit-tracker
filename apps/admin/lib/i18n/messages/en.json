@@ -401,7 +401,8 @@
         "pendingPayments": "All pending"
       },
       "attempts": "attempts: {count}",
-      "checks": "checks: {count}"
+      "checks": "checks: {count}",
+      "refundReversed": "Needs review: a refund that had succeeded failed at the bank. The payment's refunded amount was lowered; its status was not moved back."
     },
     "coupons": {
       "title": "Coupons",
@@ -455,6 +456,74 @@
       "discardDescription": "The draft and its prices are deleted. Published versions are not affected.",
       "cancel": "Cancel",
       "confirm": "Confirm"
+    },
+    "refunds": {
+      "show": "Refunds",
+      "hide": "Hide refunds",
+      "none": "No refunds for this payment.",
+      "refunded": "refunded: {amount}",
+      "refundable": "Still refundable: {amount}",
+      "refund": "Refund…",
+      "retryOpen": "Retry the held refund…",
+      "zarinpal": "Zarinpal has no refund API, so its payments cannot be refunded here. Until the owner decides how such refunds are recorded, they are made by hand outside the console.",
+      "review": "Needs review",
+      "settled": "settled {at}",
+      "status": {
+        "requested": "Requested — not confirmed by Stripe yet",
+        "pending": "Pending at Stripe",
+        "succeeded": "Succeeded",
+        "failed": "Failed",
+        "canceled": "Canceled"
+      },
+      "reasonCode": {
+        "requested_by_customer": "Requested by the customer",
+        "duplicate": "Duplicate payment",
+        "fraudulent": "Fraudulent",
+        "other": "Other"
+      },
+      "origin": {
+        "api": "From the console",
+        "provider": "Made at Stripe"
+      },
+      "dialogTitle": "Refund a payment",
+      "confirmTitle": "Confirm the refund",
+      "dialogDescription": "Payment of {amount} via {provider}. Still refundable: {refundable}. The final state arrives later from Stripe.",
+      "kind": "What to refund",
+      "kindFull": "Everything still refundable ({amount})",
+      "kindPartial": "Part of it",
+      "amount": "Amount in {currency} (at most {max})",
+      "amountInvalid": "Enter an amount above zero and at most {max}, with no more than {decimals} decimal places.",
+      "reasonCodeLabel": "Reason sent to Stripe",
+      "reason": "Reason (kept in the audit log, never sent to Stripe)",
+      "reasonInvalid": "Enter a reason of 3 to 200 characters on one line.",
+      "summaryAmount": "Amount",
+      "summaryAmountFull": "everything still refundable (now {amount}; the server computes the final amount)",
+      "summaryReason": "Reason",
+      "confirmWarning": "The money goes back to the customer. This cannot be undone from the console.",
+      "heldExplain": "This request may already be at Stripe. Retrying sends exactly the same request again, so it can never refund twice.",
+      "next": "Review",
+      "back": "Back",
+      "cancel": "Cancel",
+      "confirm": "Refund",
+      "retry": "Retry the same request",
+      "outage": "Stripe could not be reached or did not answer. The amount stays held; retry to send the same request again.",
+      "requested": "Refund requested. It stays pending until Stripe confirms it.",
+      "replayed": "This request was already recorded; nothing new happened.",
+      "refused": {
+        "payment_not_found": "This payment no longer exists.",
+        "not_refundable": "Only settled payments can be refunded.",
+        "provider_not_supported": "This payment's gateway has no refunds (for example Zarinpal).",
+        "partial_not_supported": "This payment's gateway only refunds the whole payment.",
+        "invalid_amount": "The amount is not valid for this payment.",
+        "exceeds_refundable": "That is more than what is still refundable. Reload the refunds and try a smaller amount.",
+        "request_key_reused": "This request was already used for a different refund. Close the dialog and start again.",
+        "invalid_request": "The refund request was not valid.",
+        "provider_refused": "Stripe refused this refund. Nothing was refunded."
+      },
+      "recentTitle": "Recent refunds",
+      "recentExplain": "The newest refunds across all payments. Final states come only from Stripe's signed notifications; failed, canceled or unconfirmed refunds are marked for review. Every view is written to the audit log.",
+      "noneRecent": "No refunds yet.",
+      "reviewCount": "{count, plural, one {# refund needs review.} other {# refunds need review.}}"
     }
   },
   "users": {

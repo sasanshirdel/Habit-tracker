@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, codeFromResponse, errorMessageKey } from './errors';
+import { ApiError, codeFromResponse, detailsReasonOf, errorMessageKey } from './errors';
 
 describe('error messages', () => {
   it('maps localized codes to their own key and everything else to generic', () => {
@@ -23,5 +23,16 @@ describe('error messages', () => {
   it('trusts only known envelope codes', () => {
     expect(codeFromResponse(403, 'ADMIN_PERMISSION_DENIED')).toBe('ADMIN_PERMISSION_DENIED');
     expect(codeFromResponse(403, 'MADE_UP')).toBe('FORBIDDEN');
+  });
+
+  it('reads a string details.reason only', () => {
+    const refused = new ApiError('ADMIN_REFUND_REFUSED', 'x', 409, undefined, {
+      reason: 'provider_not_supported',
+    });
+    expect(detailsReasonOf(refused)).toBe('provider_not_supported');
+    expect(detailsReasonOf(new ApiError('CONFLICT', 'x', 409, undefined, { reason: 3 }))).toBe(
+      undefined,
+    );
+    expect(detailsReasonOf(new Error('x'))).toBeUndefined();
   });
 });
