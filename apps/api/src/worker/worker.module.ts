@@ -48,6 +48,7 @@ import {
   BillingJobsModule,
   LifecycleScanHandler,
   PaymentsReconcileHandler,
+  RefundsReconcileHandler,
 } from '../modules/billing/index.js';
 import {
   SYSTEM_SCHEDULES,
@@ -97,7 +98,8 @@ import { WorkerHost } from './worker-host.service.js';
     NotificationsJobsModule,
     // P8-07: the five-minute reminder scan.
     RemindersJobsModule,
-    // P9-03: the hourly subscription lifecycle scan.
+    // P9-03: the hourly subscription lifecycle scan (+ P9-07 payments reconciliation, P9-10
+    // part 2 stuck-refund sweep).
     BillingJobsModule,
     // P10-13 (ADR-0099): the daily security signal retention purge.
     SystemJobsModule,
@@ -127,6 +129,7 @@ import { WorkerHost } from './worker-host.service.js';
         remindersScan: RemindersScanHandler,
         lifecycleScan: LifecycleScanHandler,
         paymentsReconcile: PaymentsReconcileHandler,
+        refundsReconcile: RefundsReconcileHandler,
         securitySignalsPurge: SecuritySignalsPurgeHandler,
       ): JobHandler[] => [
         noop,
@@ -149,6 +152,7 @@ import { WorkerHost } from './worker-host.service.js';
         remindersScan,
         lifecycleScan,
         paymentsReconcile,
+        refundsReconcile,
         securitySignalsPurge,
       ],
       inject: [
@@ -172,6 +176,7 @@ import { WorkerHost } from './worker-host.service.js';
         RemindersScanHandler,
         LifecycleScanHandler,
         PaymentsReconcileHandler,
+        RefundsReconcileHandler,
         SecuritySignalsPurgeHandler,
       ],
     },

@@ -15,6 +15,7 @@ import { PaymentWebhooksController } from './payment-webhooks.controller.js';
 import { PaymentWebhookService } from './payment-webhooks.service.js';
 import { PaymentsReconcileHandler, PaymentsReconcileService } from './payments-reconcile.js';
 import { PAYMENT_REGISTRY, paymentProviders } from './payments.providers.js';
+import { RefundsReconcileHandler, RefundsReconcileService } from './refunds-reconcile.js';
 import { PlanCatalogService } from './plan-catalog.service.js';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service.js';
 
@@ -67,7 +68,8 @@ export class BillingModule {}
 
 /**
  * The worker side of billing (P9-03, ADR-0076): the hourly lifecycle scan; since P9-07
- * (ADR-0078) the hourly payments reconciliation. No routes.
+ * (ADR-0078) the hourly payments reconciliation; since P9-10 part 2 (ADR-0103) the 15-minute
+ * stuck-refund sweep. No routes.
  */
 @Module({
   providers: [
@@ -78,6 +80,8 @@ export class BillingModule {}
     PaymentWebhookService,
     PaymentsReconcileService,
     PaymentsReconcileHandler,
+    RefundsReconcileService,
+    RefundsReconcileHandler,
   ],
   exports: [
     LifecycleScanHandler,
@@ -85,6 +89,8 @@ export class BillingModule {}
     SubscriptionLifecycleService,
     PaymentsReconcileHandler,
     PaymentsReconcileService,
+    RefundsReconcileHandler,
+    RefundsReconcileService,
   ],
 })
 export class BillingJobsModule {}

@@ -2300,33 +2300,39 @@ model PaymentSubscription {
 /// money columns immutable and statuses forward-only. `requestedBy` is an actor string, never a
 /// foreign key to admin tables. Direct user FK (cascade); exported in the `billing` section.
 model PaymentRefund {
-  id                String    @id @default(uuid(7)) @db.Uuid
-  paymentId         String    @map("payment_id") @db.Uuid
-  payment           Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  userId            String    @map("user_id") @db.Uuid
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  paymentId          String    @map("payment_id") @db.Uuid
+  payment            Payment   @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  userId             String    @map("user_id") @db.Uuid
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Adapter id (`stripe`). CHECK `^[a-z][a-z0-9_-]{0,31}$`.
-  provider          String
+  provider           String
   /// The provider's refund id (`re_…`); set once, when the provider accepted the refund.
-  providerRefundRef String?   @map("provider_refund_ref")
+  providerRefundRef  String?   @map("provider_refund_ref")
   /// Integer minor units (> 0), in the payment's currency.
-  amountMinor       BigInt    @map("amount_minor")
-  currency          String
+  amountMinor        BigInt    @map("amount_minor")
+  currency           String
   /// `requested` | `pending` | `succeeded` | `failed` | `canceled` (CHECK; forward only).
-  status            String    @default("requested")
+  status             String    @default("requested")
   /// `requested_by_customer` | `duplicate` | `fraudulent` | `other` (CHECK); null from the provider.
-  reason            String?
+  reason             String?
   /// `api` (we asked the provider) | `provider` (made elsewhere, learnt by webhook).
-  origin            String
+  origin             String
   /// `admin:<id>` / `system:<name>` for `api` refunds; null for `provider` ones. Not a foreign key.
-  requestedBy       String?   @map("requested_by")
+  requestedBy        String?   @map("requested_by")
   /// Sent to the provider as its idempotency key (unique; not exported).
-  idempotencyKey    String    @unique @map("idempotency_key")
-  failureCode       String?   @map("failure_code")
+  idempotencyKey     String    @unique @map("idempotency_key")
+  failureCode        String?   @map("failure_code")
   /// When the refund reached a final state.
-  settledAt         DateTime? @map("settled_at") @db.Timestamptz(3)
-  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  settledAt          DateTime? @map("settled_at") @db.Timestamptz(3)
+  /// P9-10 part 2 (ADR-0103): when the stuck-refund sweep last looked it up at the provider.
+  reconcileCheckedAt DateTime? @map("reconcile_checked_at") @db.Timestamptz(3)
+  /// P9-10 part 2: set when the sweep could not settle it safely; a person decides (#93).
+  reviewRequiredAt   DateTime? @map("review_required_at") @db.Timestamptz(3)
+  /// Why it needs review (`not_found_uncertain`, `amount_mismatch`, …); set with `reviewRequiredAt`.
+  reviewReason       String?   @map("review_reason")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@unique([provider, providerRefundRef])
   @@index([paymentId])

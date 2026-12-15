@@ -157,6 +157,7 @@ describe('worker process (real Redis)', () => {
         'analytics.recompute-stale-15m',
         'billing.lifecycle-scan-hourly',
         'billing.payments-reconcile-hourly',
+        'billing.refunds-reconcile-15m',
         'experiments.advance-hourly',
         'goals.deleted-purge-daily',
         'habits.deleted-purge-daily',
@@ -174,7 +175,7 @@ describe('worker process (real Redis)', () => {
         tz: 'UTC',
       });
       const delayed = (await system.getDelayed(0, -1)).filter((j) => j.id?.startsWith('repeat:'));
-      expect(delayed).toHaveLength(15);
+      expect(delayed).toHaveLength(16);
       // Logged: schedule ids and cron only.
       expect(worker.output()).toMatch(
         /Job schedules synced: identity\.account-purge-daily \(30 23 \* \* \* UTC\), identity\.retention-cleanup-daily \(45 23 \* \* \* UTC\), habits\.deleted-purge-daily \(55 23 \* \* \* UTC\)/,

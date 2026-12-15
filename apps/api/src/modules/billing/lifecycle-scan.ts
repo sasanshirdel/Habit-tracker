@@ -5,6 +5,7 @@ import { PrismaService } from '../../database/index.js';
 import { defineJob } from '../../queue/job-definition.js';
 import { defineSchedule } from '../../queue/job-schedule.js';
 import { PAYMENTS_RECONCILE_SCHEDULE } from './payments-reconcile.js';
+import { REFUNDS_RECONCILE_SCHEDULE } from './refunds-reconcile.js';
 import { SubscriptionLifecycleService } from './subscription-lifecycle.service.js';
 
 /**
@@ -45,7 +46,11 @@ export const LIFECYCLE_SCAN_SCHEDULE = defineSchedule({
 });
 
 /** Every recurring job of the billing module, for the worker's `JOB_SCHEDULES`. */
-export const BILLING_SCHEDULES = [LIFECYCLE_SCAN_SCHEDULE, PAYMENTS_RECONCILE_SCHEDULE] as const;
+export const BILLING_SCHEDULES = [
+  LIFECYCLE_SCAN_SCHEDULE,
+  PAYMENTS_RECONCILE_SCHEDULE,
+  REFUNDS_RECONCILE_SCHEDULE,
+] as const;
 
 interface DueRow {
   id: string;

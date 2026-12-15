@@ -72,6 +72,15 @@ export class RefundProviderUnavailable extends Error {
   }
 }
 
+/**
+ * P9-10 part 2 (ADR-0103): a `requested` refund is re-sent with its key only within this window
+ * of its creation. Stripe forgets idempotency keys after 24 h, so a later re-send could refund
+ * twice; past the window a retry answers the stored refund unchanged and the stuck-refund sweep
+ * (`billing.refunds-reconcile`) resolves it by lookup. One hour short of 24 h leaves room for a
+ * slow call.
+ */
+export const REFUND_RESEND_WINDOW_MS = 23 * 3_600_000;
+
 export const REFUND_STATUSES = ['requested', 'pending', 'succeeded', 'failed', 'canceled'] as const;
 export type RefundStatus = (typeof REFUND_STATUSES)[number];
 
@@ -302,7 +311,13 @@ export class PaymentRefundService {
       ) {
         throw new RefundRefused('request_key_reused');
       }
-      if (first.status !== 'requested' || !payment) return { kind: 'done', row: first };
+      if (
+        first.status !== 'requested' ||
+        !payment ||
+        now.getTime() - first.created_at.getTime() >= REFUND_RESEND_WINDOW_MS
+      ) {
+        return { kind: 'done', row: first };
+      }
       // Accepted by us but never by the provider (an outage): send the same key again.
       return {
         kind: 'submit',
