@@ -15,6 +15,17 @@ export {
   type ServerErrorRecorder,
 } from './errors/server-error-recorder.js';
 export {
+  SECURITY_SIGNAL_DETAIL,
+  SECURITY_SIGNAL_RECORDER,
+  SECURITY_SIGNAL_TYPES,
+  isSecuritySignalType,
+  signalDetailOf,
+  type SecuritySignal,
+  type SecuritySignalRecorder,
+  type SecuritySignalType,
+} from './security/security-signal-recorder.js';
+export { ipNetworkPrefix } from './request/ip-prefix.js';
+export {
   decodeCursor,
   encodeCursor,
   paginate,

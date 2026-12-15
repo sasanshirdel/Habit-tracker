@@ -1,6 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import type { AuthenticatedUser, ClientDescription } from '@habit/shared-types';
 import { defaultDisplayPreferencesFor } from '@habit/shared-validation';
+import {
+  SECURITY_SIGNAL_RECORDER,
+  type SecuritySignalRecorder,
+  type SecuritySignalType,
+} from '../../common/security/security-signal-recorder.js';
 import { PrismaService } from '../../database/index.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { QueueProducer } from '../../queue/queue-producer.service.js';
@@ -8,7 +13,7 @@ import type { LoginInput, RegisterInput } from './auth.schemas.js';
 import { UNKNOWN_CLIENT } from './client-description.js';
 import { EmailVerificationService, type ConfirmResult } from './email-verification.service.js';
 import { VERIFICATION_EMAIL_JOB, registrationEmailJobId } from './email-verification.policy.js';
-import { LoginThrottle } from './login-throttle.js';
+import { LoginLockedError, LoginThrottle } from './login-throttle.js';
 import { PasswordHasher } from './password-hasher.js';
 import { SessionService } from './session.service.js';
 import { VerificationResendThrottle } from './verification-resend-throttle.js';
@@ -48,6 +53,11 @@ export class AuthService {
     private readonly queue: QueueProducer,
     private readonly verification: EmailVerificationService,
     private readonly resendThrottle: VerificationResendThrottle,
+    // Security monitoring (P10-13, ADR-0099): failed / locked / suspended sign-ins as aggregated
+    // signals (type only — never the address); absent in apps composed without the system module.
+    @Optional()
+    @Inject(SECURITY_SIGNAL_RECORDER)
+    private readonly signals?: SecuritySignalRecorder,
   ) {}
 
   /** Creates the account unless the address is already registered (silently, see above). */
@@ -133,7 +143,12 @@ export class AuthService {
     previousToken: string | undefined,
     client: ClientDescription = UNKNOWN_CLIENT,
   ): Promise<LoginResult> {
-    await this.throttle.assertNotLocked(input.email);
+    try {
+      await this.throttle.assertNotLocked(input.email);
+    } catch (error) {
+      if (error instanceof LoginLockedError) this.signal('customer_sign_in_locked');
+      throw error;
+    }
 
     const user = await this.prisma.user.findFirst({
       where: { email: input.email, deletedAt: null },
@@ -149,14 +164,18 @@ export class AuthService {
     const verification = await this.hasher.verify(input.password, stored);
 
     if (!user || !verification.valid) {
-      await this.throttle.recordFailure(input.email);
+      const { lockSeconds } = await this.throttle.recordFailure(input.email);
+      this.signal(lockSeconds > 0 ? 'customer_sign_in_lockout' : 'customer_sign_in_failed');
       return { kind: 'invalid-credentials' };
     }
 
     await this.throttle.recordSuccess(input.email);
     // Suspended (P10-07): said only after the password verified, so it reveals nothing to someone
     // who does not know it; no session is opened and the planted cookie stays as it was.
-    if (user.suspendedAt !== null) return { kind: 'suspended' };
+    if (user.suspendedAt !== null) {
+      this.signal('customer_suspended_sign_in');
+      return { kind: 'suspended' };
+    }
     if (verification.needsRehash) await this.upgradeHash(user.id, input.password);
     if (previousToken !== undefined) await this.sessions.revokeToken(previousToken, 'rotated');
     const { token } = await this.sessions.create(user.id, client);
@@ -165,6 +184,15 @@ export class AuthService {
       token,
       user: { id: user.id, email: user.email, emailVerified: user.emailVerifiedAt !== null },
     };
+  }
+
+  /** Hands a security signal on; never throws (monitoring must not change the answer). */
+  private signal(type: SecuritySignalType): void {
+    try {
+      this.signals?.record({ type });
+    } catch {
+      // Best effort.
+    }
   }
 
   /** Ends the presented session, if any (idempotent); records `sign_out` when one ended. */

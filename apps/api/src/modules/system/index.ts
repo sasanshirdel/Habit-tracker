@@ -1,5 +1,5 @@
 // Module switches and maintenance mode (backlog P10-12, ADR-0091): public entry of the module.
-export { SystemModule } from './system.module.js';
+export { SystemJobsModule, SystemModule } from './system.module.js';
 export {
   SYSTEM_STATUS_CACHE_TTL_SECONDS,
   SystemStatusService,
@@ -22,3 +22,14 @@ export {
   type SystemErrorRecent,
   type SystemErrorWindowHours,
 } from './system-error-events.service.js';
+export {
+  SECURITY_SIGNAL_FLUSH_INTERVAL_MS,
+  SECURITY_SIGNAL_MAX_BUCKETS,
+  SECURITY_SIGNAL_PURGE_JOB,
+  SECURITY_SIGNAL_PURGE_SCHEDULE,
+  SECURITY_SIGNAL_RETENTION_DAYS,
+  SYSTEM_SCHEDULES,
+  SecuritySignalsPurgeHandler,
+  SecuritySignalsService,
+  securitySignalRetentionStart,
+} from './security-signals.service.js';
