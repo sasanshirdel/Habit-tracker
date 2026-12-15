@@ -203,12 +203,12 @@ function CurrentPlanCard() {
   let period: string | null = null;
   if (a) {
     if ((a.status === 'past_due' || a.status === 'grace') && a.graceEndsAt) {
-      period = t('current.graceEnds', { date: date(a.graceEndsAt) });
+      period = t('current.graceEnds', { when: date(a.graceEndsAt) });
     } else if (a.endsAt === null) period = t('current.openEnded');
-    else if (a.status === 'canceled') period = t('current.endsOn', { date: date(a.endsAt) });
-    else if (a.status === 'trial') period = t('current.trialEnds', { date: date(a.endsAt) });
-    else if (a.renewal === 'auto') period = t('current.autoRenews', { date: date(a.endsAt) });
-    else period = t('current.paidThrough', { date: date(a.endsAt) });
+    else if (a.status === 'canceled') period = t('current.endsOn', { when: date(a.endsAt) });
+    else if (a.status === 'trial') period = t('current.trialEnds', { when: date(a.endsAt) });
+    else if (a.renewal === 'auto') period = t('current.autoRenews', { when: date(a.endsAt) });
+    else period = t('current.paidThrough', { when: date(a.endsAt) });
   }
 
   const busy = cancel.isPending || resume.isPending || portal.isPending;
@@ -265,7 +265,7 @@ function CurrentPlanCard() {
           aria-labelledby="billing-cancel-confirm"
         >
           <p id="billing-cancel-confirm" className="text-text-primary">
-            {t('actions.cancelConfirm', { date: date(a.endsAt) })}
+            {t('actions.cancelConfirm', { when: date(a.endsAt) })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -604,7 +604,7 @@ function PaymentRow({ payment }: { payment: BillingPaymentView }) {
       <p className="text-sm text-text-secondary">
         {t(`purpose.${payment.purpose}`)} · {date(payment.createdAt)}
         {payment.periodEndsAt && payment.status === 'succeeded'
-          ? ` · ${t('paidThrough', { date: date(payment.periodEndsAt) })}`
+          ? ` · ${t('paidThrough', { when: date(payment.periodEndsAt) })}`
           : null}
       </p>
       {payment.couponCode ? (

@@ -199,6 +199,10 @@ const SAMPLE_VALUES = {
   // P8-04 notifications.
   channel: 'Push',
   timeZone: 'Asia/Tehran',
+  // P9-08 part 2 billing page (ADR-0100).
+  price: '$4.99',
+  plan: 'Pro',
+  id: 'pay-1',
 };
 
 /** Rich-text tag names used by a message (`<em>…</em>` → `['em']`). */
