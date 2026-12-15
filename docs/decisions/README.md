@@ -106,5 +106,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0099](0099-security-monitoring.md)                           | Security monitoring part 1: admin events read from the audit log, aggregated customer signals (identifiers only, 90 days), audited read-only view                                      | Accepted          |
 | [0100](0100-customer-billing-page.md)                         | Customer billing page: plan, server prices, checkout to the provider page, result polled from the API (never `?payment=`), cancel / resume, history                                    | Accepted          |
 | [0101](0101-provider-refunds.md)                              | Refunds part 1: Stripe full / partial refunds, `payment_refunds` ledger with database guards, settlement only by signed `refund.*` webhooks                                            | Accepted          |
+| [0102](0102-admin-refund-action.md)                           | Admin refund action (API): Owner only for now, step-up, plain-text reason, request-key replay, audit in the hold transaction                                                           | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.
