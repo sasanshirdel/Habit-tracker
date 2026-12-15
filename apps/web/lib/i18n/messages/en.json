@@ -902,6 +902,10 @@
     "help": {
       "title": "Help",
       "summary": "Guides and answers to common questions."
+    },
+    "support": {
+      "title": "Support",
+      "summary": "Contact our support team and see your tickets."
     }
   },
   "habits": {
@@ -3533,5 +3537,42 @@
     "faq": "Frequently asked questions",
     "emptyTitle": "No help articles yet",
     "emptyDescription": "Guides and answers will appear here as our team publishes them."
+  },
+  "support": {
+    "title": "Support",
+    "description": "Ask our support team for help and read their replies.",
+    "privacy": "Our support team sees only what you write here and your account email. A ticket does not give them access to your habits, journal or AI conversations.",
+    "new": "New ticket",
+    "newTitle": "Open a ticket",
+    "listTitle": "Your tickets",
+    "loading": "Loading your tickets…",
+    "emptyTitle": "No tickets yet",
+    "emptyDescription": "When you contact support, your conversation appears here.",
+    "subject": "Subject",
+    "subjectInvalid": "Write a one-line subject of up to 160 characters, without HTML.",
+    "message": "Message",
+    "messageInvalid": "Write 1–4,000 characters of plain text, without HTML or special control characters.",
+    "plainText": "Plain text only. Please do not include passwords or card numbers.",
+    "send": "Send",
+    "cancel": "Cancel",
+    "reply": "Your reply",
+    "sendReply": "Send reply",
+    "fromYou": "You",
+    "fromSupport": "Support",
+    "closed": "This ticket is closed. Open a new ticket if you need more help.",
+    "status": {
+      "open": "Waiting for support",
+      "pending": "Support replied",
+      "resolved": "Resolved",
+      "closed": "Closed"
+    },
+    "category": {
+      "label": "Topic",
+      "account": "Account and sign-in",
+      "billing": "Billing and payments",
+      "bug": "Something isn't working",
+      "feature": "Idea or suggestion",
+      "other": "Something else"
+    }
   }
 }

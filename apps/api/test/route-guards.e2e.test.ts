@@ -222,6 +222,12 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'POST /admin/content/entries/:entryId/publish': 'mfa',
   'POST /admin/content/entries/:entryId/rollback': 'mfa',
   'POST /admin/content/entries/:entryId/unpublish': 'mfa',
+  // P10-11 part 1 (ADR-0098): support ticket administration.
+  'GET /admin/support/tickets': 'mfa',
+  'GET /admin/support/tickets/:ticketId': 'mfa',
+  'POST /admin/support/tickets/:ticketId/reply': 'mfa',
+  'POST /admin/support/tickets/:ticketId/status': 'mfa',
+  'POST /admin/support/tickets/:ticketId/assign': 'mfa',
 };
 
 /**
@@ -310,6 +316,20 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
   'POST /admin/content/entries/:entryId/rollback': { permission: 'content.publish', stepUp: false },
   'POST /admin/content/entries/:entryId/unpublish': {
     permission: 'content.publish',
+    stepUp: false,
+  },
+  'GET /admin/support/tickets': { permission: 'support.tickets.read', stepUp: false },
+  'GET /admin/support/tickets/:ticketId': { permission: 'support.tickets.read', stepUp: false },
+  'POST /admin/support/tickets/:ticketId/reply': {
+    permission: 'support.tickets.reply',
+    stepUp: false,
+  },
+  'POST /admin/support/tickets/:ticketId/status': {
+    permission: 'support.tickets.reply',
+    stepUp: false,
+  },
+  'POST /admin/support/tickets/:ticketId/assign': {
+    permission: 'support.tickets.reply',
     stepUp: false,
   },
 };

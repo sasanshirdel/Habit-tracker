@@ -228,6 +228,8 @@ model User {
   paymentSubscriptions PaymentSubscription[]
   paymentRefAliases    PaymentRefAlias[]
   couponRedemptions    CouponRedemption[]
+  supportTickets       SupportTicket[]
+  supportMessages      SupportMessage[]
 
   /// The purge job finds accounts whose grace period has passed (P2-10).
   @@index([deletedAt])
@@ -2771,4 +2773,56 @@ model ContentVersion {
   @@unique([entryId, version])
   @@index([status])
   @@map("content_versions")
+}
+
+/// A support ticket (P10-11 part 1, ADR-0098): one customer's request to the support team, with a
+/// category, a one-line subject and a thread of plain-text messages (`support_messages`).
+/// Status `open` (waiting on support) | `pending` (waiting on the customer) | `resolved` |
+/// `closed` (CHECK). Owned by the user (cascades on account purge, exported). Support staff read it
+/// only with `support.tickets.read` (audited); a ticket grants no access to the user's other data.
+model SupportTicket {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  userId          String           @map("user_id") @db.Uuid
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// `account` | `billing` | `bug` | `feature` | `other` (CHECK).
+  category        String
+  /// One line, 1..160 characters, no HTML-like markup (CHECK).
+  subject         String
+  status          String           @default("open")
+  /// The admin who took the ticket ("assign to me"); null = unassigned. No foreign key: customer
+  /// tables never reference the admin identity domain (ADR-0083).
+  assignedAdminId String?          @map("assigned_admin_id") @db.Uuid
+  /// The customer's per-attempt key of the create request (a retry answers this ticket).
+  requestKey      String           @unique @map("request_key") @db.Uuid
+  lastMessageAt   DateTime         @default(now()) @map("last_message_at") @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  messages        SupportMessage[]
+
+  @@index([userId, lastMessageAt(sort: Desc)])
+  @@index([status, lastMessageAt(sort: Desc)])
+  @@map("support_tickets")
+}
+
+/// One message of a support ticket (P10-11 part 1, ADR-0098). `author_type` `user` (the ticket's
+/// owner; `author_admin_id` null) or `admin` (a support reply; the admin id is kept for staff and
+/// never shown to the customer). `user_id` is the ticket owner's (export and purge scope). Body:
+/// plain text, 1..4000 characters, no HTML-like markup (CHECK). Never edited.
+model SupportMessage {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  ticketId      String        @map("ticket_id") @db.Uuid
+  ticket        SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId        String        @map("user_id") @db.Uuid
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// `user` | `admin` (CHECK).
+  authorType    String        @map("author_type")
+  authorAdminId String?       @map("author_admin_id") @db.Uuid
+  body          String
+  /// Per-attempt key of the request that wrote it (a retry answers the same message).
+  requestKey    String        @unique @map("request_key") @db.Uuid
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([ticketId, createdAt])
+  @@index([userId])
+  @@map("support_messages")
 }

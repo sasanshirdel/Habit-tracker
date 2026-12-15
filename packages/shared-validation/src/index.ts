@@ -575,3 +575,20 @@ export {
   type ContentTextProblem,
   type HelpContentQuery,
 } from './content.js';
+export {
+  SUPPORT_CATEGORY_VALUES,
+  SUPPORT_LIMITS,
+  SUPPORT_STATUS_VALUES,
+  supportCategorySchema,
+  supportMessageSchema,
+  supportReplySchema,
+  supportStatusSchema,
+  supportSubjectSchema,
+  supportTicketCreateSchema,
+  type SupportCategoryValue,
+  type SupportReplyInput,
+  type SupportReplyRequest,
+  type SupportStatusValue,
+  type SupportTicketCreateInput,
+  type SupportTicketCreateRequest,
+} from './support.js';

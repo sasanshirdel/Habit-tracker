@@ -193,6 +193,7 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
         'planner',
         'recommendations',
         'reviews',
+        'support',
         'sync',
         'tasks',
         'wellbeing',
@@ -226,6 +227,8 @@ describe('data export and account deletion (real PostgreSQL + Redis + worker)', 
       expect(doc.sections.analytics).toEqual({});
       expect(doc.sections.journal).toEqual({ entries: [], tags: [] });
       expect(doc.sections.captures).toEqual({ captures: [] });
+      // P10-11 part 1 (ADR-0098): support tickets with their threads; none yet.
+      expect(doc.sections.support).toEqual({ tickets: [] });
       // P9-01 (ADR-0074): plan assignments only (the catalog is system data); none = free plan.
       expect(doc.sections.billing).toEqual({
         planAssignments: [],

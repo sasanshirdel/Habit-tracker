@@ -4,6 +4,7 @@ import {
   DatabaseIcon,
   HeartPulseIcon,
   LifeBuoyIcon,
+  MessagesSquareIcon,
   ShieldCheckIcon,
   SparklesIcon,
   SlidersHorizontalIcon,
@@ -35,7 +36,8 @@ const PAGES: readonly {
     | 'privacy'
     | 'wellbeing'
     | 'ai'
-    | 'help';
+    | 'help'
+    | 'support';
   icon: LucideIcon;
   /** Defaults to `/settings/{key}`. */
   href?: string;
@@ -50,6 +52,8 @@ const PAGES: readonly {
   { key: 'ai', icon: SparklesIcon },
   // P10-10 (ADR-0097): help articles and FAQ published by admins live on their own page.
   { key: 'help', icon: LifeBuoyIcon, href: '/help' },
+  // P10-11 (ADR-0098): support tickets to the support team live on their own page.
+  { key: 'support', icon: MessagesSquareIcon, href: '/support' },
 ];
 
 /** Settings pages that belong to an optional module (hidden while it is switched off). */
@@ -69,6 +73,7 @@ const PAGE_MODULES: Partial<Record<(typeof PAGES)[number]['key'], 'ai_coach' | '
  * Offline and devices — help on offline use, sync, device data and platform limits (P8-08,
  * `/settings/offline`);
  * Help — articles and FAQ published by admins (P10-10, `/help`);
+ * Support — tickets to the support team (P10-11, `/support`);
  * the rest are added by the features that own them
  * (ARCHITECTURE §7). Static: no user data in the server HTML (ADR-0020).
  */

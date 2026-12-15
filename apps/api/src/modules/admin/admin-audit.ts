@@ -90,6 +90,13 @@ export const ADMIN_AUDIT_ACTIONS = [
   'admin.content.published',
   'admin.content.rolled_back',
   'admin.content.unpublished',
+  // Support tickets (P10-11 part 1, ADR-0098): queue and thread reads are audited (customer
+  // data); replies, status changes and (un)assignment.
+  'admin.support.tickets_listed',
+  'admin.support.ticket_viewed',
+  'admin.support.replied',
+  'admin.support.status_changed',
+  'admin.support.assigned',
   // Authorization refusals after MFA: missing permission, undeclared route, stale step-up.
   'admin.access.denied',
 ] as const;

@@ -672,3 +672,48 @@ export interface ContentWriteResult {
   readonly changed: boolean;
   readonly entry: ContentEntry;
 }
+
+// ── Support tickets (P10-11 part 1, ADR-0098) ───────────────────────────────────────────────
+
+export type SupportTicketStatus = 'open' | 'pending' | 'resolved' | 'closed';
+export type SupportTicketCategory = 'account' | 'billing' | 'bug' | 'feature' | 'other';
+
+/** A queue row of `GET /admin/support/tickets`; `email` is masked without `users.email.read`. */
+export interface SupportTicketSummary {
+  readonly id: string;
+  readonly category: SupportTicketCategory;
+  readonly subject: string;
+  readonly status: SupportTicketStatus;
+  readonly userId: string;
+  readonly email: string;
+  readonly emailMasked: boolean;
+  readonly assignedAdminId: string | null;
+  readonly assignedToMe: boolean;
+  readonly createdAt: string;
+  readonly lastMessageAt: string;
+}
+
+export interface SupportTicketMessage {
+  readonly id: string;
+  readonly author: 'user' | 'admin';
+  readonly authorAdminId: string | null;
+  readonly mine: boolean;
+  readonly body: string;
+  readonly createdAt: string;
+}
+
+/** `GET /admin/support/tickets/:id` — the thread, oldest first. */
+export interface SupportTicket extends SupportTicketSummary {
+  readonly messages: readonly SupportTicketMessage[];
+}
+
+export interface SupportTicketList {
+  readonly items: readonly SupportTicketSummary[];
+  readonly nextCursor: string | null;
+}
+
+/** Every support write answers this; `changed: false` = replayed key or already in that state. */
+export interface SupportWriteResult {
+  readonly changed: boolean;
+  readonly ticket: SupportTicket;
+}
