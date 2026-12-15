@@ -73,6 +73,9 @@ export const ADMIN_AUDIT_ACTIONS = [
   'admin.billing.plan_draft_created',
   'admin.billing.plan_draft_discarded',
   'admin.billing.plan_version_published',
+  // Refund action (P9-10 part 2, ADR-0102): a refund requested at the provider (success, written
+  // in the transaction that holds the amount) or refused (also by the provider afterwards).
+  'admin.billing.refund_requested',
   // User management (P10-07 part 1, ADR-0094): directory searches and profile reads are audited
   // (reads of customer records, unlike the audit viewer); suspend / restore / forced sign-out.
   'admin.users.searched',

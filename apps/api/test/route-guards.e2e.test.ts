@@ -200,6 +200,10 @@ const ADMIN_ROUTES: Record<string, AdminAccess> = {
   'POST /admin/billing/plans/:planKey/drafts': 'mfa',
   'POST /admin/billing/plans/versions/:versionId/discard': 'mfa',
   'POST /admin/billing/plans/versions/:versionId/publish': 'mfa',
+  // P9-10 part 2 (ADR-0102): the refund action and refund reads.
+  'POST /admin/billing/payments/:paymentId/refunds': 'mfa',
+  'GET /admin/billing/payments/:paymentId/refunds': 'mfa',
+  'GET /admin/billing/refunds': 'mfa',
   // P10-07 part 1 (ADR-0094): user management.
   'GET /admin/users': 'mfa',
   'GET /admin/users/:userId': 'mfa',
@@ -296,6 +300,12 @@ const ADMIN_ROUTE_PERMISSIONS: Record<string, AdminRouteRequirement> = {
     permission: 'plans.write',
     stepUp: true,
   },
+  'POST /admin/billing/payments/:paymentId/refunds': {
+    permission: 'payments.refund',
+    stepUp: true,
+  },
+  'GET /admin/billing/payments/:paymentId/refunds': { permission: 'payments.read', stepUp: false },
+  'GET /admin/billing/refunds': { permission: 'payments.read', stepUp: false },
   'GET /admin/users': { permission: 'users.read', stepUp: false },
   'GET /admin/users/:userId': { permission: 'users.read', stepUp: false },
   'POST /admin/users/:userId/suspend': { permission: 'users.suspend', stepUp: true },

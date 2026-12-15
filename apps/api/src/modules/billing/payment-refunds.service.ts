@@ -7,13 +7,13 @@ import {
   type PaymentRegistry,
   type RefundReason,
 } from '@habit/payments';
-import { PrismaService } from '../../database/index.js';
+import { PrismaService, type DatabaseTransaction } from '../../database/index.js';
 import { PAYMENT_REGISTRY } from './payments.providers.js';
 
 /**
- * Refunds through the provider layer (backlog P9-10 part 1, ADR-0101). Server-side only: no
- * route calls this yet — the admin refund action (permission, step-up, reason, request key,
- * audit) is the next part (#94 part 3 / P9-10 part 2) and will call {@link requestRefund}.
+ * Refunds through the provider layer (backlog P9-10 part 1, ADR-0101). Called by the admin
+ * refund action (P9-10 part 2, ADR-0102: permission, step-up, reason, request key, audit through
+ * {@link RefundHooks} in the hold transaction).
  *
  * 1. **Hold** (one transaction, payment row locked `FOR UPDATE`): the request key is looked up
  *    first (a replay answers the first refund and changes nothing); the payment must be settled
@@ -119,6 +119,30 @@ export interface RefundView {
   readonly settledAt: string | null;
 }
 
+/**
+ * Optional callbacks a caller runs **inside** the hold transaction (P9-10 part 2: the admin
+ * action writes its audit record there, so the reservation and its audit commit together).
+ * A hook that throws rolls the reservation back.
+ */
+export interface RefundHooks {
+  /** After the `requested` row is written (not on a replay). */
+  readonly onHeld?: (
+    tx: DatabaseTransaction,
+    refund: RefundView,
+    context: { readonly refundableBeforeMinor: number },
+  ) => Promise<void>;
+  /**
+   * When the hold refuses (payment unknown or not settled, provider without refunds, over-refund,
+   * key reused, …). Nothing else was written; the transaction commits what the hook writes and the
+   * refusal is thrown after it.
+   */
+  readonly onRefused?: (
+    tx: DatabaseTransaction,
+    refusal: RefundRefused,
+    payment: { readonly id: string; readonly provider: string } | null,
+  ) => Promise<void>;
+}
+
 export interface RefundResultView {
   readonly refund: RefundView;
   /** True when the request key had already been used for this refund (nothing new happened). */
@@ -193,6 +217,7 @@ const DEFINITIVE_PROVIDER_ERRORS: ReadonlySet<string> = new Set([
 
 type Held =
   | { readonly kind: 'done'; readonly row: RefundRow }
+  | { readonly kind: 'refused'; readonly error: RefundRefused }
   | {
       readonly kind: 'submit';
       readonly row: RefundRow;
@@ -210,7 +235,11 @@ export class PaymentRefundService {
     @Inject(PAYMENT_REGISTRY) private readonly registry: PaymentRegistry,
   ) {}
 
-  async requestRefund(input: RefundRequest, now: Date = new Date()): Promise<RefundResultView> {
+  async requestRefund(
+    input: RefundRequest,
+    now: Date = new Date(),
+    hooks: RefundHooks = {},
+  ): Promise<RefundResultView> {
     if (
       !UUID.test(input.requestKey) ||
       !UUID.test(input.paymentId) ||
@@ -226,83 +255,107 @@ export class PaymentRefundService {
       throw new RefundRefused('invalid_amount');
     }
     const key = refundIdempotencyKey(input.requestKey);
-    const held = await this.hold(input, key, now);
+    const held = await this.hold(input, key, now, hooks);
+    if (held.kind === 'refused') throw held.error;
     if (held.kind === 'done') return { refund: toRefundView(held.row), replayed: true };
     return { refund: await this.submit(held, key, input.reason, now), replayed: held.replayed };
   }
 
   /** Step 1: replay check, refusals and the `requested` row, under the payment's row lock. */
-  private hold(input: RefundRequest, key: string, now: Date): Promise<Held> {
+  private hold(input: RefundRequest, key: string, now: Date, hooks: RefundHooks): Promise<Held> {
     return this.prisma.$transaction(async (tx) => {
-      const payments = await tx.$queryRaw<LockedPayment[]>`
-        SELECT id, user_id, provider, provider_ref, status, amount_minor, refunded_minor, currency
-        FROM payments WHERE id = ${input.paymentId}::uuid FOR UPDATE`;
-      const payment = payments[0];
-      const existing = await tx.$queryRawUnsafe<RefundRow[]>(
-        `SELECT ${REFUND_COLUMNS} FROM payment_refunds WHERE idempotency_key = $1`,
-        key,
-      );
-      const first = existing[0];
-      if (first) {
-        if (
-          first.payment_id !== input.paymentId ||
-          (input.amountMinor !== undefined && BigInt(input.amountMinor) !== first.amount_minor)
-        ) {
-          throw new RefundRefused('request_key_reused');
-        }
-        if (first.status !== 'requested' || !payment) return { kind: 'done', row: first };
-        // Accepted by us but never by the provider (an outage): send the same key again.
-        return {
-          kind: 'submit',
-          row: first,
-          payment,
-          partial: first.amount_minor !== payment.amount_minor,
-          replayed: true,
-        };
+      let locked: { id: string; provider: string } | null = null;
+      try {
+        return await this.holdIn(tx, input, key, now, hooks, (p) => (locked = p));
+      } catch (error) {
+        // A refusal is decided in JavaScript (no failed statement), so the transaction is still
+        // usable: the caller's refusal record commits with nothing else.
+        if (!(error instanceof RefundRefused) || !hooks.onRefused) throw error;
+        await hooks.onRefused(tx, error, locked);
+        return { kind: 'refused', error } satisfies Held;
       }
-      if (!payment) throw new RefundRefused('payment_not_found');
-      if (payment.status !== 'succeeded' && payment.status !== 'partially_refunded') {
-        throw new RefundRefused('not_refundable');
-      }
-      const gateway = this.registry.byProvider(payment.provider);
-      if (!gateway?.enabled || !gateway.supports('refund_full')) {
-        // Zarinpal has no refund API; a manual "refunded outside the gateway" record is an owner
-        // decision (#85 (1)), not built.
-        throw new RefundRefused('provider_not_supported');
-      }
-      const sums = await tx.$queryRaw<{ held: bigint | null }[]>`
-        SELECT SUM(amount_minor)::bigint AS held FROM payment_refunds
-        WHERE payment_id = ${payment.id}::uuid
-          AND status IN ('requested', 'pending', 'succeeded')`;
-      const heldMinor = sums[0]?.held ?? 0n;
-      const already = heldMinor > payment.refunded_minor ? heldMinor : payment.refunded_minor;
-      const remaining = payment.amount_minor - already;
-      if (remaining <= 0n) throw new RefundRefused('exceeds_refundable');
-      const amount = input.amountMinor === undefined ? remaining : BigInt(input.amountMinor);
-      if (amount > remaining) throw new RefundRefused('exceeds_refundable');
-      const partial = amount !== payment.amount_minor;
-      if (partial && !gateway.supports('refund_partial')) {
-        throw new RefundRefused('partial_not_supported');
-      }
-      const rows = await tx.$queryRawUnsafe<RefundRow[]>(
-        `INSERT INTO payment_refunds (
-           id, payment_id, user_id, provider, amount_minor, currency, status, reason, origin,
-           requested_by, idempotency_key, created_at, updated_at
-         ) VALUES (
-           gen_random_uuid(), $1::uuid, $2::uuid, $3, $4, $5, 'requested', $6, 'api', $7, $8, $9, $9
-         ) RETURNING ${REFUND_COLUMNS}`,
-        payment.id,
-        payment.user_id,
-        payment.provider,
-        amount,
-        payment.currency,
-        input.reason,
-        input.requestedBy,
-        key,
-        now,
-      );
-      return { kind: 'submit', row: rows[0]!, payment, partial, replayed: false };
     });
+  }
+
+  private async holdIn(
+    tx: DatabaseTransaction,
+    input: RefundRequest,
+    key: string,
+    now: Date,
+    hooks: RefundHooks,
+    lockedPayment: (payment: { id: string; provider: string }) => void,
+  ): Promise<Held> {
+    const payments = await tx.$queryRaw<LockedPayment[]>`
+      SELECT id, user_id, provider, provider_ref, status, amount_minor, refunded_minor, currency
+      FROM payments WHERE id = ${input.paymentId}::uuid FOR UPDATE`;
+    const payment = payments[0];
+    if (payment) lockedPayment({ id: payment.id, provider: payment.provider });
+    const existing = await tx.$queryRawUnsafe<RefundRow[]>(
+      `SELECT ${REFUND_COLUMNS} FROM payment_refunds WHERE idempotency_key = $1`,
+      key,
+    );
+    const first = existing[0];
+    if (first) {
+      if (
+        first.payment_id !== input.paymentId ||
+        (input.amountMinor !== undefined && BigInt(input.amountMinor) !== first.amount_minor)
+      ) {
+        throw new RefundRefused('request_key_reused');
+      }
+      if (first.status !== 'requested' || !payment) return { kind: 'done', row: first };
+      // Accepted by us but never by the provider (an outage): send the same key again.
+      return {
+        kind: 'submit',
+        row: first,
+        payment,
+        partial: first.amount_minor !== payment.amount_minor,
+        replayed: true,
+      };
+    }
+    if (!payment) throw new RefundRefused('payment_not_found');
+    if (payment.status !== 'succeeded' && payment.status !== 'partially_refunded') {
+      throw new RefundRefused('not_refundable');
+    }
+    const gateway = this.registry.byProvider(payment.provider);
+    if (!gateway?.enabled || !gateway.supports('refund_full')) {
+      // Zarinpal has no refund API; a manual "refunded outside the gateway" record is an owner
+      // decision (#85 (1)), not built.
+      throw new RefundRefused('provider_not_supported');
+    }
+    const sums = await tx.$queryRaw<{ held: bigint | null }[]>`
+      SELECT SUM(amount_minor)::bigint AS held FROM payment_refunds
+      WHERE payment_id = ${payment.id}::uuid
+        AND status IN ('requested', 'pending', 'succeeded')`;
+    const heldMinor = sums[0]?.held ?? 0n;
+    const already = heldMinor > payment.refunded_minor ? heldMinor : payment.refunded_minor;
+    const remaining = payment.amount_minor - already;
+    if (remaining <= 0n) throw new RefundRefused('exceeds_refundable');
+    const amount = input.amountMinor === undefined ? remaining : BigInt(input.amountMinor);
+    if (amount > remaining) throw new RefundRefused('exceeds_refundable');
+    const partial = amount !== payment.amount_minor;
+    if (partial && !gateway.supports('refund_partial')) {
+      throw new RefundRefused('partial_not_supported');
+    }
+    const rows = await tx.$queryRawUnsafe<RefundRow[]>(
+      `INSERT INTO payment_refunds (
+         id, payment_id, user_id, provider, amount_minor, currency, status, reason, origin,
+         requested_by, idempotency_key, created_at, updated_at
+       ) VALUES (
+         gen_random_uuid(), $1::uuid, $2::uuid, $3, $4, $5, 'requested', $6, 'api', $7, $8, $9, $9
+       ) RETURNING ${REFUND_COLUMNS}`,
+      payment.id,
+      payment.user_id,
+      payment.provider,
+      amount,
+      payment.currency,
+      input.reason,
+      input.requestedBy,
+      key,
+      now,
+    );
+    const row = rows[0]!;
+    await hooks.onHeld?.(tx, toRefundView(row), { refundableBeforeMinor: Number(remaining) });
+    return { kind: 'submit', row, payment, partial, replayed: false };
   }
 
   /** Steps 2–3: the provider call (outside any transaction) and what it tells us. */
@@ -363,7 +416,16 @@ export class PaymentRefundService {
     return toRefundView(updated[0]!);
   }
 
-  /** The refunds of one payment, oldest first (for the admin views of the next part and tests). */
+  /** The most recent refunds of every payment, newest first (admin view). */
+  async listRecent(limit: number): Promise<RefundView[]> {
+    const rows = await this.prisma.$queryRawUnsafe<RefundRow[]>(
+      `SELECT ${REFUND_COLUMNS} FROM payment_refunds ORDER BY created_at DESC, id DESC LIMIT $1`,
+      Math.max(1, Math.min(100, Math.trunc(limit))),
+    );
+    return rows.map(toRefundView);
+  }
+
+  /** The refunds of one payment, oldest first (admin view and tests). */
   async listForPayment(paymentId: string): Promise<RefundView[]> {
     if (!UUID.test(paymentId)) return [];
     const rows = await this.prisma.$queryRawUnsafe<RefundRow[]>(

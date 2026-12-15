@@ -136,6 +136,9 @@ export const API_ERROR_CODES = [
   // create / deactivate refused (`details.reason`: `code_taken`, `invalid_input`, …).
   'ADMIN_PLAN_EDIT_REFUSED',
   'ADMIN_COUPON_REFUSED',
+  // P9-10 part 2 (ADR-0102): an admin refund refused (`details.reason`: `provider_not_supported`
+  // for Zarinpal, `exceeds_refundable`, `not_refundable`, `request_key_reused`, …).
+  'ADMIN_REFUND_REFUSED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
