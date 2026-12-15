@@ -107,5 +107,6 @@ new ADR that supersedes the old one (and mark the old one `Superseded by ADR-NNN
 | [0100](0100-customer-billing-page.md)                         | Customer billing page: plan, server prices, checkout to the provider page, result polled from the API (never `?payment=`), cancel / resume, history                                    | Accepted          |
 | [0101](0101-provider-refunds.md)                              | Refunds part 1: Stripe full / partial refunds, `payment_refunds` ledger with database guards, settlement only by signed `refund.*` webhooks                                            | Accepted          |
 | [0102](0102-admin-refund-action.md)                           | Admin refund action (API): Owner only for now, step-up, plain-text reason, request-key replay, audit in the hold transaction                                                           | Accepted          |
+| [0103](0103-stuck-refund-sweep.md)                            | Stuck-refund sweep: Stripe refund lookup every 15 min, settled through the webhook path, review instead of re-sending                                                                  | Accepted          |
 
 New ADRs: copy [`TEMPLATE.md`](TEMPLATE.md), use the next number, open it in the same PR as the change.

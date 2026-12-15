@@ -30,7 +30,8 @@ import { PAYMENT_REGISTRY } from './payments.providers.js';
  *    refunded amount and status. A synchronous provider refusal (over-refund, invalid request,
  *    unknown payment) marks the row `failed` and releases the hold. A provider outage or an
  *    unreadable answer leaves it `requested` (still held): retrying with the same request key
- *    re-sends the same provider idempotency key.
+ *    re-sends the same provider idempotency key — within {@link REFUND_RESEND_WINDOW_MS} only;
+ *    later the stuck-refund sweep (ADR-0103, `billing.refunds-reconcile`) resolves it by lookup.
  *
  * Entitlements: a refund changes no plan by itself. When the webhooks show the whole payment
  * refunded, the existing `refund` lifecycle event applies (ADR-0076: `refunded`, plan withdrawn)
@@ -71,6 +72,15 @@ export class RefundProviderUnavailable extends Error {
     super('Refund provider unavailable');
   }
 }
+
+/**
+ * P9-10 part 2 (ADR-0103): a `requested` refund is re-sent with its key only within this window
+ * of its creation. Stripe forgets idempotency keys after 24 h, so a later re-send could refund
+ * twice; past the window a retry answers the stored refund unchanged and the stuck-refund sweep
+ * (`billing.refunds-reconcile`) resolves it by lookup. One hour short of 24 h leaves room for a
+ * slow call.
+ */
+export const REFUND_RESEND_WINDOW_MS = 23 * 3_600_000;
 
 export const REFUND_STATUSES = ['requested', 'pending', 'succeeded', 'failed', 'canceled'] as const;
 export type RefundStatus = (typeof REFUND_STATUSES)[number];
@@ -302,7 +312,13 @@ export class PaymentRefundService {
       ) {
         throw new RefundRefused('request_key_reused');
       }
-      if (first.status !== 'requested' || !payment) return { kind: 'done', row: first };
+      if (
+        first.status !== 'requested' ||
+        !payment ||
+        now.getTime() - first.created_at.getTime() >= REFUND_RESEND_WINDOW_MS
+      ) {
+        return { kind: 'done', row: first };
+      }
       // Accepted by us but never by the provider (an outage): send the same key again.
       return {
         kind: 'submit',

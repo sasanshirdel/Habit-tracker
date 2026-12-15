@@ -19,8 +19,11 @@ import type {
   PaymentWebhookEvent,
   PaymentWebhookKind,
   ProviderSubscription,
+  ProviderRefund,
   RefundInput,
+  RefundLookup,
   RefundResult,
+  RetrieveRefundInput,
   VerifyReturnInput,
   WebhookRequest,
   WebhookVerification,
@@ -101,6 +104,8 @@ export class FakePaymentAdapter implements PaymentAdapter {
   private readonly subscriptions = new Map<string, ProviderSubscription>();
   private readonly idempotency = new Map<string, { fingerprint: string; result: unknown }>();
   private readonly scripted = new Map<string, FakeOutcome>();
+  /** P9-10 part 2: refunds made through {@link refund}, by refund ref (with their payment). */
+  private readonly refunds = new Map<string, ProviderRefund & { paymentRef: string }>();
   private readonly outcomeFor: (input: CreateCheckoutInput) => FakeOutcome;
   private readonly now: () => Date;
   private readonly webhookSecrets: readonly string[];
@@ -270,8 +275,52 @@ export class FakePaymentAdapter implements PaymentAdapter {
         amount,
         payment: this.result(payment),
       };
+      this.refunds.set(refund.refundRef, {
+        refundRef: refund.refundRef,
+        status: 'succeeded',
+        amount,
+        refundKey: input.idempotencyKey,
+        paymentRef: payment.providerRef,
+      });
       return refund;
     });
+  }
+
+  /** P9-10 part 2: by refund ref, else every refund of the payment matched by our key. */
+  retrieveRefund(input: RetrieveRefundInput): Promise<RefundLookup> {
+    try {
+      const payment = this.find(input.providerRef);
+      const strip = (r: ProviderRefund): ProviderRefund => ({
+        refundRef: r.refundRef,
+        status: r.status,
+        amount: r.amount,
+        refundKey: r.refundKey,
+      });
+      if (input.refundRef) {
+        const known = this.refunds.get(input.refundRef);
+        return Promise.resolve(
+          known && known.paymentRef === payment.providerRef
+            ? { found: true, provider: this.id, paymentRef: known.paymentRef, refund: strip(known) }
+            : { found: false, provider: this.id, exhaustive: false, unkeyed: [] },
+        );
+      }
+      const ofPayment = [...this.refunds.values()].filter(
+        (r) => r.paymentRef === payment.providerRef,
+      );
+      const match = ofPayment.find((r) => r.refundKey === input.idempotencyKey);
+      return Promise.resolve(
+        match
+          ? { found: true, provider: this.id, paymentRef: match.paymentRef, refund: strip(match) }
+          : {
+              found: false,
+              provider: this.id,
+              exhaustive: true,
+              unkeyed: ofPayment.filter((r) => r.refundKey === null).map(strip),
+            },
+      );
+    } catch (error) {
+      return Promise.reject(error);
+    }
   }
 
   createSubscription(input: CreateSubscriptionInput): Promise<ProviderSubscription> {

@@ -29,6 +29,17 @@ export {
   type ReconcileCounts,
 } from './payments-reconcile.js';
 export {
+  REFUND_RECONCILE_LOCK_NAME,
+  REFUND_RECONCILE_POLICY,
+  REFUND_REVIEW_REASONS,
+  REFUNDS_RECONCILE_JOB,
+  REFUNDS_RECONCILE_SCHEDULE,
+  RefundsReconcileHandler,
+  RefundsReconcileService,
+  type RefundReconcileCounts,
+  type RefundReviewReason,
+} from './refunds-reconcile.js';
+export {
   PAYMENT_REGISTRY,
   lifecycleInputForPayment,
   paymentsConfigFromEnv,

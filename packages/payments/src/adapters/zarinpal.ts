@@ -8,6 +8,7 @@ import type {
   PaymentAdapter,
   PaymentResult,
   ProviderSubscription,
+  RefundLookup,
   RefundResult,
   VerifyReturnInput,
   WebhookVerification,
@@ -170,6 +171,10 @@ export class ZarinpalPaymentAdapter implements PaymentAdapter {
   }
 
   refund(): Promise<RefundResult> {
+    return this.unsupported('refund_full');
+  }
+
+  retrieveRefund(): Promise<RefundLookup> {
     return this.unsupported('refund_full');
   }
 

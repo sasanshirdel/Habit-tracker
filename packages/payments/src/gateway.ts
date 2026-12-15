@@ -11,6 +11,7 @@ import type {
   PaymentAdapter,
   PaymentGateway,
   RefundInput,
+  RetrieveRefundInput,
   VerifyReturnInput,
   WebhookRequest,
 } from './types.js';
@@ -168,6 +169,22 @@ export function createPaymentGateway(
           }
         },
         () => adapter.refund(input),
+      ),
+
+    // P9-10 part 2 (ADR-0103): read-only refund lookup for the stuck-refund sweep.
+    retrieveRefund: (input: RetrieveRefundInput) =>
+      call(
+        'retrieveRefund',
+        undefined,
+        () => {
+          requireKey(input.idempotencyKey);
+          requireRef(input.providerRef);
+          if (input.refundRef !== undefined && input.refundRef !== null) {
+            requireRef(input.refundRef);
+          }
+          requireCapability(caps, 'refund_full', adapter.id);
+        },
+        () => adapter.retrieveRefund(input),
       ),
 
     createSubscription: (input: CreateSubscriptionInput) =>

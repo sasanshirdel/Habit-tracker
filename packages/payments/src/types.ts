@@ -130,6 +130,53 @@ export interface RefundResult extends PaymentReference {
   readonly payment: PaymentResult;
 }
 
+/**
+ * P9-10 part 2 (ADR-0103): look up one refund at the provider (needs `refund_full`). Used by the
+ * stuck-refund sweep, never to create anything. With `refundRef` the refund is read by its id;
+ * without it (the create call never answered) the payment's refunds are listed and matched by
+ * our idempotency key echoed back in provider metadata.
+ */
+export interface RetrieveRefundInput {
+  /** The payment the refund belongs to, as we stored it (Stripe: session, invoice or intent). */
+  readonly providerRef: string;
+  /** The provider's refund id, when the create call returned one. */
+  readonly refundRef?: string | null;
+  /** Our refund idempotency key (the one sent with the create call). */
+  readonly idempotencyKey: string;
+}
+
+/** P9-10 part 2: a refund as the provider reports it now. */
+export interface ProviderRefund {
+  readonly refundRef: string;
+  readonly status: ProviderRefundStatus;
+  readonly amount: Money;
+  /** Our idempotency key from provider metadata; null for a refund made elsewhere. */
+  readonly refundKey: string | null;
+}
+
+/**
+ * P9-10 part 2: the answer of {@link PaymentAdapter.retrieveRefund}.
+ * - `found`: the refund, and the provider payment it names (Stripe: the payment intent — the same
+ *   reference its refund webhooks carry).
+ * - not found: `exhaustive` is true only when every refund of the payment was read and none
+ *   carries our key (a lookup by id that answers 404, or a list cut short, is not exhaustive);
+ *   `unkeyed` lists the payment's refunds that carry no key of ours (made elsewhere), so the
+ *   caller can tell whether one of them could be ours.
+ */
+export type RefundLookup =
+  | {
+      readonly found: true;
+      readonly provider: string;
+      readonly paymentRef: string;
+      readonly refund: ProviderRefund;
+    }
+  | {
+      readonly found: false;
+      readonly provider: string;
+      readonly exhaustive: boolean;
+      readonly unkeyed: readonly ProviderRefund[];
+    };
+
 export interface CreateSubscriptionInput {
   readonly idempotencyKey: string;
   readonly amount: Money;
@@ -286,6 +333,8 @@ export interface PaymentAdapter {
   verifyReturn(input: VerifyReturnInput): Promise<PaymentResult>;
   getPaymentStatus(input: GetPaymentStatusInput): Promise<PaymentResult>;
   refund(input: RefundInput): Promise<RefundResult>;
+  /** P9-10 part 2 (ADR-0103): only called when the profile has `refund_full`. Read-only. */
+  retrieveRefund(input: RetrieveRefundInput): Promise<RefundLookup>;
   /** Only called when the profile has `recurring`. */
   createSubscription(input: CreateSubscriptionInput): Promise<ProviderSubscription>;
   /** Only called when the profile has `recurring`. */

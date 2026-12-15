@@ -104,6 +104,7 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
       'analytics.recompute-stale-15m',
       'billing.lifecycle-scan-hourly',
       'billing.payments-reconcile-hourly',
+      'billing.refunds-reconcile-15m',
       'experiments.advance-hourly',
       'goals.deleted-purge-daily',
       'habits.deleted-purge-daily',
@@ -159,6 +160,11 @@ describe('recurring jobs (real Redis + PostgreSQL + worker)', () => {
     expect(await system().getJobScheduler('billing.payments-reconcile-hourly')).toMatchObject({
       name: 'billing.payments-reconcile',
       pattern: '33 * * * *',
+    });
+    // P9-10 part 2 (ADR-0103): the stuck-refund sweep every 15 minutes at minutes 8/23/38/53.
+    expect(await system().getJobScheduler('billing.refunds-reconcile-15m')).toMatchObject({
+      name: 'billing.refunds-reconcile',
+      pattern: '8-53/15 * * * *',
     });
     // P3-06 (ADR-0032): the daily purge of habits deleted more than 30 days ago.
     const habitPurge = await system().getJobScheduler('habits.deleted-purge-daily');
