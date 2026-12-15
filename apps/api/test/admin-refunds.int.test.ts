@@ -74,8 +74,8 @@ describe('admin refund action (real PostgreSQL + Redis, Stripe HTTP mocked)', ()
   const http = () => request(app.getHttpServer());
 
   function admin(method: 'get' | 'post', path: string, s: AdminSession) {
-    let req = http()
-      [method](`/api/v1${path}`)
+    const agent = http();
+    let req = agent[method](`/api/v1${path}`)
       .set('X-Forwarded-For', freshIp())
       .set('Cookie', `__Host-admin_session=${s.token}`);
     if (method !== 'get') req = req.set('X-CSRF-Token', s.csrf);
