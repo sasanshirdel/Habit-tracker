@@ -345,7 +345,7 @@ describe('admin refund action (real PostgreSQL + Redis, Stripe HTTP mocked)', ()
     });
     expect(audit!.before).toEqual({ refundableMinor: PRICE });
     expect(audit!.after).toEqual({ refundableMinor: PRICE - 199 });
-    expect(JSON.stringify(audit)).not.toContain('habit-refund');
+    expect(JSON.stringify([audit!.details, audit!.before, audit!.after])).not.toContain('refund:');
 
     // 2. Replay: same key → same refund, nothing new (no second record, no second refund).
     const replay = await refund(paymentId, first).expect(200);
